@@ -1,0 +1,66 @@
+import React from 'react';
+import {afterEach,expect,it,vi} from 'vitest';
+import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {CoachModePanel} from './coach-mode-ui.jsx';
+import {NativePrivacyPanel} from './native-privacy.jsx';
+afterEach(cleanup);
+
+const team={id:'fictional-team',name:'Fictional team'};
+const athlete={athlete:'fictional-athlete',alias:'Synthetic alias',assignments:[],completion:[]};
+const basic=()=>({
+ coachTeams:vi.fn(async()=>({coaching:[team],athlete:[]})),
+ coachAssignments:vi.fn(async()=>({assignments:[]})),
+ coachPlans:vi.fn(async()=>({plans:[]}))
+});
+
+it('joining consents to roster and proposals only, never automatic workout or food sharing',async()=>{
+ const c={...basic(),coachAccept:vi.fn(async()=>({team:team.id}))};
+ render(<CoachModePanel controller={c} account={{id:'fictional-athlete'}}/>);
+ await waitFor(()=>expect(screen.getByRole('button',{name:'REFRESH ACCESS'})).not.toBeDisabled());
+ const box=screen.getByRole('checkbox',{name:/join this team's roster/});
+ expect(box.labels[0].textContent).toMatch(/Workout reports and results are shared only when I choose each time/);
+ expect(box.labels[0].textContent).toMatch(/Food targets need separate permission/);
+ expect(box.labels[0].textContent).toMatch(/individual sets, health data, notes and photos stay private/);
+ fireEvent.change(screen.getByLabelText('Private invitation code'),{target:{value:'synthetic-token'}});
+ expect(screen.getByRole('button',{name:'ACCEPT INVITATION'})).toBeDisabled();
+ expect(c.coachAccept).not.toHaveBeenCalled();
+ fireEvent.click(box);
+ fireEvent.click(screen.getByRole('button',{name:'ACCEPT INVITATION'}));
+ await waitFor(()=>expect(c.coachAccept).toHaveBeenCalledWith({invitation:'synthetic-token',consent:true}));
+});
+
+it('a visible coaching view removes shared data after a bounded recheck refuses access',async()=>{
+ const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockRejectedValue(new Error('Membership unavailable'))};
+ render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:100,timeout:100,hard:400,tick:20}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:team.name}));
+ expect(await screen.findByText(athlete.alias)).toBeTruthy();
+ await waitFor(()=>expect(c.coachRoster).toHaveBeenCalledTimes(2));
+ await waitFor(()=>expect(screen.queryByText(athlete.alias)).toBeNull());
+ expect(screen.getByRole('button',{name:'CHECK AGAIN'})).toBeTruthy();
+});
+
+it('a stalled access recheck hides the old roster and ignores a late response',async()=>{
+ let finish;
+ const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockImplementation(()=>new Promise(resolve=>{finish=resolve;}))};
+ render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:100,timeout:80,hard:400,tick:20}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:team.name}));
+ expect(await screen.findByText(athlete.alias)).toBeTruthy();
+ await waitFor(()=>expect(c.coachRoster).toHaveBeenCalledTimes(2));
+ await waitFor(()=>expect(screen.queryByText(athlete.alias)).toBeNull());
+ expect(finish).toBeTypeOf('function');
+ finish({members:[athlete]});
+ await new Promise(r=>setTimeout(r,50));
+ expect(screen.queryByText(athlete.alias)).toBeNull();
+ expect(screen.getByRole('button',{name:'CHECK AGAIN'})).toBeTruthy();
+});
+
+it('privacy distinguishes Apple Health reading, private workout measurements and optional Watch Fitness writes',()=>{
+ render(<NativePrivacyPanel accountConfigured={false}/>);
+ const copy=screen.getByTestId('native-privacy-panel').textContent;
+ expect(copy).toMatch(/Viewing your Apple Health readings is optional and read-only/);
+ expect(copy).toMatch(/workout measurements may be saved privately/);
+ expect(copy).toMatch(/separately choose to save a completed, linked Apple Watch workout to Apple Fitness/);
+ expect(copy).toMatch(/off by default and unavailable in the test app/);
+ expect(copy).toMatch(/Apple controls Fitness ring credit/);
+ expect(copy).toMatch(/No account service is connected/);
+});
