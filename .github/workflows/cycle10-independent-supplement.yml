@@ -1,0 +1,29 @@
+name: Independent round 6 supplemental audit (review only)
+on:
+  push:
+    branches: [fighter-cycle10-independent-adverse-review]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Keep exact engine unchanged and run supplemental challenge
+        run: |
+          set -euo pipefail
+          git diff --exit-code 57d66fed559cfe1b8fbfc189837815044f1ec7ad -- src
+          node scripts/audit-cycle10-independent-supplement.mjs "$RUNNER_TEMP/round6-supplement.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-supplement
+          path: ${{ runner.temp }}/round6-supplement.json
+          retention-days: 7
