@@ -26,10 +26,10 @@ const Pills = ({ children, s }) => <div style={Object.assign({ display: "flex", 
 
 /* A food that was read, opened up: what it is per 100 g, the state it
    was weighed in, and the other foods the same words could have meant. */
-function Change({ x, mine, cook, go }) {
+function Change({ x, mine, cook, go, general }) {
   const f = foodById(x.id, mine);
   if (!f) return null;
-  const alts = others(f, x.key, mine, 6);
+  const alts = others(f, x.key, mine, 6, general);
   return (
     <div data-testid="food-change" style={{ padding: "0 0 12px" }}>
       <div style={Object.assign({}, mno, { fontSize: FS.meta, color: C.ash, lineHeight: 1.5 })}>
@@ -78,7 +78,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const e = eatenOf(entries);
   const left = t ? leftOf(t,e) : null;
   const nm = t ? nextMeal({entries,now,left}) : {first:true,done:false};
-  const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {})]);
+  const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual, general: own })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {}), own]);
   const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
   const late = t && !own ? lateProtein(left,now) : null;   /* a named drink is the fixed programme's; it is not suggested to anyone else */
   /* breakfasts before eleven, dinners from four, the rest any time */
@@ -101,7 +101,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const fill = (s) => { setPicked(null); setText(s); };
   const pick = (m) => { setText(""); setPicked(m); setOpen(null); };
   /* part i of what's typed, written again: another food, state or amount */
-  const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine })); if (shut) setOpen(null); };
+  const change = (i) => (ch, shut) => { setText(rewrite(text, i, ch, { mine, general: own })); if (shut) setOpen(null); };
   const aimP = !t?0:nm.first || nm.done ? 40 : Math.max(20, Math.min(60, Math.round(nm.aim.p)));
   const after = t && preview && preview.ok ? leftOf(left, preview.total) : null;
   const toTop = () => { if (fighter && typeof document !== "undefined") { document.querySelector("[data-testid=food-add]")?.scrollIntoView?.({block:"start",behavior:"smooth"}); return; } if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { /* old phones */ } } };
@@ -208,7 +208,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
                     {x.unknown ? (
                       <div style={{ padding: "8px 0 10px" }}>
                         <span style={Object.assign({}, bdy, { display: "block", fontSize: FS.body, color: C.warn, fontWeight: 600 })}>Not in the list: "{x.text}"</span>
-                        {(() => { const close = near(x.text, mine, 4); return close.length ? (
+                        {(() => { const close = near(x.text, mine, 4, own); return close.length ? (
                           <div data-testid="food-close" style={{ marginTop: 8 }}>
                             <div style={cap()}>Closest in the list</div>
                             <Pills>{close.map((a) => <Pill key={a.id} pick={a.id} on={() => change(i)({ key: a.keys[0] })}>{a.n}</Pill>)}</Pills>
@@ -247,7 +247,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
                                 </button>); })}
                           </div>) : null}
                         {x.extra ? <div data-testid="food-extra" style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.warn, lineHeight: 1.45, paddingBottom: 8 })}>Read as {x.name.toLowerCase()}. It didn't use "{x.extra.join(" ")}": tap the food if it's the wrong one.</div> : null}
-                        {isOpen ? <Change x={x} mine={mine} cook={cook} go={change(i)} /> : null}
+                        {isOpen ? <Change x={x} mine={mine} cook={cook} general={own} go={change(i)} /> : null}
                       </React.Fragment>)}
                   </div>); })}
               {preview.ok ? <div data-testid="preview-total" style={Object.assign({}, mno, { fontSize: FS.meta, fontWeight: 700, color: C.chalk, padding: "8px 0 2px", borderTop: "1px solid " + C.line })}>{macroLine(preview.total)}</div> : null}
@@ -307,7 +307,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       </Card>
 
       {/* THE FOOD LIST, TO LOOK A FOOD UP */}
-      <LookUp mine={mine} cook={cook} on={(f) => { fill((picked || !text.trim() ? "" : text.trim().replace(/[,\s]+$/, "") + ", ") + starter(f)); setOpen(null); toTop(); }} />
+      <LookUp mine={mine} cook={cook} general={own} on={(f) => { fill((picked || !text.trim() ? "" : text.trim().replace(/[,\s]+$/, "") + ", ") + starter(f)); setOpen(null); toTop(); }} />
 
       {/* A FOOD FROM ITS PACKET */}
       <MyFoods mine={mine} setMine={setMine} adding={adding} setAdding={setAdding} />
@@ -330,11 +330,11 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
 
 /* The food list, searched: every food it knows with its numbers per
    100 g. Tapping one puts it in the box, ready for its weight. */
-function LookUp({ mine, cook, on }) {
+function LookUp({ mine, cook, on, general }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const hits = useMemo(() => (q.trim().length >= 2 ? near(q, mine, 20) : []), [q, JSON.stringify(mine)]);
-  const count = FOODS.filter((f) => !f.batch).length + (mine || []).length;
+  const hits = useMemo(() => (q.trim().length >= 2 ? near(q, mine, 20, general) : []), [q, JSON.stringify(mine), general]);
+  const count = FOODS.filter((f) => !f.batch && !(general && f.grp === "Yours")).length + (mine || []).length;
   return (
     <Card s={{ padding: 0 }}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", background: "transparent", border: "none", padding: "0 16px", minHeight: 56, cursor: "pointer" }}>
