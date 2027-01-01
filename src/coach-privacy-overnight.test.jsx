@@ -77,3 +77,65 @@ it('youth backup entry warns about private content without opening adult records
  expect(await screen.findByText('Backup saved.')).toBeTruthy();
  expect(onBackup).toHaveBeenCalledTimes(1);
 });
+
+it('hard access lease hides a roster even before a slow request times out, and its late answer cannot restore it',async()=>{
+ let finish;
+ const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockRejectedValue(new Error('Unexpected retry'))};
+ render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:160,timeout:700,hard:360,tick:20}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:team.name}));
+ expect(await screen.findByText(athlete.alias)).toBeTruthy();
+ await waitFor(()=>expect(c.coachRoster).toHaveBeenCalledTimes(2));
+ await waitFor(()=>expect(screen.queryByText(athlete.alias)).toBeNull());
+ expect(screen.getByRole('button',{name:'CHECK AGAIN'})).toBeTruthy();
+ await act(async()=>{finish({members:[athlete]});await new Promise(r=>setTimeout(r,80));});
+ expect(c.coachRoster).toHaveBeenCalledTimes(2);
+ expect(screen.queryByText(athlete.alias)).toBeNull();
+});
+
+it('a fresh team check expires the child progress projection even when roster identity has not changed',async()=>{
+ let shared=true;
+ const progress=()=>({weeks:[],today:'2027-01-01',members:shared?[{athlete:athlete.athlete,alias:athlete.alias,weeks:[],flags:[]}]:[]});
+ const c={...basic(),coachRoster:vi.fn(async()=>({members:[athlete]})),coachRosterProgress:vi.fn(async()=>progress())};
+ render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:350,timeout:150,hard:900,tick:20}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:team.name}));
+ fireEvent.click(await screen.findByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'}));
+ expect(await screen.findByRole('article',{name:'Progress for '+athlete.alias})).toBeTruthy();
+ shared=false;
+ await waitFor(()=>expect(c.coachRoster).toHaveBeenCalledTimes(2),{timeout:1500});
+ await waitFor(()=>expect(screen.queryByRole('article',{name:'Progress for '+athlete.alias})).toBeNull());
+ expect(screen.getByRole('button',{name:'SHOW FOUR-WEEK PROGRESS'})).toBeTruthy();
+ expect(screen.getByText(athlete.alias)).toBeTruthy(); // membership is still authorised
+});
+
+it('a late old-team response cannot repaint another authorised team',async()=>{
+ let finish,first=0;
+ const other={id:'other-fictional-team',name:'Other fictional team'},member={athlete:'other-fictional-athlete',alias:'Other synthetic alias',assignments:[],completion:[]};
+ const c={...basic(),coachTeams:vi.fn(async()=>({coaching:[team,other],athlete:[]})),coachRoster:vi.fn(id=>id===team.id?(++first===1?Promise.resolve({members:[athlete]}):new Promise(resolve=>{finish=resolve;})):Promise.resolve({members:[member]}))};
+ render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:220,timeout:400,hard:900,tick:20}}/>);
+ fireEvent.click(await screen.findByRole('button',{name:team.name}));
+ expect(await screen.findByText(athlete.alias)).toBeTruthy();
+ await waitFor(()=>expect(finish).toBeTypeOf('function'));
+ fireEvent.click(screen.getByRole('button',{name:other.name}));
+ expect(await screen.findByText(member.alias)).toBeTruthy();
+ await act(async()=>{finish({members:[athlete]});await new Promise(r=>setTimeout(r,50));});
+ expect(screen.queryByText(athlete.alias)).toBeNull();
+ expect(screen.getByText(member.alias)).toBeTruthy();
+});
+
+it('backgrounding and unmount invalidate the old lease before any outstanding reply',async()=>{
+ let finish,visibility='visible';
+ const get=vi.spyOn(document,'visibilityState','get').mockImplementation(()=>visibility);
+ const c={...basic(),coachRoster:vi.fn().mockResolvedValueOnce({members:[athlete]}).mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockRejectedValue(new Error('Unexpected retry'))};
+ try{
+  const app=render(<CoachModePanel controller={c} account={{id:'fictional-coach'}} initialMode="coach" freshness={{recheck:220,timeout:500,hard:900,tick:20}}/>);
+  fireEvent.click(await screen.findByRole('button',{name:team.name}));
+  expect(await screen.findByText(athlete.alias)).toBeTruthy();
+  await waitFor(()=>expect(finish).toBeTypeOf('function'));
+  visibility='hidden';fireEvent(document,new Event('visibilitychange'));
+  expect(screen.queryByText(athlete.alias)).toBeNull();
+  app.unmount();
+  await act(async()=>{finish({members:[athlete]});await new Promise(r=>setTimeout(r,50));});
+  expect(screen.queryByText(athlete.alias)).toBeNull();
+  expect(c.coachRoster).toHaveBeenCalledTimes(2);
+ }finally{get.mockRestore();}
+});
