@@ -17,4 +17,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run src/native-exclusive-hr-start.test.jsx src/native-workout-heart-rate.test.jsx src/native-workout-hr-save-ownership.test.jsx
+      - run: npx vitest run src/native-exclusive-hr-start.test.jsx src/native-workout-heart-rate.test.jsx src/native-workout-hr-save-ownership.test.jsx src/native-watch-ui.test.jsx src/performance-lab/strap-heart-rate-panel.test.jsx src/native-sensor-runtime.test.jsx src/fixed-deferred-hr-ui.test.jsx

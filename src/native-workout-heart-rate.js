@@ -2,6 +2,7 @@ import {Capacitor,registerPlugin} from '@capacitor/core';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference,readWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
 import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap} from './native-watch.js';
+import {withHeartRateStart} from './native-hr-start-lock.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 import {metricsForWindow} from './workout-hr-history.js';
@@ -18,9 +19,9 @@ export const readAutoWorkoutHR=async(storage=globalThis.window?.storage)=>{
 };
 export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),allowFitness=true}={}){
  if(!workoutId||ended.has(workoutId)||sensorProfileReplacementPending()||starting.has(workoutId))return;
- const op=(async()=>{
+ const op=withHeartRateStart(async()=>{
   const {enabled,source}=await readAutoWorkoutHR(storage);
-  if(!enabled||ended.has(workoutId))return;
+  if(!enabled||ended.has(workoutId)||sensorProfileReplacementPending())return;
   if(recorded.has(workoutId))return;
   // Read the diary only when about to act, not on every look: it holds every saved trace.
   const already=async()=>{if((await readSensorDiary(storage)).records.some(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId))recorded.add(workoutId);return recorded.has(workoutId);};
@@ -46,10 +47,10 @@ export async function ensureAutoWorkoutHR(workoutId,{storage=globalThis.window?.
    await prepareStrapProfileReplacement(strapBridge);
    const current=await readAutoWorkoutHR(storage);
    if(ended.has(workoutId)||!current.enabled||current.source!==source||sensorProfileReplacementPending())return;
-   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:allowFitness&&current.fitnessOptIn===true&&s.fitnessAvailable===true,replacementPending:sensorProfileReplacementPending});
+   await beginWatchCapture({bridge:watchBridge,storage,mode:'heart-rate',workoutId,workoutPhase:'started',fitnessOptIn:allowFitness&&current.fitnessOptIn===true&&s.fitnessAvailable===true,replacementPending:sensorProfileReplacementPending,stillAllowed:async()=>{const latest=await readAutoWorkoutHR(storage);return latest.enabled&&latest.source===source&&latest.fitnessOptIn===current.fitnessOptIn&&!ended.has(workoutId)&&!sensorProfileReplacementPending();}});
    attempted.add(workoutId);
   }
- })();starting.set(workoutId,op);
+ });starting.set(workoutId,op);
  try{return await op;}finally{starting.delete(workoutId);}
 }
 export async function endAutoWorkoutStart(workoutId,bounds={}){if(Number.isFinite(bounds.startMs)&&!actualStarts.has(workoutId))actualStarts.set(workoutId,bounds.startMs);if(Number.isFinite(bounds.endMs)&&!actualEnds.has(workoutId))actualEnds.set(workoutId,bounds.endMs);ended.add(workoutId);await starting.get(workoutId)?.catch(()=>{});}

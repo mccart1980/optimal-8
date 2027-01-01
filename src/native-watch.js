@@ -39,7 +39,7 @@ export async function clearWatchCapture(bridge=defaultBridge()){
  const s=await bridge.clearCapture();
  if(s.capture||s.storageFault)throw Error('Watch capture could not be cleared.');
 }
-export async function beginWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,mode,workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,confirmedMaxBpm=null,fitnessOptIn=false,replacementPending=()=>false}){
+export async function beginWatchCapture({bridge=defaultBridge(),storage=globalThis.window?.storage,mode,workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,confirmedMaxBpm=null,fitnessOptIn=false,replacementPending=()=>false,stillAllowed=()=>true}){
  if(workoutId&&workoutPhase!=='started')throw Error('Start the workout before starting a linked capture.');
  if(!WATCH_MODES.includes(mode))throw Error('Choose heart rate or wrist motion.');
  if(replacementPending())throw Error('Wait for the record transfer to finish.');
@@ -49,7 +49,7 @@ export async function beginWatchCapture({bridge=defaultBridge(),storage=globalTh
  if(s.capture||s.storageFault)throw Error('Save or discard the previous Watch capture first.');
  if(fitnessOptIn===true&&(!workoutId||workoutPhase!=='started'||mode!=='heart-rate'||s.fitnessAvailable!==true||s.reachable!==true))
   throw Error('Fitness export requires a live, linked personal workout and a reachable Watch.');
- if(replacementPending())throw Error('Wait for the record transfer to finish.');
+ if(replacementPending()||!await stillAllowed()||replacementPending())throw Error('The capture request changed. Start again if still needed.');
  const next=await bridge.beginSession({mode,...(fitnessOptIn===true?{fitnessOptIn:true}:{}),...(workoutId?{workoutId}:{}),...(generation!=null?{profileGeneration:generation}:{}),...(confirmedMaxBpm!=null&&mode==='heart-rate'?{confirmedMaxBpm}:{}),...(mode==='wrist-motion'&&exerciseId&&Number.isInteger(setIndex)?{exerciseId,setIndex}:{})});
  if(!next.capture||next.storageFault)throw Error(next.message||'Watch capture could not start.');
  return next;

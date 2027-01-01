@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
+import {withHeartRateStart} from './native-hr-start-lock.js';
 import {C,Btn,Note,Lab,bdy,dsp} from './ui.jsx';
 import {normalizeWorkoutReading} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
@@ -23,6 +24,8 @@ function BarSets({sets=[]}){
 }
 function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},mode='heart-rate',automaticWorkoutHR=false}){
  const bridge=useRef(providedBridge||registerPlugin('FighterWatch')).current;
+ const context=useRef(null);context.current={workoutId,workoutPhase,mode};
+ const stillHere=()=>live.current&&context.current.workoutId===workoutId&&context.current.workoutPhase===workoutPhase&&context.current.mode===mode;
  const [fitnessOptIn,setFitnessOptIn]=useState(false),[autoFitness,setAutoFitness]=useState(false);
  useEffect(()=>{if(mode!=='heart-rate'||workoutId)return;let mounted=true;const refresh=()=>Promise.resolve(storage?.get?.(SENSOR_SOURCE_PREFERENCE_KEY)).then(r=>{if(mounted)setAutoFitness(readWorkoutFitnessPreference(r?.value));}).catch(()=>{});refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_SOURCE_PREFERENCE_KEY))refresh();});return()=>{mounted=false;off?.();};},[mode,workoutId,storage]);
  const [state,setState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[max,setMax]=useState(''),[discard,setDiscard]=useState(false),[now,setNow]=useState(Date.now());
@@ -62,12 +65,16 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
  const reading=currentWatchReading(c,now);
  let summary=null;if(c&&!c.active&&c.trace?.length){try{summary=normalizeWorkoutReading(c);}catch{}}
  const canBegin=state?.activated&&state?.paired&&state?.watchInstalled&&!state?.storageFault&&!c&&(!workoutId||workoutPhase==='started');
- const begin=()=>run(async()=>{
+ const begin=()=>run(()=>{
+  const task=async()=>{
+  if(!stillHere())throw Error('The measurement screen changed. Open it again.');
   if(mode==='heart-rate')await beforeStart();
-  if(replacementPending())throw Error('Wait for the record transfer to finish.');
+  if(!stillHere()||replacementPending())throw Error('The capture request changed. Start again.');
   if(max!==''&&(!/^\d+$/.test(max)||Number(max)<40||Number(max)>250))throw Error('Use a confirmed whole-number maximum, or leave it empty.');
-  publish(await beginWatchCapture({bridge,storage,mode,workoutId,workoutPhase,exerciseId,setIndex,confirmedMaxBpm:max===''?null:Number(max),fitnessOptIn:mode==='heart-rate'&&!!workoutId&&workoutPhase==='started'&&state?.fitnessAvailable===true&&fitnessOptIn,replacementPending}));
-  setFitnessOptIn(false);
+  publish(await beginWatchCapture({bridge,storage,mode,workoutId,workoutPhase,exerciseId,setIndex,confirmedMaxBpm:max===''?null:Number(max),fitnessOptIn:mode==='heart-rate'&&!!workoutId&&workoutPhase==='started'&&state?.fitnessAvailable===true&&fitnessOptIn,replacementPending,stillAllowed:stillHere}));
+  if(live.current)setFitnessOptIn(false);
+  };
+  return mode==='heart-rate'?withHeartRateStart(task):task();
  });
  return <section data-testid={mode==='heart-rate'?'watch-heart-rate-panel':'watch-motion-panel'} aria-label={mode==='heart-rate'?'Apple Watch heart rate':'Watch bar speed'} style={{marginTop:12}}>
   <Lab>{mode==='heart-rate'?'Apple Watch heart rate':'Bar speed on the Watch'}</Lab>

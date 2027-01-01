@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
+import {withHeartRateStart} from '../native-hr-start-lock.js';
 import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
 import {STRAP_CAPTURE,MORNING_QUICK_PROTOCOL,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
@@ -43,6 +44,8 @@ function RejectionDetails({counts,connected=false,liveReading=false,total=0}){
 const endedPhases=['completed','cancelled','ended','closed','stopped'];
 export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=workoutId?'workout':'both',bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},onMorningReading,morningDate,morningManualBlocked=false,managedLinkedRecovery=false}){
  const bridge=useRef(providedBridge||defaultBridge()).current;
+ const context=useRef(null);context.current={workoutId,workoutPhase,mode,morningDate};
+ const stillHere=()=>live.current&&context.current.workoutId===workoutId&&context.current.workoutPhase===workoutPhase&&context.current.mode===mode&&context.current.morningDate===morningDate;
  const [state,setState]=useState(initial),ref=useRef(initial);
  const [reading,setReading]=useState(null),packet=useRef(null);
  const [rejections,setRejections]=useState({}),lastReceipt=useRef(null),lastBeat=useRef(null);
@@ -115,23 +118,25 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   finally{pending.current=false;if(live.current)setBusy(false);}
  };
  const call=(method,args)=>run(async()=>applyState(await bridge[method](args)));
- const beginMorning=()=>run(async()=>{
+ const beginMorning=()=>run(()=>withHeartRateStart(async()=>{
+  if(!stillHere())throw Error('The measurement screen changed. Open it again.');
   if(mode==='workout'||workoutId||ref.current.workoutProof||strapCaptureActive(morningRef.current)||morningRef.current.phase==='captured')throw Error('Finish and save or discard your current capture first.');
   await beforeStart();const generation=await getSensorDiaryGeneration(storage);
-  if(replacementPending())throw Error('Wait for the record transfer to finish.');
+  if(!stillHere()||replacementPending())throw Error('The measurement screen changed. Start again.');
   const p=packet.current;if(!p||Date.now()-p.arrivalAt>5000||ref.current.phase!=='connected')throw Error('Connect and wait for current beat intervals.');
   auditTrace.current=newMorningValidation(auditAllowed&&auditOptIn.current);
   publishMorning(startStrapCapture(p,{sessionId:freshSensorId(),profileGeneration:generation,startedAt:Date.now(),beatGapsSeen:p.beatGapsSeen,...(inline?{protocol:MORNING_QUICK_PROTOCOL}:{})}));
   setScanRequested(false);
- });
- const beginWorkout=()=>run(async()=>{
+ }));
+ const beginWorkout=()=>run(()=>withHeartRateStart(async()=>{
+  if(!stillHere())throw Error('The workout screen changed. Open it again.');
   if(mode==='morning'||(workoutId&&workoutPhase!=='started'))throw Error('Start the linked workout first.');
   if(strapCaptureActive(morningRef.current)||morningRef.current.phase==='captured')throw Error('Finish and save or discard your morning reading first.');
   await beforeStart();const generation=await getSensorDiaryGeneration(storage);
-  if(replacementPending())throw Error('Wait for the record transfer to finish.');
+  if(!stillHere()||replacementPending())throw Error('The workout screen changed. Start again.');
   if(max!==''&&(!/^\d+$/.test(max)||Number(max)<40||Number(max)>250))throw Error('Enter your confirmed maximum or leave blank.');
   applyState(await bridge.startWorkoutCapture({...(workoutId?{workoutId}:{}),...(generation!=null?{profileGeneration:generation}:{}),...(max!==''?{confirmedMaxBpm:Number(max)}:{})}));
- });
+ }));
  const saveMorning=()=>run(async()=>{
   if(onMorningReading){
    const captured=morningRef.current,generation=await getSensorDiaryGeneration(storage);
