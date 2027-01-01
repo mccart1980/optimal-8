@@ -1,0 +1,56 @@
+name: Independent scorecard denominator replay
+on:
+  push:
+    branches: [fighter-cycle10-scorecard-time-independent-proof]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: c7818d4407d867155ccd646d09bc5609c939302f
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Replay exact old and new measurement
+        run: |
+          git -C candidate rev-parse HEAD
+          git -C baseline rev-parse HEAD
+          node baseline/scripts/audit-cycle10-claude-scorecard.mjs /tmp/score-before.json
+          node candidate/scripts/audit-cycle10-claude-scorecard.mjs /tmp/score-after.json
+          cat > /tmp/score-compare.mjs <<'EOF'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const before=JSON.parse(fs.readFileSync('/tmp/score-before.json','utf8')),after=JSON.parse(fs.readFileSync('/tmp/score-after.json','utf8'));
+          const skip=new Set(['source','timeByKindOfVisit','timeKinds','timeKindMedianPct']);
+          const strip=x=>Array.isArray(x)?x.map(strip):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).filter(([k])=>!skip.has(k)).map(([k,v])=>[k,strip(v)])):x;
+          assert.deepEqual(strip(after),strip(before),'original scorecard metrics or rows changed');
+          assert.equal(after.built,1536);assert.equal(after.failedToBuild,0);
+          let visits=0;
+          for(const r of after.rows){
+           let count=0;
+           for(const [name,k] of Object.entries(r.timeKinds)){
+            assert.ok(Number.isInteger(k.visits)&&k.visits>0&&k.booked===k.visits*r.minutes&&k.planned>=0&&k.planned<=k.booked&&k.under60>=0&&k.under60<=k.visits,'bad category '+name);
+            count+=k.visits;
+           }
+           assert.equal(count,r.normalWeeks*r.layout.split('+').length,r.layout);
+           visits+=count;
+          }
+          const rows=after.rows.filter(r=>r.group==='fighters'&&r.minutesUsedPct<60);
+          const hard='clear-day lifting, hard visit',protectedKey='protected, next to hard combat';
+          const result={programmes:after.built,visits,originalStatsIdentical:true,under60:rows.length,all90:rows.every(r=>r.minutes===90),protectedMedianUnder60:rows.filter(r=>r.timeKindMedianPct[protectedKey]<60).length,hasHardClear:rows.filter(r=>r.timeKinds[hard]).length,hardClearMedianUnder60:rows.filter(r=>r.timeKindMedianPct[hard]<60).length,fighter90:{hardClear:after.fighters.byVisitLength['90'].timeByKindOfVisit[hard],protected:after.fighters.byVisitLength['90'].timeByKindOfVisit[protectedKey]}};
+          assert.deepEqual([result.under60,result.all90,result.protectedMedianUnder60,result.hasHardClear,result.hardClearMedianUnder60],[251,true,240,39,2]);
+          assert.equal(result.fighter90.hardClear.shareOfTheBookedTimeUsedPct,78.4);assert.equal(result.fighter90.protected.shareOfTheBookedTimeUsedPct,57);
+          console.log(JSON.stringify(result,null,2));
+          
+          EOF
+          node /tmp/score-compare.mjs
