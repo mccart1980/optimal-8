@@ -1,6 +1,7 @@
 // Actual workout record validation shared by the ledger and the backup parser.
 import {requireLearnt} from './adaptive-learning.js';
 import {shortPlan,shortAllLogged,SHORT_MINUTES} from './adaptive-short-session.js';
+import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 function record(ledger,id){
  const r=ledger.sessions[id];if(!r||r.status!=='started')throw Error('Start an incomplete session before logging.');return r;
 }
@@ -61,6 +62,7 @@ export function completeAdaptiveSession(ledger,id){
 export function markAdaptiveShort(ledger,id,minutes=SHORT_MINUTES){
  const r=record(ledger,id);
  if(r.short)throw Error('This is already a short session.');
+ if(r.swaps)throw Error('A short session is not offered once a stand-in is in the workout.');
  if(Object.keys(r.sets||{}).length||Object.keys(r.blocks||{}).length||r.practice&&Object.keys(r.practice).length)throw Error('Choose the short session before logging anything.');
  const p=shortPlan(r.dose,minutes);if(!p)throw Error('Today’s session is already short.');
  return saveRecord(ledger,id,{...r,short:{minutes:p.target,keep:p.keep}});
@@ -73,4 +75,29 @@ export function finishAdaptiveShort(ledger,id){
  const r=record(ledger,id);if(!r.short)throw Error('This is not a short session.');
  if(!shortAllLogged(r))throw Error('Some sets of the short session are not logged.');
  return saveRecord(ledger,id,{...r,status:'stopped',stopReason:'time'});
+}
+// KIT TAKEN: A STAND-IN FOR TODAY ONLY (adaptive-kit-swap.js). One exercise of an open, normal-dose workout is
+// replaced, before any of its sets are logged, by a stand-in that passes the record-level rule. The plan is not
+// touched. `swaps` says what stood in for what, so the checker can hold the record to the rule and the swap can be undone.
+const planOf=(ledger,r)=>ledger.plans.find(p=>p.id===r.plan.id&&p.version===r.plan.version);
+const plannedBlock=(ledger,r,exerciseId)=>planOf(ledger,r)?.weeks.flatMap(w=>w.sessions).find(x=>x.id===r.id)?.blocks.find(b=>b.id===exerciseId)||null;
+export function swapAdaptiveBlockToday(ledger,id,exerciseId,to){
+ const r=record(ledger,id),plan=planOf(ledger,r),k=r.dose.blocks.findIndex(b=>b.id===exerciseId);
+ if(k<0)throw Error('Exercise is not in this recorded dose.');
+ if(r.dose.actualDose!=='normal')throw Error('A stand-in is for a normal day. On an easier day, leave the exercise out.');
+ if(r.short)throw Error('A stand-in is not offered in a short session.');
+ if((r.swaps||[]).some(x=>x.to===exerciseId))throw Error('This exercise is already a stand-in.');
+ if((r.swaps||[]).length>=KIT_SWAPS_MOST)throw Error('Two stand-ins is the most for one workout.');
+ if(Object.values(r.sets).some(x=>x.exerciseId===exerciseId)||r.practice&&Object.hasOwn(r.practice,exerciseId))throw Error('Choose a stand-in before logging any of the exercise’s sets.');
+ const planned=plannedBlock(ledger,r,exerciseId),session=planOf(ledger,r)?.weeks.flatMap(w=>w.sessions).find(x=>x.id===r.id);
+ if(!plan||!planned||!session||!kitSwapValid(planned,to,session,plan))throw Error('That is not a safe stand-in for today.');
+ const blocks=r.dose.blocks.map((b,i)=>i===k?JSON.parse(JSON.stringify(to)):b);
+ return saveRecord(ledger,id,{...r,dose:{...r.dose,blocks},swaps:[...(r.swaps||[]),{from:exerciseId,to:to.id}]});
+}
+export function unswapAdaptiveBlockToday(ledger,id,standInId){
+ const r=record(ledger,id),swap=(r.swaps||[]).find(x=>x.to===standInId);if(!swap)throw Error('This exercise is not a stand-in.');
+ if(Object.values(r.sets).some(x=>x.exerciseId===standInId))throw Error('Sets of the stand-in are already logged.');
+ const planned=plannedBlock(ledger,r,swap.from);if(!planned)throw Error('The planned exercise could not be found.');
+ const blocks=r.dose.blocks.map(b=>b.id===standInId?JSON.parse(JSON.stringify(planned)):b),swaps=r.swaps.filter(x=>x!==swap),{swaps:old,...rest}=r;void old;
+ return saveRecord(ledger,id,{...rest,dose:{...r.dose,blocks},...(swaps.length?{swaps}:{})});
 }

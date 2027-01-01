@@ -9,6 +9,7 @@ import {WEEKDAYS,normalizeSchedule,lowSportFor} from './adaptive-schedule.js';
 import {learningValid,practiceValid,practiceCheckValid} from './adaptive-learning.js';
 import {supportsFixedDumbbellBridge} from './adaptive-prescription-core.js';
 import {shortMarkValid} from './adaptive-short-session.js';
+import {kitSwapValid,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 export const ADAPTIVE_ATHLETE_KEY='o8s-adaptive-ledger';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const fail=()=>{throw Error('Invalid adaptive workout records; the saved copy has not been replaced.');};
@@ -85,7 +86,21 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   const current=adaptivePlanForDate(ledger,r.date);if(current?.version!==r.plan.version||current?.id!==r.plan.id)fail();
   const expected=original.s,dose=r.dose;if(dose.id!==id||dose.date!==r.date||!['normal','reduced','recovery'].includes(dose.actualDose))fail();if(original.p.preparationSchema===1)preparationValid(dose);blocksValid(dose.blocks,original.p);if(!practiceValid(r))fail();
   if(dose.returningAfterBreak!==undefined&&(dose.returningAfterBreak!==true||dose.actualDose!=='reduced'||dose.blocks.some(b=>b.sets&&b.sets>Math.max(1,Math.ceil((expected.blocks.find(x=>x.id===b.id)?.sets||0)/2)))))fail();
-  if(dose.actualDose==='normal'&&(r.readiness!=='G'||!same(dose,{...expected,actualDose:'normal'})))fail();
+  // Kit taken: a stand-in for today only. The record may differ from the plan's session in the declared exercises
+  // alone, each stand-in must pass the record-level rule, and only a normal day that is not a short session may hold any.
+  let planned=expected;
+  if(r.swaps!==undefined){
+   if(!Array.isArray(r.swaps)||!r.swaps.length||r.swaps.length>KIT_SWAPS_MOST||dose.actualDose!=='normal'||r.short!==undefined||!Array.isArray(dose.blocks)||dose.blocks.length!==expected.blocks.length)fail();
+   const blocks=expected.blocks.slice();
+   for(const x of r.swaps){
+    if(!obj(x)||Object.keys(x).sort().join(',')!=='from,to'||typeof x.from!=='string'||typeof x.to!=='string')fail();
+    const k=expected.blocks.findIndex(b=>b.id===x.from);
+    if(k<0||blocks[k]!==expected.blocks[k]||dose.blocks[k]?.id!==x.to||!kitSwapValid(expected.blocks[k],dose.blocks[k],expected,original.p))fail();
+    blocks[k]=dose.blocks[k];
+   }
+   planned={...expected,blocks};
+  }
+  if(dose.actualDose==='normal'&&(r.readiness!=='G'||!same(dose,{...planned,actualDose:'normal'})))fail();
   if(dose.actualDose==='reduced'&&(r.readiness!=='Y'||dose.stress==='hard'||!integer(dose.plannedMinutes,1,expected.plannedMinutes)||dose.blocks.some(b=>['power','interval'].includes(b.kind)||b.effort.method==='rir'&&b.effort.min<4||!expected.blocks.some(x=>x.id===b.id&&b.minutes<=x.minutes&&(b.sets??0)<=(x.sets??0)&&(b.restSeconds??0)>=(x.restSeconds??0)&&same(b.reps??null,x.reps??null)&&(original.p.preparationSchema!==1||same(b.rampPrep??null,x.rampPrep??null)&&b.setupSeconds===x.setupSeconds&&b.loadingIntent===x.loadingIntent)))))fail();
   if(dose.actualDose==='reduced'&&original.p.preparationSchema===1&&!same(dose.warmUpSteps,expected.warmUpSteps))fail();
   if(dose.actualDose==='recovery'&&(r.readiness!=='R'||dose.stress!=='easy'||!integer(dose.plannedMinutes,1,expected.minutes)||dose.blocks.some(b=>!['mobility','aerobic'].includes(b.kind)||b.sets||b.intervals)))fail();
