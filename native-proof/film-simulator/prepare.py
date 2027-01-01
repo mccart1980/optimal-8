@@ -44,6 +44,13 @@ private extension FighterBridgeController {
             guard let web = self.proofWebView(self.view) else {
                 self.readFilmProofResult(attempt: attempt + 1); return
             }
+            // Independent heartbeat makes missing navigation and a missing result collector distinguishable.
+            web.evaluateJavaScript("window.__FIGHTER_FILM_PROOF_PROGRESS__ || null") { answer, error in
+                if let json = answer as? String, let data = json.data(using: .utf8),
+                   let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {
+                    try? data.write(to: docs.appendingPathComponent("native-film-proof-progress.json"), options: .atomic)
+                }
+            }
             web.evaluateJavaScript("window.__FIGHTER_FILM_PROOF_RESULT__ || null") { answer, error in
                 if let json = answer as? String, let data = json.data(using: .utf8),
                    let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true) {

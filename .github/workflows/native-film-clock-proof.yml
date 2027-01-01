@@ -76,6 +76,7 @@ jobs:
           sleep 2
           xcrun simctl terminate "$DEVICE" "$BETA"
           python3 native-proof/film-simulator/seed.py "$DATA"
+          rm -f "$DATA/Documents/native-film-proof.json" "$DATA/Documents/native-film-proof-progress.json"
           xcrun simctl launch "$DEVICE" "$BETA"
           RESULT="$DATA/Documents/native-film-proof.json"
           for i in {1..170}; do
@@ -83,6 +84,8 @@ jobs:
             sleep 1
           done
           xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/film-evidence/final-screen.png" || true
+          PROGRESS="$DATA/Documents/native-film-proof-progress.json"
+          if test -s "$PROGRESS"; then cp "$PROGRESS" "$RUNNER_TEMP/film-evidence/progress.json"; cat "$PROGRESS"; fi
           if ! test -s "$RESULT"; then
             echo "No simulator measurement result; not a playback pass. See screenshot/build log."
             exit 1
