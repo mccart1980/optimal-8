@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { C, soft, dsp, bdy, mno, RAD, FS } from "./ui.jsx";
 import { MOVES } from "./moves.js";
 import { cuesOf } from "./cardwords.js";
+import { ON_FILM } from "./studio-preview.jsx";
 
 // the views a clip can have; a clip shows its own views in its own order (config.views)
 const ALL_VIEWS = [["front", "FRONT"], ["quarter", "3/4"], ["side", "SIDE"], ["quarter_l", "3/4 LEFT"], ["above", "ABOVE"], ["close", "CLOSE"], ["high", "HIGH"], ["head", "HEAD END"], ["feet", "FEET END"]];
@@ -14,9 +15,16 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
   const asset = (id, ext) => `${import.meta.env.BASE_URL}${config.folder}/${id}.${ext}`;
   const [angle, setAngle] = useState(config.defaultView || "quarter"), [playing, setPlaying] = useState(true), [slow, setSlow] = useState(false);
   const [urls, setUrls] = useState({}), [failed, setFailed] = useState({}), [blocked, setBlocked] = useState(false), [shown, setShown] = useState({});
+  // is the film really moving? Until it is, the stage carries a tap-to-play mark, so a film the phone will not start
+  // by itself (an iPhone in Low Power Mode, for one) is never left as a silent still
+  const [moving, setMoving] = useState(false);
   const video = useRef(null), phase = useRef(0), swipe = useRef(null);
   const move = MOVES[fig.id];
+  // In the phone app the films are the app's own files: the video plays straight from the file. (On the web the whole
+  // file is fetched first, which is what lets a film saved for offline use play without range requests.)
+  const ownFiles = import.meta.env.MODE === "native";
   useEffect(() => {
+    if (ownFiles) { setUrls(Object.fromEntries(VIEWS.map(([id]) => [id, asset(id, "mp4")]))); return undefined; }
     const controller = new AbortController(), created = [];
     // Full-file fetch works with a service-worker-cached MP4; no video Range request required.
     for (const [id] of VIEWS) {
@@ -40,6 +48,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
     if (!v) return;
     v.playbackRate = slow ? 1/3 : 1;
     if (!playing) { v.pause(); return; }
+    v.muted = true;
     const promise = v.play();
     if (promise && promise.catch) promise.then(() => { if (video.current === v && !v.paused) setBlocked(false); }).catch(() => { if (video.current === v && v.paused) setBlocked(true); });
   }
@@ -48,7 +57,7 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
     if (id === angle) return;
     const v = video.current;
     if (v && Number.isFinite(v.duration) && v.duration > 0) phase.current = v.currentTime / v.duration;
-    v?.pause(); setBlocked(false); setAngle(id);
+    v?.pause(); setBlocked(false); setMoving(false); setAngle(id);
   };
   const cycle = (step = 1) => select(VIEWS[(VIEWS.findIndex(x => x[0] === angle) + step + VIEWS.length) % VIEWS.length][0]);
   function onMetadata(e) {
@@ -59,6 +68,13 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
   const playButton = () => {
     if (blocked) { setBlocked(false); setPlaying(true); const v = video.current; if (v) { v.play().catch(() => setBlocked(true)); } return; }
     setPlaying(p => !p);
+  };
+  // a tap on the picture itself always starts the film: the phone allows a film that the athlete's own tap starts
+  const tapPlay = () => {
+    setBlocked(false); setPlaying(true);
+    const v = video.current; if (!v) return;
+    v.muted = true; v.playbackRate = slow ? 1/3 : 1;
+    try { const p = v.play(); if (p && p.catch) p.catch(() => setBlocked(true)); } catch (e) { setBlocked(true); }
   };
   const unavailable = !!failed[angle];
   // An inset clip (studio-library.js) is enlarged about its centre on screen until its picture fills the stage
@@ -82,8 +98,13 @@ export function StudioExercise({ fig, config, onClose, onOriginal }) {
           onPointerDown={e => { swipe.current = e.clientX; }} onPointerCancel={() => { swipe.current = null; }} onPointerUp={e => { if (swipe.current !== null) { const dx = e.clientX - swipe.current; if (Math.abs(dx) > 35) cycle(dx < 0 ? 1 : -1); } swipe.current = null; }}>
           {src && !unavailable ? <>
             {ready ? null : <img data-testid="studio-poster" src={asset(angle, "jpg")} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", display: "block" }} />}
-            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={firstFrame} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
+            <video key={angle} ref={video} data-testid="showme-picture" data-zoom={zoom === 1 ? undefined : zoom.toFixed(4)} src={src} poster={underlay ? undefined : asset(angle, "jpg")} muted playsInline loop preload="auto" onLoadedMetadata={onMetadata} onLoadedData={firstFrame} onPlaying={() => { firstFrame(); setMoving(true); }} onPause={() => setMoving(false)} onError={() => setFailed(old => ({ ...old, [angle]: true }))} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: zoom === 1 ? "none" : `scale(${zoom})`, opacity: ready ? 1 : 0 }} />
           </> : <img data-testid="showme-picture" src={asset(angle, "jpg")} alt={move.name + " studio view"} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", transform: posterZoom === 1 ? "none" : `scale(${posterZoom})` }} />}
+          {src && !unavailable && !moving ? <button type="button" data-testid="showme-tap-play" aria-label="Play the film" onClick={tapPlay} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", margin: 0, padding: 0, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span aria-hidden="true" style={{ width: 84, height: 84, borderRadius: "50%", background: "rgba(0,0,0,0.62)", border: "2px solid " + ON_FILM, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="34" height="34" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1 L9 5 L2.5 9 Z" fill={ON_FILM} /></svg>
+            </span>
+          </button> : null}
           <span style={{ ...mno, position: "absolute", top: 8, left: 8, background: C.card2, color: C.chalk, borderRadius: RAD.s, padding: "5px 8px", fontSize: FS.cap, fontWeight: 800 }}>{VIEWS.find(x => x[0] === angle)[1]} VIEW</span>
         </div>
         {(!src || unavailable) && <p role="status" style={{ ...bdy, color: C.ash, margin: "6px 0" }}>{unavailable ? "Studio clip unavailable. Choose another view or the original illustration." : "Loading studio animation…"}</p>}
