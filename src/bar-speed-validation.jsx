@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Btn,C,Lab,Note,dsp,bdy} from './ui.jsx';
-import {beginWatchCapture,saveWatchCapture} from './native-watch.js';
+import {beginWatchCapture} from './native-watch.js';
 import {firstTwo,knownIncompleteMotion} from './bar-speed-store.js';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const lifts=[['bench','Bench press'],['squat','Squat'],['tbdl','Trap-bar deadlift']];
@@ -47,7 +47,7 @@ export function BarSpeedValidation({bridge:given,storage=globalThis.window?.stor
   {own&&c.active?<Btn s={full} dis={busy} on={stop}>FINISH TEST</Btn>:null}
   {own&&files?.sessionId===c.sessionId&&files?.sets?.length?<><Btn fill s={full} dis={busy} on={share}>EXPORT TEST FILE · {files.sets.length}</Btn><Btn small s={full} dis={busy} on={copy}>COPY TEST DATA</Btn></>:null}
   {own&&!c.active?<><Note>Export first, then clear only this test to start another. Nothing is added to your training.</Note><Btn small s={full} dis={busy} on={()=>run(async()=>{if(!files?.sets?.length&&!globalThis.confirm('Clear this test without exporting its readings?'))return;if(files?.sets?.length&&!globalThis.confirm('Clear this test? Export it first if needed.'))return;setState(await bridge.discardSession({sessionId:c.sessionId}));setFiles(null);})}>CLEAR TEST…</Btn></>:null}
-  {c&&!own?<><Note>Finish the previous Watch capture before starting this separate test.</Note>{c.active?<Btn s={full} dis={busy} on={stop}>STOP PREVIOUS CAPTURE</Btn>:<>{c.trace?.length||c.barSets?.length||c.motionTrials?.length?<Btn s={full} dis={busy} on={()=>run(async()=>{setState(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending}));setMessage('Previous readings saved privately.');})}>SAVE PREVIOUS READINGS</Btn>:<Btn s={full} dis={busy} on={()=>run(async()=>{if(globalThis.confirm('Discard this empty previous capture?'))setState(await bridge.discardSession({sessionId:c.sessionId}));})}>DISCARD EMPTY CAPTURE…</Btn>}</>}</>:null}
+  {c&&!own?<Note>Finish the previous capture from its workout or Watch connection screen before starting this separate test. This test cannot stop, save or discard another capture.</Note>:null}
   {state?.storageFault?<p role="alert">Watch storage unavailable. Do not start another test.</p>:null}{error||pollError?<p role="alert">{error||pollError}</p>:null}{message?<p role="status">{message}</p>:null}
   <Note>Wrist speed is an unvalidated estimate until compared against a reference on the same reps.</Note>
  </section>;
