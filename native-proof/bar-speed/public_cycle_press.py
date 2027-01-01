@@ -69,7 +69,16 @@ def score(labels,predictions):
                "continuous_withheld_sets":sum(preds[l["caseId"]]["continuousReplayWithheld"] for l in subset),
                "phase_withheld_sets":sum(preds[l["caseId"]]["phaseReplayWithheld"] for l in subset),
                "cycle_withheld_sets":sum(preds[l["caseId"]]["cycleReplayWithheld"] for l in subset)}
-    print(json.dumps({"results":result,"source_excluded":manifest["excluded"],
+    audit={}
+    for key,subset in groups.items():
+        counts=collections.Counter()
+        for l in subset:counts.update(preds[l["caseId"]]["cycleAudit"])
+        audit[key]=dict(counts)
+    # Frozen real comparator already replayed these exact records and routes.
+    # Audit instrumentation must not silently alter its outputs.
+    assert result["target"]["cycleReplay"]["predicted_reps"]==98 and result["off-target"]["cycleReplay"]["predicted_reps"]==98
+    assert result["target"]["continuousReplay"]["predicted_reps"]==242 and result["target"]["phaseReplay"]["predicted_reps"]==200
+    print(json.dumps({"results":result,"cycleAudit":audit,"source_excluded":manifest["excluded"],
      "note":"Count only, not first-two or speed accuracy. Paired squat route deliberately wrong; not app exercise recognition. Archive used earlier; not independent held-out."},indent=2))
 if __name__=="__main__":
     p=argparse.ArgumentParser();sp=p.add_subparsers(dest="cmd",required=True)

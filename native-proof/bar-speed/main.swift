@@ -28,6 +28,7 @@ struct BlindReplayOutput: Codable {
     let phaseReplay: [FighterExperimentalCandidate]
     let cycleReplayWithheld: Bool
     let cycleReplay: [FighterExperimentalCandidate]
+    let cycleAudit: [String:Int]
 }
 // Research-only: retain the exact full-stream detector's segmentation and
 // refine phase boundaries around acceleration extrema. This is not called by
@@ -79,17 +80,19 @@ func researchPhaseReplay(_ counter: FighterRepCounter, _ candidates: [FighterExp
 // Research-only cycle comparator. Merge like-direction lobes only across a
 // short pause/minor reversal, and require a paired opposite travel. A true
 // descent must never be swallowed simply to improve the counted reps.
-func researchCycleReplay(_ counter:FighterRepCounter)->[FighterExperimentalCandidate] {
-    guard counter.continuousSourceComplete else{return []}
+func researchCycleReplay(_ counter:FighterRepCounter,audit:inout [String:Int])->[FighterExperimentalCandidate] {
+    func mark(_ name:String){audit[name,default:0]+=1}
+    guard counter.continuousSourceComplete else{mark("source-withheld");return []}
     let a=counter.a,v=FighterFilteredMotion.velocity(a),r=counter.rot,g=counter.g
-    guard v.count==a.count, a.count>20 else{return []}
+    guard v.count==a.count, a.count>20 else{mark("invalid-grid");return []}
     struct Lobe { var up:Bool;var start:Int;var end:Int;var travel:Double;var peak:Double;var firstEnd:Int;var lastStart:Int }
     var runs=[Lobe](), i=0
     while i<v.count {
         let up=v[i]>=0;var j=i+1
         while j<v.count,(v[j]>=0)==up {j+=1}
         let seg=v[i..<j],travel=abs(seg.reduce(0,+))*0.01,peak=seg.map{abs($0)}.max() ?? 0
-        if travel>=0.018,peak>=0.07,j-i>=8,j-i<=800 {runs.append(.init(up:up,start:i,end:j,travel:travel,peak:peak,firstEnd:j,lastStart:i))}
+        mark("sign-lobe")
+        if travel>=0.018,peak>=0.07,j-i>=8,j-i<=800 {mark("retained-lobe");runs.append(.init(up:up,start:i,end:j,travel:travel,peak:peak,firstEnd:j,lastStart:i))}
         i=j
     }
     var merged=[Lobe]()
@@ -97,6 +100,7 @@ func researchCycleReplay(_ counter:FighterRepCounter)->[FighterExperimentalCandi
         if let last=merged.last,last.up==l.up,l.start-last.end<=65 {
             let reversal=abs(v[last.end..<l.start].reduce(0,+))*0.01
             if reversal<=0.035 && reversal<=0.15*(last.travel+l.travel) {
+                mark("merged-direct")
                 merged[merged.count-1] = .init(up:l.up,start:last.start,end:l.end,travel:last.travel+l.travel,peak:max(last.peak,l.peak),firstEnd:last.firstEnd,lastStart:l.lastStart)
                 continue
             }
@@ -105,6 +109,7 @@ func researchCycleReplay(_ counter:FighterRepCounter)->[FighterExperimentalCandi
             merged[merged.count-2].up==l.up,opposite.up != l.up {
             let first=merged[merged.count-2]
             if l.start-first.end<=65,opposite.travel<=0.035,opposite.travel<=0.15*(first.travel+l.travel) {
+                mark("merged-small-reversal")
                 merged.removeLast();merged.removeLast()
                 merged.append(.init(up:l.up,start:first.start,end:l.end,travel:first.travel+l.travel,peak:max(first.peak,l.peak),firstEnd:first.firstEnd,lastStart:l.lastStart))
                 continue
@@ -120,37 +125,46 @@ func researchCycleReplay(_ counter:FighterRepCounter)->[FighterExperimentalCandi
     var cycles=[Cycle]()
     let minimum=counter.lift == .bench ? 0.15:0.22
     for (idx,up) in merged.enumerated() where up.up {
+        mark("up-lobe")
         let di=counter.lift == .trapBar ? idx+1:idx-1
-        guard merged.indices.contains(di), !merged[di].up else{continue}
+        guard merged.indices.contains(di), !merged[di].up else{mark("reject-no-opposite");continue}
         let down=merged[di], gap=counter.lift == .trapBar ? down.start-up.end:up.start-down.end
-        guard gap>=0,gap<=150,up.travel>=minimum*0.75,down.travel>=minimum*0.75,
-              (0.55...1.8).contains(up.travel/down.travel),up.end-up.start>=15,up.end-up.start<=500,
-              r[up.start..<up.end].reduce(0,+)/Double(up.end-up.start)<=1.6,
-              r[down.start..<down.end].reduce(0,+)/Double(down.end-down.start)<=1.6,g[up.start].angle(to:g[up.end-1])<=50 else{continue}
+        guard gap>=0,gap<=150 else{mark("reject-pair-gap");continue}
+        guard up.travel>=minimum*0.75,down.travel>=minimum*0.75 else{mark("reject-filtered-travel");continue}
+        guard (0.55...1.8).contains(up.travel/down.travel) else{mark("reject-filtered-ratio");continue}
+        guard up.end-up.start>=15,up.end-up.start<=500 else{mark("reject-duration");continue}
+        guard r[up.start..<up.end].reduce(0,+)/Double(up.end-up.start)<=1.6,
+              r[down.start..<down.end].reduce(0,+)/Double(down.end-down.start)<=1.6,g[up.start].angle(to:g[up.end-1])<=50 else{mark("reject-motion-orientation");continue}
         guard let firstPeak=(up.start..<up.firstEnd).max(by:{v[$0]<v[$1]}),
               let lastPeak=(up.lastStart..<up.end).max(by:{v[$0]<v[$1]}),
               firstPeak>up.start,lastPeak<up.end-1,
               let p=(up.start..<firstPeak).max(by:{smooth[$0]<smooth[$1]}),
               let n=(lastPeak..<up.end).min(by:{smooth[$0]<smooth[$1]}),
-              smooth[p]>0.06,smooth[n] < -0.06 else{continue}
+              smooth[p]>0.06,smooth[n] < -0.06 else{mark("reject-extrema");continue}
         let positive=max(0.12,0.20*smooth[p]),negative=max(0.12,-0.20*smooth[n])
         guard let lo=(max(0,up.start-30)...p).last(where:{smooth[$0]<=positive}),
               let hi=(n..<min(a.count,up.end+31)).first(where:{smooth[$0]>=(-negative)}),
-              hi-lo>=15,hi-lo<=500 else{continue}
+              hi-lo>=15,hi-lo<=500 else{mark("reject-boundary");continue}
         var local=[0.0];for k in (lo+1)...hi {local.append(local.last!+(a[k-1]+a[k])*0.005)}
         let drift=local.last!,den=Double(local.count-1);local=local.enumerated().map{$0.element-drift*Double($0.offset)/den}
         let mean=local.reduce(0,+)/Double(local.count),peak=local.max() ?? 0,travel=mean*Double(local.count)*0.01
         let reverse=abs(local.filter{$0 < 0}.reduce(0,+))*0.01
-        guard travel>=minimum,travel<=1.4,local.min()! >= -0.15,reverse<=0.04,(0.45...2.2).contains(travel/down.travel) else{continue}
+        guard travel>=minimum,travel<=1.4 else{mark("reject-refined-travel");continue}
+        guard local.min()! >= -0.15,reverse<=0.04 else{mark("reject-refined-reversal");continue}
+        guard (0.45...2.2).contains(travel/down.travel) else{mark("reject-refined-ratio");continue}
         let rep=FighterRep(meanMps:mean,peakMps:peak,travelM:travel,endS:Double(hi)*0.01)
-        if rep.valid {cycles.append(.init(start:min(up.start,down.start),end:max(up.end,down.end),rep:rep))}
+        if rep.valid {mark("cycle-before-group");cycles.append(.init(start:min(up.start,down.start),end:max(up.end,down.end),rep:rep))}
+        else{mark("reject-invalid-rep")}
     }
     var groups=[[Cycle]]()
     for c in cycles {
         if let last=groups.last?.last,(-20...350).contains(c.start-last.end),(0.5...2).contains(c.rep.travelM/last.rep.travelM),c.rep.endS>last.rep.endS {groups[groups.count-1].append(c)}
         else {groups.append([c])}
     }
-    return Array(groups.filter{$0.count>=2}.flatMap{$0.map{FighterExperimentalCandidate(filtered:$0.rep,refined:nil)}}.prefix(FighterBarSet.maxReps))
+    let out=Array(groups.filter{$0.count>=2}.flatMap{$0.map{FighterExperimentalCandidate(filtered:$0.rep,refined:nil)}}.prefix(FighterBarSet.maxReps))
+    audit["output"]=out.count
+    audit["rejected-group-or-bound"]=cycles.count-out.count
+    return out
 }
 
 func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
@@ -181,7 +195,9 @@ func blindReplay(_ input: BlindReplayInput) throws -> BlindReplayOutput {
     }
     let experimental = c.lost == 0 ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
     let continuous = c.continuousSourceComplete ? FighterFilteredMotion.candidates(acceleration: c.a, rotation: c.rot, gravity: c.g, lift: c.lift) : []
-    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous, phaseReplayWithheld: !c.continuousSourceComplete, phaseReplay: researchPhaseReplay(c,continuous),cycleReplayWithheld: !c.continuousSourceComplete,cycleReplay: researchCycleReplay(c))
+    var cycleAudit=[String:Int]()
+    let cycle=researchCycleReplay(c,audit:&cycleAudit)
+    return .init(caseId: input.caseId, lift: c.lift, inputSamples: input.samples.count, resampledSamples: c.a.count, reportedGaps: c.lost, timestampGaps: timestampGaps, anchorLosses: max(0,c.lost-timestampGaps), maxInputIntervalS: maxInputIntervalS, timingScorable: timestampGaps == 0, experimentalWithheld: c.lost > 0, legacy: c.reps, experimental: experimental, continuousReplayWithheld: !c.continuousSourceComplete, continuousReplay: continuous, phaseReplayWithheld: !c.continuousSourceComplete, phaseReplay: researchPhaseReplay(c,continuous),cycleReplayWithheld: !c.continuousSourceComplete,cycleReplay: cycle,cycleAudit:cycleAudit)
 }
 if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--replay" {
     do {
