@@ -63,7 +63,13 @@ export function comparableFixedFirstTwoSeries(points){
   const key=JSON.stringify([p.exerciseId,p.lift,p.setIndex,p.loadKg]);
   const list=groups.get(key)||[];list.push(p);groups.set(key,list);
  }
- return [...groups.values()].filter(v=>v.length>=2&&new Set(v.map(p=>p.date)).size>=2)
+ // Two different valid fixed workout sessions on the same calendar day
+ // are not one comparable day's value. Exclude that entire ambiguous day;
+ // never choose a faster result, average captures, or draw overlapping dots.
+ return [...groups.values()].map(v=>{
+  const counts=new Map();for(const p of v)counts.set(p.date,(counts.get(p.date)||0)+1);
+  return v.filter(p=>counts.get(p.date)===1);
+ }).filter(v=>v.length>=2)
     .map(v=>({exerciseId:v[0].exerciseId,lift:v[0].lift,setIndex:v[0].setIndex,loadKg:v[0].loadKg,
      points:v.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(p=>[p.date,p.meanMps,Date.parse(p.date+'T12:00:00Z')]),
      quality:'unverified',displayOnly:true}));

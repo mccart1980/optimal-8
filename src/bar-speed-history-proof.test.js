@@ -50,3 +50,12 @@ describe('development-only fixed first-two diagnostic history join',()=>{
   expect(series[0].points[1][1]).toBeCloseTo(.55);
  });
 });
+
+it('does not chart overlapping same-date comparable captures from different fixed sessions',()=>{
+ const a=fixture(),alt=fixture('2027-01-04','mCw1-mon',100,[.3,.4,.6]),b=fixture('2027-01-11','mSw2-mon',100,[.5,.6,.7]),c=fixture('2027-01-18','mSw3-mon',100,[.6,.7,.8]);
+ alt.set.id='different-same-day';alt.set.link.id='other-day-link';
+ const merge=(xs)=>fixedFirstTwoPoints({version:1,generation:'profile-A',records:xs.flatMap(x=>x.diary.records)},Object.assign({},...xs.map(x=>x.log)));
+ const points=merge([a,alt,b,c]);expect(points).toHaveLength(4);
+ const series=comparableFixedFirstTwoSeries(points);expect(series).toHaveLength(1);expect(series[0].points.map(x=>x[0])).toEqual(['2027-01-11','2027-01-18']);
+ expect(comparableFixedFirstTwoSeries(merge([a,alt,b]))).toEqual([]);
+});

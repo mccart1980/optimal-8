@@ -51,7 +51,7 @@ function DiagnosticDots({series}){
  const points=series.points,first=points[0][2],last=points.at(-1)[2],max=Math.max(1,Math.ceil(Math.max(...points.map(p=>p[1]))*2)/2);
  const y=v=>96-v/max*86,x=t=>12+(t-first)/Math.max(1,last-first)*276;
  return <svg viewBox="0 0 300 110" width="100%" role="img" aria-label={'Unvalidated wrist estimates, '+name(series)+', chronological dots with no interpolation'} style={{background:C.raise,borderRadius:10,display:'block'}}>
-  {[0,max/2,max].map(v=><g key={v} aria-hidden="true"><path d={'M8 '+y(v)+'H292'} stroke={C.line}/><text x="14" y={Math.max(11,y(v)-3)} fontSize="12" fill={C.ash}>{v.toFixed(2)}</text></g>)}
+  {[0,max/2,max].map(v=><g key={v} aria-hidden="true"><path d={'M8 '+y(v)+'H292'} stroke={C.line}/><text x="14" y={Math.max(11,y(v)-3)} fontSize="14" fill={C.ash}>{v.toFixed(2)}</text></g>)}
   {points.map(([date,mean,t])=><circle key={date} cx={x(t)} cy={y(mean)} r="4" fill={C.accent}/>)}
  </svg>;
 }
