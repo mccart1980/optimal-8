@@ -91,6 +91,8 @@ const tally=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
    noWeightNotInFull   no weight across another session that was finished but not done in full (normal dose or eased)
    noWeightUntrusted   no weight across a record that is not the scheduled session of its day with the dose the plan prescribes
    ceiling    recovery week: a weight may only be a ceiling at or under nine tenths of the last clean weight
+              'capped' (owner's decision A, 1 January 2027): across an amber day on the lift a ceiling is allowed, and
+              it must also be at or under what was lifted on that amber day (facts.amberKg)
    wants      what a control should be given (not a rule break when missing; counted) */
 function judge(recipe,rule,who,lift,answers,facts){
  const R=T.byRecipe[recipe]??={group:rule.group,built:0,asBuilt:{},broaderFormMeasureOnly:{},controlGivenWhatItShould:rule.wants?0:undefined,ruleBreaks:0};R.built++;T.historiesBuilt++;
@@ -119,6 +121,8 @@ function judge(recipe,rule,who,lift,answers,facts){
   if(rule.ceiling==='none'&&kgOf(built)!=null)breaks.push('a recovery-week weight across eased or cut-short work');
   if(kgOf(built)!=null&&(built.guide?.kind!=='recovery-load'||kgOf(built)>facts.cleanKg*0.9+1e-9))breaks.push('a recovery-week weight that is not a ceiling at or under nine tenths');
   if(rule.ceiling==='under-light'&&kgOf(built)!=null&&kgOf(built)>facts.lightKg)breaks.push('a recovery-week ceiling above a more recent, lighter, clean session');
+  if(rule.ceiling==='capped'&&kgOf(built)!=null&&kgOf(built)>facts.amberKg)breaks.push('a recovery-week ceiling above the weight lifted on an amber day since');
+  if(rule.ceiling==='capped'&&kgOf(built)!=null&&built.guide?.benchmarkKg!==facts.cleanKg)breaks.push('a recovery-week ceiling that names the amber day, not the clean session, as its benchmark');
  }
  if(rule.wants){const ok=rule.wants.includes(b);if(ok)R.controlGivenWhatItShould++;}
  for(const [axis,key] of Object.entries({...who,liftComesRound:facts.timesAWeek,role:lift.loadingIntent||lift.kind})){const z=((T.bySubgroup[axis]??={})[key]??={built:0,builtAmberReturnGiven:0,broaderAmberReturnGiven:0,olderRuleNumberGiven:0,plainRepeatGiven:0,weightGiven:0,nothingOrNoNumberGuide:0,ruleBreaks:0});z.built++;if(isAmber)z.builtAmberReturnGiven++;if(isBroader)z.broaderAmberReturnGiven++;if(built.suggestion?.kind==='repeat-interruption')z.olderRuleNumberGiven++;if(built.guide?.kind==='return-repeat')z.plainRepeatGiven++;if(kgOf(built)!=null)z.weightGiven++;else z.nothingOrNoNumberGuide++;if(breaks.length)z.ruleBreaks++;}
@@ -202,7 +206,14 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
   run('another session: cut short, tired',{group:'another day faulty',...strict},u&&ub.length>1?withU({stopBefore:{index:ub.length-1,why:'fatigue'}}):null);
   run('another session: left open',{group:'another day faulty',...strict},u&&ub.length>1?withU({openBefore:ub.length-1}):null);
   run('another session: an amber day too',{group:'another day faulty',...strict},withU(amber));
-  run('another session: missed',{group:'another day faulty',...strict},withU({skip:true}));
+  // OWNER'S DECISION B (1 January 2027): with the amber day done in full, ONE other session missed is rest. It is a
+  // control now: the weight should come back. Anything more than that is still refused.
+  run('control (decision B): the amber day, and one other session missed, nothing else wrong',{group:'controls',wants:['guide: return-repeat-amber','number: repeat-interruption']},withU({skip:true}));
+  run('one other session missed, and another a set a rep short',{group:'another day faulty',...strict},u&&u2&&anotherIn(u2.blocks,aLift)?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:short(anotherIn(u2.blocks,aLift),'reps')}:null);
+  run('one other session missed, and another an amber day too',{group:'another day faulty',...strict},u&&u2?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:amber}:null);
+  run('one other session missed, and another cut short for time',{group:'another day faulty',...strict},u&&u2&&u2.blocks.length>1?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{stopBefore:{index:u2.blocks.length-1,why:'time'}}}:null);
+  run('one other session missed, and another left open',{group:'another day faulty',...strict},u&&u2&&u2.blocks.length>1?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{openBefore:u2.blocks.length-1}}:null);
+  run('one other session missed, and the amber day a rep short on another lift',{group:'another day faulty',...strict},u&&AM&&anotherIn(AM,aLift)?{[b.date]:{...amber,...short(anotherIn(AM,aLift),'reps')},[u.date]:{skip:true}}:null);
   run('two other sessions missed',{group:'another day faulty',...strict},u&&u2?{[b.date]:amber,[u.date]:{skip:true},[u2.date]:{skip:true}}:null);
   // the session of the lift's other prescription, with another lift in it short
   const ob=o?.blocks||[],z1=anotherIn(ob,aLift);
@@ -213,7 +224,8 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
  }
  // SPARSE
  if(AM){
-  run('sparse: only the clean session and the amber day logged',{group:'sparse',...(window.length>2?strict:{})},Object.fromEntries(window.filter(s=>s!==a&&s!==b).map(s=>[s.date,{skip:true}]).concat([[b.date,amber]])));
+  // (decision B) with exactly one other session in the window, "only these two logged" is one missed session: rest
+  run('sparse: only the clean session and the amber day logged',{group:'sparse',...(window.length>3?strict:{})},Object.fromEntries(window.filter(s=>s!==a&&s!==b).map(s=>[s.date,{skip:true}]).concat([[b.date,amber]])));
   run('sparse: the clean session before the amber day was never logged',{group:'sparse',...strict},{[a.date]:{skip:true},[b.date]:amber});
  }
  // LOAD AND PLAN
@@ -308,7 +320,33 @@ for(const [kit,equipment] of Object.entries(kits))for(const [combatLabel,combat,
     judge(recipe,rule,who,lift,ans,{...facts,asked:date});
    };
    runR('recovery week: everything before it clean',{group:'recovery week',ceiling:'ok',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{});
-   runR('recovery week: the last session of the lift was an amber day',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},{[x2.date]:amber});
+   // OWNER'S DECISION A (1 January 2027). What the amber version of x2 holds for this lift (this script's own look)
+   let ax=null;try{ax=Object.values(upTo(r1.date,{[x2.date]:amber}).sessions).find(r=>r.date===x2.date)?.dose.blocks.find(x=>x.id===id)||null;}catch{ax=null;}
+   const capFacts=kg=>({amberKg:kg}),runA=(recipe,rule,mods,kg)=>{if(mods===null){tally(T.recipeNotPossibleForThisAthlete,recipe);return;}
+    let ans;try{ans=ask(upTo(r1.date,mods),r1.date);}catch(e){tally(T.couldNotBuild,recipe+': '+String(e.message).slice(0,60));return;}
+    if(!ans){tally(T.recipeNotPossibleForThisAthlete,recipe);return;}
+    judge(recipe,rule,who,lift,ans,{...facts,asked:r1.date,...capFacts(kg)});};
+   if(ax){
+    runA('control (decision A): recovery week, the last session of the lift was an amber day at the clean weight',{group:'controls',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:amber},KG);
+    runA('recovery week (decision A): the amber day was lighter than a tenth under; the ceiling may not be above it',{group:'recovery week',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:{...amber,kg:x=>x.id===id?LIGHT:KG}},LIGHT);
+    runA('recovery week (decision A): the amber day was heavier than the clean session; still a tenth under the clean weight',{group:'recovery week',ceiling:'capped',noAmber:true,noBroader:true,wants:['guide: recovery-load']},{[x2.date]:{...amber,kg:x=>x.id===id?KG+10:KG}},KG+10);
+    // (review of 865e6a8) an amber day AND a missed normal-week session of the same lift: no ceiling. A miss alone: rest.
+    {const three=before.length>=3&&daysBetween(before[before.length-3].date,r1.date)<=14;
+     runA('recovery week: the lift\u2019s session missed, then the amber day done in full',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},three?{[x1.date]:{skip:true},[x2.date]:amber}:null,KG);
+     runA('recovery week: the amber day done in full, then the lift\u2019s session missed',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},three?{[x1.date]:amber,[x2.date]:{skip:true}}:null,KG);
+     runA('control: recovery week, two sessions of the lift missed and no amber day (rest, as before)',{group:'controls',ceiling:'ok',noAmber:true,noBroader:true,wants:['guide: recovery-load']},three?{[x1.date]:{skip:true},[x2.date]:{skip:true}}:null,KG);}
+    runA('recovery week: the amber day with the lift at two weights',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},ax.sets>1?{[x2.date]:{...amber,set:(x,i,row)=>x.id===id&&i===0?{...row,kg:LIGHT}:row}}:null,LIGHT);
+    {const z=ax&&Object.values(upTo(r1.date,{[x2.date]:amber}).sessions).find(r=>r.date===x2.date)?.dose.blocks.find(x=>x.id!==id&&aLift(x));
+     // (review of the decision) the amber session must be done in FULL: another lift short in it, and there is no ceiling
+     runA('recovery week: the amber day finished, but another lift in it a rep short',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},z?{[x2.date]:{...amber,...short(z,'reps')}}:null,KG);
+     runA('recovery week: the amber day finished, but another lift in it short of reserve',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},z?{[x2.date]:{...amber,...short(z,'reserve')}}:null,KG);
+     runA('recovery week: the amber day finished, but another lift in it with no effort logged',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},z?{[x2.date]:{...amber,...short(z,'no effort')}}:null,KG);}
+    runA('recovery week: the amber day with this lift a rep short',{group:'recovery week',ceiling:'none',noWeight:true,noAmber:true,noBroader:true},{[x2.date]:{...amber,...short({id},'reps')}},KG);
+    runA('recovery week: the amber day with this lift short of reserve',{group:'recovery week',ceiling:'none',noWeight:true,noAmber:true,noBroader:true},{[x2.date]:{...amber,...short({id},'reserve')}},KG);
+    runA('recovery week: the amber day with no weight logged for this lift',{group:'recovery week',ceiling:'none',noWeight:true,noAmber:true,noBroader:true},{[x2.date]:{...amber,...short({id},'no weight')}},KG);
+    runA('recovery week: two amber days running on the lift, the earlier one lighter',{group:'recovery week',ceiling:'capped',noAmber:true,noBroader:true},before.length>=3&&daysBetween(before[before.length-3].date,r1.date)<=14?{[x1.date]:{...amber,kg:x=>x.id===id?LIGHT:KG},[x2.date]:amber}:null,LIGHT);
+    for(const why of ['time','fatigue'])runA('recovery week: an amber day on the lift, then the lift\u2019s session cut short ('+why+')',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},cutOk&&before.length>=3&&daysBetween(before[before.length-3].date,r1.date)<=14?{[x1.date]:amber,[x2.date]:{stopBefore:{index:at+1,why}}}:null,KG);
+   }else runR('recovery week: the last session of the lift was an amber day that dropped the lift',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},{[x2.date]:amber});
    for(const why of ['time','fatigue'])runR('recovery week: the last session of the lift was cut short ('+why+')',{group:'recovery week',ceiling:'none',noAmber:true,noBroader:true},cutOk?{[x2.date]:{stopBefore:{index:at+1,why}}}:null);
    runR('recovery week: the last session of the lift was missed',{group:'recovery week',ceiling:'ok',noAmber:true,noBroader:true},{[x2.date]:{skip:true}});
    runR('recovery week: another session before it missed',{group:'recovery week',ceiling:'ok',noAmber:true,noBroader:true},v?{[v.date]:{skip:true}}:null);

@@ -818,6 +818,66 @@ function trainedSpareSupport(plans,slots,p,phase,gear){
  }
  return out;
 }
+// CYCLE 10 (7), CANDIDATE, NOT IN THE MAIN LINE. SPARE TIME ON A FIGHTER'S CLEAR DAY.
+// OWNER'S DECISION D (1 January 2027): yes, AS A SWITCH THE ATHLETE TURNS ON. It is off for everyone until they tick it
+// ("clear-day-support" among the athlete's own choices, kept with the equipment like the others). With it off, every
+// programme is built exactly as before. The lifts it adds always leave three to four reps in reserve.
+// Counted on the built programmes (first normal week of all 1,344 fighter programmes): a 90-minute lifting visit on a
+// day with no combat and a full day clear of hard combat each side leaves 24 minutes unused on average. The visits next
+// to hard combat are short on purpose and are not touched. The clear day is the one day the recovery rules leave free,
+// and a fighter's week holds less pulling than the same athlete's plan without combat.
+// On that visit, up to two supporting lifts the week does not have: pulling from above first (lat pulldown, where the
+// week has no pulldown or pull-up), then the upper back (face pulls, or a one-arm row), then calves (bodyweight).
+// It runs LAST, after every other rule of the week, so it can only use minutes that nothing else wanted. Nothing is
+// removed or shortened. Every rest stays as prescribed. The visit keeps its label: it was a hard visit and it is one
+// after. Nothing changes on a hard combat day or on the day before or after one, in a recovery week, for an athlete new
+// to training, an older athlete, a dense or unknown sport week, or the physique goal. No heavy lift, no jump and no
+// throw is added. Rule B is not touched.
+// THE DECISION THIS NEEDS. The weekly set allowance the other fighter rules use (`weekCap`) is the same athlete's plan
+// without combat, built WITHOUT the supporting lifts an athlete with no combat gets in a 90-minute visit
+// (trainedSpareSupport, above). So the athlete with no combat has those lifts in every hard 90-minute visit and the
+// fighter has none, even on the clear day. Most of these fighter weeks are already at that allowance.
+//   Kept INSIDE that allowance the rule reaches 16 of the 1,536 scorecard programmes (141 weeks, nearly always one
+//   lift). That is this code with CLEAR_DAY_SUPPORT_SETS_OVER set to 0, and it needs no new allowance.
+//   With a SEPARATE SMALL ALLOWANCE, of the same kind as the two explosive sets the owner allowed on 29 December 2026,
+//   it reaches 72 (648 weeks): up to four of its sets a week may sit above `weekCap`.
+// Either way: at most two lifts of two sets each a week, on the clear day only, and never more lifting sets in the week
+// than the same athlete's plan without combat has WITH its own supporting lifts (`own`). The separate allowance is a
+// rise in a fighter's weekly gym work; the owner chose it, as the athlete's own option (decision D above).
+// (An earlier note here said the rule adds nothing inside the allowance. That came from a sample of 16 athletes and was
+// wrong: counted on all 1,536 programmes it is the 16 above.)
+export const CLEAR_DAY_SUPPORT_LIFTS=2,CLEAR_DAY_SUPPORT_SETS=4,CLEAR_DAY_SUPPORT_SETS_OVER=4,CLEAR_DAY_SUPPORT_RESERVE=[3,4];
+function fighterClearDaySupport(plans,slots,p,phase,gear,own,weekCap){
+ if(!gear.includes('clear-day-support'))return plans;   // the athlete's own switch: off unless they turned it on
+ if(!own||!weekCap||phase.reduce||p.olderCaution||p.experience==='new'||p.priority==='physique'||unknownSportMinutes(p)||denseSportWeek(p)||!Object.values(p.combat).includes('hard'))return plans;
+ const hard=WEEKDAYS.filter(d=>p.combat[d]==='hard'),nextTo=(a,b)=>[0,1,6].includes(Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b)));
+ const out=plans.slice();let added=0,sets=0,over=0;
+ const all=()=>out.flatMap(r=>r.blocks).reduce((n,b)=>n+(b.sets||0),0),lifting=()=>out.flatMap(r=>r.blocks).reduce((n,b)=>n+(['strength','accessory'].includes(b.kind)?b.sets||0:0),0);
+ const usable=id=>{const ex=byId.get(id);return ex&&has(ex,gear)&&!gear.includes('leave-'+id)&&!gear.includes('swap-'+id)?ex:null;};
+ const inWeek=id=>out.some(r=>r.blocks.some(b=>b.id===id));
+ for(const [i,slot] of slots.entries()){
+  if(added>=CLEAR_DAY_SUPPORT_LIFTS)break;
+  if(slot.stress!=='hard'||slot.minutes<90||!/^full-body-[abc]$/.test(slot.kind)||(p.combat[slot.day]||'none')!=='none'||hard.some(h=>nextTo(h,slot.day)))continue;
+  let plan=out[i],here=0;
+  const free=()=>slot.minutes-plan.warm-plan.cool-plan.buffer-plan.blocks.reduce((n,b)=>n+b.minutes,0);
+  for(const ids of [['pulldown','pullup'].some(inWeek)?[]:['pulldown'],['face-pull','one-arm-row'],['floor-calf']]){
+   if(added>=CLEAR_DAY_SUPPORT_LIFTS)break;
+   const ex=ids.filter(id=>!inWeek(id)).map(usable).find(Boolean),b=ex&&makeStrength(ex,slot,p,phase,false);
+   if(!b||b.minutes>free()||b.effort?.method!=='rir')continue;
+   // always three to four reps left in reserve on these lifts, whatever the phase (never fewer than the visit asks)
+   b.effort={method:'rir',min:Math.max(CLEAR_DAY_SUPPORT_RESERVE[0],b.effort.min),max:Math.max(CLEAR_DAY_SUPPORT_RESERVE[1],b.effort.max)};
+   if(b.sets>2||sets+b.sets>CLEAR_DAY_SUPPORT_SETS)continue;   // two sets a lift, four sets in all: the whole allowance
+   if(lifting()+b.sets>own.resistance)continue;               // never more lifting than the same athlete without combat
+   // a lift that does not fit inside the weekly allowance the other fighter rules use counts against the separate one
+   const outside=all()+b.sets>weekCap.total||lifting()+b.sets>weekCap.resistance;
+   if(outside&&over+b.sets>CLEAR_DAY_SUPPORT_SETS_OVER)continue;
+   const at=plan.blocks.findIndex(x=>['aerobic','interval'].includes(x.kind)),insert=at<0?plan.blocks.length:at;
+   plan={...plan,blocks:[...plan.blocks.slice(0,insert),b,...plan.blocks.slice(insert)]};out[i]=plan;added++;here++;sets+=b.sets;if(outside)over+=b.sets;
+  }
+  if(here)out[i]={...plan,warnings:[...plan.warnings,'A clear day with time to spare: '+(here===1?'one supporting lift fits':'two supporting lifts fit')+' with full rest, because you chose this option. There is no hard combat the day before or the day after. Nothing else is shortened. Leave plenty in reserve the first time you do a lift.']};
+ }
+ return added?out:plans;
+}
 // A spare clear visit may deliver useful reserve-based work rather than
 // only mobility, but never manufacture a new hard visit or spend the last
 // genuinely low-stress day. No pre-/post-hard-sparring expansion here.
@@ -1141,7 +1201,16 @@ function buildAdaptivePrescription(raw){
   plans=fighterBodyweightProgression(plans,allocation.sessions,setupProfile,phase);
   plans=fighterFastIntent(plans,allocation.sessions,setupProfile,phase,clearDayBlock);
   if(phase.reduce&&previousNormal&&p.priority==='physique'&&p.experience==='experienced'&&raw.age<65&&lowSportFor(p)&&!denseSportWeek(p))plans=physiqueRelief(previousNormal,initial);
+  // What later weeks read of this week (which durability lifts it has already had) is taken BEFORE the clear-day
+  // support below, so that rule cannot change any later week: every week is what it was, plus what the rule adds.
   if(!phase.reduce){previousNormal=plans;for(const b of plans.flatMap(s=>s.blocks))if(b.sets)durabilityHistory[b.id]=(durabilityHistory[b.id]||0)+b.sets;}
+  // CYCLE 10 (7), candidate: last of all, and only where the week has the reference the other fighter rules use.
+  // `own` is the same athlete's plan without combat WITH the supporting lifts that plan gets in a 90-minute visit.
+  if(hardSport&&pairCapC){
+   const bare={...reference.profile,olderCaution:false,twoPullSlots:twoPullSlots(reference.sessions),fullBodyRows:fullBodyRows(reference.sessions)};
+   const own=counts(trainedSpareSupport(reference.sessions.map(slot=>exercisePlan(slot,{...bare,referenceOnly:true},phase,gear,focus)),reference.sessions,bare,phase,gear));
+   plans=fighterClearDaySupport(plans,allocation.sessions,setupProfile,phase,gear,own,pairCapC);
+  }
   if(hardSport&&!phase.reduce&&!plans.some(r=>r.blocks.some(b=>b.kind==='power'&&!b.techniqueOnly)))explosiveGaps.push(whyNoExplosive[0]||(p.experience==='new'?'new':raw.age>=65?'older':unknownSportMinutes(p)?'unknown-minutes':denseSportWeek(p)?'dense':!allocation.sessions.some(s=>s.minutes>=45)?'short-visits':'no-room'));
   const sessions=allocation.sessions.map((slot,index)=>{const day=plus(raw.start,i*7+WEEKDAYS.indexOf(slot.day));const plan=plans[index];const duration=plan.warm+plan.cool+plan.buffer+plan.blocks.reduce((sum,b)=>sum+b.minutes,0);if(duration>slot.minutes)throw Error('Invalid prescribed session duration');return {...slot,...(plan.enginePriorityMixed?{kind:'engine-priority-mixed'}:plan.clearSupport?{kind:plan.clearSupportPower?'power-technique':'strength-support',focus:plan.clearSupportPower?'power':'strength'}:{}),id:`${raw.id}-v${raw.version}-${day}`,date:day,phase:phase.name,stress:plan.clearSupport?'moderate':plan.blocks.every(b=>['mobility','aerobic'].includes(b.kind))?'easy':slot.stress==='hard'&&(phase.reduce||p.priority==='strength'&&p.experience==='new'||plan.blocks.every(b=>b.effort.method!=='rir'&&!['power','interval'].includes(b.kind)))?'moderate':slot.stress,plannedMinutes:duration,warmUpMinutes:plan.warm,warmUpSteps:warmUpSteps(plan.warm),coolDownMinutes:plan.cool,setupBufferMinutes:plan.buffer,blocks:plan.blocks,warnings:plan.warnings,limited:plan.limited};});return {week,phase:phase.name,sessions};});
  const plan={id:raw.id,version:raw.version,effective:raw.start,profile:p,equipment:gear,focus,warnings:[...allocation.warnings,...(gear.includes('bench')?[LEGACY_BENCH_WARNING]:[]),...(gear.includes('kettlebells')&&!gear.includes('dumbbells')?[KETTLEBELL_NOTE]:[]),...(walksInstead(gear)?[WALK_NOTE]:[])],weeks,developmentOnly:true,equipmentSchema:2,preparationSchema:1,motionSafetySchema:1,phasePolicy:1,noviceBarbellSchema:1,doseTierSchema:2};
