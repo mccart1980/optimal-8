@@ -1,0 +1,2130 @@
+{
+ "note": "Claude, Cycle 10: evidence for the owner’s decisions A and B of 1 January 2027, built on a candidate branch for review. Invented athletes and invented histories only. Nothing here is merged, deployed, signed or published.",
+ "branch": "fighter-iphone-beta-claude-candidate-ab",
+ "runtimeCode": "e70a08039d3654e9f4d0f50d0294c117859c887c",
+ "commits": [
+  "865e6a8 the two decisions",
+  "e70a080 the amber cap does not also bridge a missed session of the same lift (found by the review agent in 865e6a8)"
+ ],
+ "thisEvidenceCommit": "adds files under docs/evidence only. No source, test or script file is changed after e70a080, so every figure here is for the e70a080 runtime code.",
+ "baselineForEveryComparison": "c7818d4 (the round 6 app code; the pull request’s head 6d89f41 is that code plus a measuring script)",
+ "theDecisions": {
+  "A": "Recovery week, after an amber day on the lift: the ceiling is kept, and capped. It is the lighter of a tenth under the clean weight, any lower clean recovery-week exposure since, and what was lifted on the amber day (the lowest, if there were two). Every eased exposure of the lift since the clean session must be a valid amber record: the scheduled session of this plan and version, the whole eased session done as prescribed, this lift in it with every eased set done at one weight. It is an upper limit and not a target, and the screen says so. Not given where a normal-week session of the same lift was missed as well as the amber day (e70a080).",
+  "B": "After one amber day on the lift done in full, one other missed session counts as rest, for the same-weight repeat (the older repeat rule and the return guide). Two do not. It is never an increase. After a session cut short the stricter rule stands.",
+  "C": "Not built. The broader return after an amber day stays measure-only; the app never gives it.",
+  "D": "On its own branch (fighter-iphone-beta-claude-candidate-clear-day-support, f766464)."
+ },
+ "expectationsThatChanged_eachBecauseOfADecision": [
+  "1. Test: strict amber return, one unrelated session missed: was nothing; now the same weight. Two missed, or one missed with anything else wrong: nothing, as before.",
+  "2. Test: the measure-only broader form, one unrelated session missed: was nothing; now answered when a measuring script asks. The app still never gives the broader form.",
+  "3. Test: recovery week after an amber day on the lift: was the no-number guide; now a ceiling (54 kg from 60). After a session cut short: the no-number guide, as before.",
+  "4. Test: older rule after an amber day, one other session missed: was nothing; now the same weight. After a session cut short: nothing, as before.",
+  "5. Faulty histories: \"another session: missed\" (with the amber day done in full) was a refusal; it is now a control that should be given the weight.",
+  "6. Faulty histories: \"sparse: only the clean session and the amber day logged\" is a refusal only when more than one other session was left unlogged.",
+  "7. Faulty histories: \"recovery week: the last session of the lift was an amber day\" was a refusal; it is now a control that should be given a ceiling at or under a tenth under the clean weight and at or under the amber day’s weight.",
+  "8. Checker: a recovery ceiling across eased work on the lift fails unless every such exposure is a valid amber record; a ceiling above an amber day’s weight fails; the count of amber days the guide reports must be right.",
+  "9. Checker: the amber return guide fails across MORE than one unlogged session (was: across any).",
+  "10. Checker: the older rule after an amber day fails with more than one other session missed or anything else wrong (was: with any). After a session cut short it is as it was.",
+  "11. Checker: the no-number guide in a recovery week fails where only valid amber records lie between (a ceiling was due).",
+  "12. (e70a080) Recovery week, a session of the lift missed and an amber day on the lift, either order: 865e6a8 gave a ceiling; it is the no-number guide, as before the decision. The checker fails a ceiling there.",
+  "The review agent’s challenge matrix: no row of T1 to T12 or the earlier supplements changed (272 rows, same verdict, same answer). 95 rows were added for the two decisions (D-A1 to D-A11, D-B1 to D-B7), each marked as added by the development agent."
+ ],
+ "foundInTheComparison_notDesigned_forTheReviewToDecide": {
+  "what": "In a recovery week, where the nearest clean session of the lift has fewer reps than the recovery range, the app passes over it and looks further back, as it always has. Before the decision an amber day since then ended the search at that clean session with the no-number guide. Now a valid amber day does not end it, so the search goes on; where nothing older qualifies the answer is nothing, which is what the same history without the amber day has always been given.",
+  "count_noNumberGuideBefore_nothingNow": 30,
+  "outOfRecoveryWeekSessionsAsked": 300959,
+  "traced": "All four such sessions of ordinary seed set 0 were traced one by one: the trap-bar deadlift each time, its nearest clean session a heavy day of 3 to 5 reps, a valid amber day since, a recovery range of 6 to 10 reps, and no older clean session of the lift in the 14 days. None in the hostile lanes.",
+  "effect": "No weight is given that was not given before. The athlete sees the prescription without the \"start light, add small steps\" line. Nothing unsafe.",
+  "option": "If the review wants the no-number guide kept there, it is one flag in loadGuide, one checker line and one test, with the lanes rerun. It was not built, to keep the scope the review set."
+ },
+ "choiceToConfirm_amberDayOfTheLiftsOtherPrescription": {
+  "what": "A lift that alternates two prescriptions (a heavier low-rep day and a lighter higher-rep day) can have its amber day on the other prescription from the clean session the ceiling is built on. The candidate counts that amber day as a valid amber record and uses its weight only as a cap: it can lower the ceiling and can never raise it above a tenth under the clean weight.",
+  "counts": {
+   "ordinaryAthlete": {
+    "ceilingsAcrossAnAmberDay": 29596,
+    "ofWhichTheAmberDayWasTheOtherPrescription": 18323
+   },
+   "hostileAthlete": {
+    "ceilingsAcrossAnAmberDay": 1838,
+    "ofWhichTheAmberDayWasTheOtherPrescription": 1202
+   }
+  },
+  "stricterForm": "Requiring the amber day to be of the same prescription as the clean session would return those to the no-number guide. It is a one-line change and is not built."
+ },
+ "checks": {
+  "tests": {
+   "local": "338 engine and builder tests in 50 files pass; lint 0 problems.",
+   "newOrRewritten": "src/adaptive-cycle10-amber-return.test.js: 60 tests (four rewritten for the decisions, the rest new edges, one regression for e70a080).",
+   "ci_e70a080": {
+    "Test a branch": "run 53124291414: 2,588 app tests in 247 files; 42 account-service and native-backup tests; 322 tests in the build step. All pass.",
+    "iPhone bundle proof": "run 53124291257: 37 journeys, 0 failed."
+   },
+   "ci_865e6a8": {
+    "Test a branch": "run 53121809075, success",
+    "iPhone bundle proof": "run 53121809104, success"
+   }
+  },
+  "rulesBrokenOnPurpose": {
+   "how": "Each rule was removed or loosened in a scratch copy of the engine to confirm the tests and the checks fail.",
+   "caughtByTheUnitTests": [
+    "B off",
+    "B at two missed sessions",
+    "A off",
+    "A without the amber cap",
+    "A for any eased work",
+    "B after a session cut short",
+    "A without the valid-record standard",
+    "A without the missed-session guard of e70a080 (the unit test and matrix row D-A10 both fail)"
+   ],
+   "caughtByTheFaultyHistories_ruleBreaksRaised": {
+    "at 865e6a8, seed 0": {
+     "A for any eased work": 67,
+     "B at two missed sessions": 28,
+     "A without the amber cap": 33
+    },
+    "at e70a080, seed 201": {
+     "A without the missed-session guard": 138
+    }
+   }
+  },
+  "challengeMatrix": {
+   "source": "e70a08039d3654e9f4d0f50d0294c117859c887c",
+   "rows": 367,
+   "pass": 282,
+   "fail": 0,
+   "information": 7,
+   "notApplicable": 78,
+   "file": "docs/evidence/cycle10-claude-decisions-a-and-b-challenge-matrix.json"
+  },
+  "matchedSeedSets": {
+   "how": "Eight ordinary and eight hostile seed sets, the same seeds and the same aligned draws as the round 6 lanes (ALIGN_DRAWS=1, SEED_OFFSET 0 to 7). Every number and every guide is checked one by one by the measuring script’s own reading of the history.",
+   "ordinaryAthlete": {
+    "seedSets": 8,
+    "meanMinMaxOverTheSeedSets": {
+     "withANumberPct": {
+      "round6_c7818d4": [
+       58.8,
+       58.4,
+       59.2
+      ],
+      "e70a080": [
+       59.1,
+       58.8,
+       59.6
+      ]
+     },
+     "withAPlainRepeatAfterRestPct": {
+      "round6_c7818d4": [
+       6.3,
+       6.2,
+       6.5
+      ],
+      "e70a080": [
+       6.3,
+       6.2,
+       6.5
+      ]
+     },
+     "withAnAmberDayRepeatPct": {
+      "round6_c7818d4": [
+       0.3,
+       0.3,
+       0.3
+      ],
+      "e70a080": [
+       0.3,
+       0.3,
+       0.4
+      ]
+     },
+     "withAWeightPct": {
+      "round6_c7818d4": [
+       65.4,
+       65,
+       65.8
+      ],
+      "e70a080": [
+       65.8,
+       65.4,
+       66.2
+      ]
+     },
+     "withAWeightOrGuidedCalibrationPct": {
+      "round6_c7818d4": [
+       72.8,
+       72.3,
+       73.1
+      ],
+      "e70a080": [
+       73.2,
+       72.7,
+       73.5
+      ]
+     },
+     "recoveryWeekLiftsWithACeilingPct": {
+      "round6_c7818d4": [
+       76.3,
+       75.2,
+       77.6
+      ],
+      "e70a080": [
+       85.3,
+       84.5,
+       85.8
+      ]
+     },
+     "liftsEndingHeavierPct": {
+      "round6_c7818d4": [
+       35.5,
+       35.1,
+       36.2
+      ],
+      "e70a080": [
+       35.5,
+       35.1,
+       36.2
+      ]
+     },
+     "liftsEndingLighter": {
+      "round6_c7818d4": [
+       0,
+       0,
+       0
+      ],
+      "e70a080": [
+       0,
+       0,
+       0
+      ]
+     },
+     "totalKgGained": {
+      "round6_c7818d4": [
+       15332.9,
+       15118,
+       15604
+      ],
+      "e70a080": [
+       15335.1,
+       15122,
+       15604
+      ]
+     },
+     "mainLegLiftsEndingHeavierPct": {
+      "round6_c7818d4": [
+       35.0,
+       34.4,
+       36.1
+      ],
+      "e70a080": [
+       35.0,
+       34.4,
+       36.1
+      ]
+     },
+     "eligibleLiftSessions": {
+      "round6_c7818d4": [
+       171552.1,
+       171000,
+       172240
+      ],
+      "e70a080": [
+       171552.1,
+       171000,
+       172240
+      ]
+     }
+    },
+    "totals": {
+     "round6_c7818d4": {
+      "eligibleLiftSessions": 1372417,
+      "withAProgressionNumber": 807157,
+      "plainRepeatGuides": 86537,
+      "amberDayRepeatGuides": 3776,
+      "broaderAmberRepeats_measureOnly": 0,
+      "firstSessionNoNumberGuides": 101333,
+      "recoveryWeekLiftSessions": 328096,
+      "recoveryWeekCeilings": 250410,
+      "recoveryWeekNoNumberGuides": 39902,
+      "guidesCheckedOneByOne": 481958,
+      "progressionNumbersCheckedOneByOne": 807157,
+      "ruleBreaks": 0
+     },
+     "e70a080": {
+      "eligibleLiftSessions": 1372417,
+      "withAProgressionNumber": 811621,
+      "plainRepeatGuides": 86537,
+      "amberDayRepeatGuides": 4762,
+      "broaderAmberRepeats_measureOnly": 0,
+      "firstSessionNoNumberGuides": 101333,
+      "recoveryWeekLiftSessions": 328096,
+      "recoveryWeekCeilings": 280006,
+      "recoveryWeekNoNumberGuides": 10246,
+      "guidesCheckedOneByOne": 482884,
+      "progressionNumbersCheckedOneByOne": 811621,
+      "ruleBreaks": 0
+     }
+    },
+    "ruleBreaks_e70a080": 0,
+    "ruleBreaksByRule_e70a080": {},
+    "decisionA_recoveryCeilingsAcrossAnAmberDay": {
+     "given": 29596,
+     "cappedAtTheAmberDayWeight": 0,
+     "atTheTenthUnder_theAmberDayWasNotLower": 29596,
+     "acrossTwoOrMoreAmberDays": 2188,
+     "theAmberDayWasOfTheLiftsOtherPrescription_measureOnly": 18323
+    },
+    "decisionB": {
+     "amberReturnGuideByOtherSessionsMissed": {
+      "none": 3776,
+      "one, counted as rest": 986
+     },
+     "olderRuleEveryDayRead": {
+      "an amber day": {
+       "given": 18739,
+       "withNothingElseWrongOnAnyDay": 14275,
+       "withOneOtherSessionMissedAsRest": 4464
+      },
+      "a session cut short for time or tiredness": {
+       "given": 347,
+       "withNothingElseWrongOnAnyDay": 347,
+       "withOneOtherSessionMissedAsRest": 0
+      }
+     }
+    },
+    "recoveryWeek_noNumberGuideInPlaceOfACeiling": {
+     "noNumberGuideInPlaceOfACeiling": 5746,
+     "byWhatTheEasedWorkWas": {
+      "an amber day and a missed session of the same lift": 4397,
+      "a session cut short for time or tiredness": 1349
+     },
+     "couldACappedCeilingBeKept_proposalNotBuilt": {},
+     "ceilingsByMissedNormalWeekSessionsOfTheLift": {
+      "none": 256952,
+      "one": 21341,
+      "two or more": 1713
+     }
+    },
+    "olderRule": {
+     "byWhatTheOneInterruptionWas": {
+      "before_round6_c7818d4": {
+       "a missed session": 20865,
+       "an amber day": 14275,
+       "a session cut short for time or tiredness": 347
+      },
+      "thisCommit": {
+       "a missed session": 20865,
+       "an amber day": 18739,
+       "a session cut short for time or tiredness": 347
+      }
+     },
+     "afterAnAmberDayOrAStop_everyDayRead": {
+      "an amber day": {
+       "given": 18739,
+       "withNothingElseWrongOnAnyDay": 14275,
+       "withOneOtherSessionMissedAsRest": 4464
+      },
+      "a session cut short for time or tiredness": {
+       "given": 347,
+       "withNothingElseWrongOnAnyDay": 347,
+       "withOneOtherSessionMissedAsRest": 0
+      }
+     },
+     "afterAMissedSession_byVisitsMissed": {
+      "that session only": 16023,
+      "one other session missed as well": 4842
+     }
+    },
+    "bySubgroup": {
+     "equipment": {
+      "dumbbells and bench": {
+       "before_round6_c7818d4": {
+        "eligible": 689323,
+        "progressionNumberPct": 53.0,
+        "aWeightPct": 62.2,
+        "aWeightOrFirstSessionGuidePct": 68.0
+       },
+       "thisCommit": {
+        "eligible": 689323,
+        "progressionNumberPct": 53.3,
+        "aWeightPct": 62.5,
+        "aWeightOrFirstSessionGuidePct": 68.3
+       },
+       "(unused)": {
+        "eligible": 689323,
+        "progressionNumberPct": 53.3,
+        "aWeightPct": 62.5,
+        "aWeightOrFirstSessionGuidePct": 68.3
+       }
+      },
+      "full gym": {
+       "before_round6_c7818d4": {
+        "eligible": 683094,
+        "progressionNumberPct": 64.6,
+        "aWeightPct": 68.6,
+        "aWeightOrFirstSessionGuidePct": 77.6
+       },
+       "thisCommit": {
+        "eligible": 683094,
+        "progressionNumberPct": 65.1,
+        "aWeightPct": 69.1,
+        "aWeightOrFirstSessionGuidePct": 78.1
+       },
+       "(unused)": {
+        "eligible": 683094,
+        "progressionNumberPct": 65.1,
+        "aWeightPct": 69.1,
+        "aWeightOrFirstSessionGuidePct": 78.1
+       }
+      }
+     },
+     "minutes": {
+      "45": {
+       "before_round6_c7818d4": {
+        "eligible": 356961,
+        "progressionNumberPct": 57.6,
+        "aWeightPct": 64.6,
+        "aWeightOrFirstSessionGuidePct": 71.8
+       },
+       "thisCommit": {
+        "eligible": 356961,
+        "progressionNumberPct": 57.9,
+        "aWeightPct": 65.0,
+        "aWeightOrFirstSessionGuidePct": 72.3
+       },
+       "(unused)": {
+        "eligible": 356961,
+        "progressionNumberPct": 57.9,
+        "aWeightPct": 65.0,
+        "aWeightOrFirstSessionGuidePct": 72.3
+       }
+      },
+      "60": {
+       "before_round6_c7818d4": {
+        "eligible": 460192,
+        "progressionNumberPct": 57.3,
+        "aWeightPct": 64.4,
+        "aWeightOrFirstSessionGuidePct": 71.7
+       },
+       "thisCommit": {
+        "eligible": 460192,
+        "progressionNumberPct": 57.6,
+        "aWeightPct": 64.8,
+        "aWeightOrFirstSessionGuidePct": 72.0
+       },
+       "(unused)": {
+        "eligible": 460192,
+        "progressionNumberPct": 57.6,
+        "aWeightPct": 64.8,
+        "aWeightOrFirstSessionGuidePct": 72.0
+       }
+      },
+      "90": {
+       "before_round6_c7818d4": {
+        "eligible": 530872,
+        "progressionNumberPct": 60.9,
+        "aWeightPct": 66.9,
+        "aWeightOrFirstSessionGuidePct": 74.5
+       },
+       "thisCommit": {
+        "eligible": 530872,
+        "progressionNumberPct": 61.3,
+        "aWeightPct": 67.3,
+        "aWeightOrFirstSessionGuidePct": 74.9
+       },
+       "(unused)": {
+        "eligible": 530872,
+        "progressionNumberPct": 61.3,
+        "aWeightPct": 67.3,
+        "aWeightOrFirstSessionGuidePct": 74.9
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 63.8,
+        "aWeightOrFirstSessionGuidePct": 69.6
+       },
+       "thisCommit": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       },
+       "(unused)": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       }
+      }
+     },
+     "hardSparDensity": {
+      "0 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 374140,
+        "progressionNumberPct": 58.0,
+        "aWeightPct": 64.1,
+        "aWeightOrFirstSessionGuidePct": 70.8
+       },
+       "thisCommit": {
+        "eligible": 374140,
+        "progressionNumberPct": 58.3,
+        "aWeightPct": 64.5,
+        "aWeightOrFirstSessionGuidePct": 71.2
+       },
+       "(unused)": {
+        "eligible": 374140,
+        "progressionNumberPct": 58.3,
+        "aWeightPct": 64.5,
+        "aWeightOrFirstSessionGuidePct": 71.2
+       }
+      },
+      "1 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 334983,
+        "progressionNumberPct": 56.8,
+        "aWeightPct": 64.2,
+        "aWeightOrFirstSessionGuidePct": 71.8
+       },
+       "thisCommit": {
+        "eligible": 334983,
+        "progressionNumberPct": 57.1,
+        "aWeightPct": 64.6,
+        "aWeightOrFirstSessionGuidePct": 72.2
+       },
+       "(unused)": {
+        "eligible": 334983,
+        "progressionNumberPct": 57.1,
+        "aWeightPct": 64.6,
+        "aWeightOrFirstSessionGuidePct": 72.2
+       }
+      },
+      "2 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 319361,
+        "progressionNumberPct": 58.2,
+        "aWeightPct": 65.4,
+        "aWeightOrFirstSessionGuidePct": 73.1
+       },
+       "thisCommit": {
+        "eligible": 319361,
+        "progressionNumberPct": 58.5,
+        "aWeightPct": 65.7,
+        "aWeightOrFirstSessionGuidePct": 73.4
+       },
+       "(unused)": {
+        "eligible": 319361,
+        "progressionNumberPct": 58.5,
+        "aWeightPct": 65.7,
+        "aWeightOrFirstSessionGuidePct": 73.4
+       }
+      },
+      "3 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 319541,
+        "progressionNumberPct": 62.4,
+        "aWeightPct": 68.3,
+        "aWeightOrFirstSessionGuidePct": 76.1
+       },
+       "thisCommit": {
+        "eligible": 319541,
+        "progressionNumberPct": 62.8,
+        "aWeightPct": 68.8,
+        "aWeightOrFirstSessionGuidePct": 76.6
+       },
+       "(unused)": {
+        "eligible": 319541,
+        "progressionNumberPct": 62.8,
+        "aWeightPct": 68.8,
+        "aWeightOrFirstSessionGuidePct": 76.6
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 63.8,
+        "aWeightOrFirstSessionGuidePct": 69.6
+       },
+       "thisCommit": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       },
+       "(unused)": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       }
+      }
+     },
+     "goal": {
+      "balanced": {
+       "before_round6_c7818d4": {
+        "eligible": 365077,
+        "progressionNumberPct": 61.8,
+        "aWeightPct": 67.2,
+        "aWeightOrFirstSessionGuidePct": 74.6
+       },
+       "thisCommit": {
+        "eligible": 365077,
+        "progressionNumberPct": 62.2,
+        "aWeightPct": 67.6,
+        "aWeightOrFirstSessionGuidePct": 75.0
+       },
+       "(unused)": {
+        "eligible": 365077,
+        "progressionNumberPct": 62.2,
+        "aWeightPct": 67.6,
+        "aWeightOrFirstSessionGuidePct": 75.0
+       }
+      },
+      "engine": {
+       "before_round6_c7818d4": {
+        "eligible": 309372,
+        "progressionNumberPct": 58.9,
+        "aWeightPct": 65.7,
+        "aWeightOrFirstSessionGuidePct": 72.9
+       },
+       "thisCommit": {
+        "eligible": 309372,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 66.0,
+        "aWeightOrFirstSessionGuidePct": 73.3
+       },
+       "(unused)": {
+        "eligible": 309372,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 66.0,
+        "aWeightOrFirstSessionGuidePct": 73.3
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 63.8,
+        "aWeightOrFirstSessionGuidePct": 69.6
+       },
+       "thisCommit": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       },
+       "(unused)": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       }
+      },
+      "power": {
+       "before_round6_c7818d4": {
+        "eligible": 354162,
+        "progressionNumberPct": 60.6,
+        "aWeightPct": 66.2,
+        "aWeightOrFirstSessionGuidePct": 73.7
+       },
+       "thisCommit": {
+        "eligible": 354162,
+        "progressionNumberPct": 61.0,
+        "aWeightPct": 66.6,
+        "aWeightOrFirstSessionGuidePct": 74.1
+       },
+       "(unused)": {
+        "eligible": 354162,
+        "progressionNumberPct": 61.0,
+        "aWeightPct": 66.6,
+        "aWeightOrFirstSessionGuidePct": 74.1
+       }
+      },
+      "strength": {
+       "before_round6_c7818d4": {
+        "eligible": 319414,
+        "progressionNumberPct": 53.3,
+        "aWeightPct": 62.3,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       },
+       "thisCommit": {
+        "eligible": 319414,
+        "progressionNumberPct": 53.4,
+        "aWeightPct": 62.7,
+        "aWeightOrFirstSessionGuidePct": 70.2
+       },
+       "(unused)": {
+        "eligible": 319414,
+        "progressionNumberPct": 53.4,
+        "aWeightPct": 62.7,
+        "aWeightOrFirstSessionGuidePct": 70.2
+       }
+      }
+     },
+     "experience": {
+      "experienced": {
+       "before_round6_c7818d4": {
+        "eligible": 661411,
+        "progressionNumberPct": 58.3,
+        "aWeightPct": 65.1,
+        "aWeightOrFirstSessionGuidePct": 72.4
+       },
+       "thisCommit": {
+        "eligible": 661411,
+        "progressionNumberPct": 58.6,
+        "aWeightPct": 65.5,
+        "aWeightOrFirstSessionGuidePct": 72.8
+       },
+       "(unused)": {
+        "eligible": 661411,
+        "progressionNumberPct": 58.6,
+        "aWeightPct": 65.5,
+        "aWeightOrFirstSessionGuidePct": 72.8
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 63.8,
+        "aWeightOrFirstSessionGuidePct": 69.6
+       },
+       "thisCommit": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       },
+       "(unused)": {
+        "eligible": 24392,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 64.0,
+        "aWeightOrFirstSessionGuidePct": 69.8
+       }
+      },
+      "some": {
+       "before_round6_c7818d4": {
+        "eligible": 686614,
+        "progressionNumberPct": 59.3,
+        "aWeightPct": 65.7,
+        "aWeightOrFirstSessionGuidePct": 73.2
+       },
+       "thisCommit": {
+        "eligible": 686614,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 66.1,
+        "aWeightOrFirstSessionGuidePct": 73.6
+       },
+       "(unused)": {
+        "eligible": 686614,
+        "progressionNumberPct": 59.6,
+        "aWeightPct": 66.1,
+        "aWeightOrFirstSessionGuidePct": 73.6
+       }
+      }
+     }
+    },
+    "outcomeByLift": {
+     "goblet": {
+      "before_round6_c7818d4": {
+       "lifts": 18810,
+       "heavierPct": 32.9,
+       "kg": 15430
+      },
+      "thisCommit": {
+       "lifts": 18810,
+       "heavierPct": 32.9,
+       "kg": 15446
+      }
+     },
+     "db-rdl": {
+      "before_round6_c7818d4": {
+       "lifts": 18799,
+       "heavierPct": 11.3,
+       "kg": 4268
+      },
+      "thisCommit": {
+       "lifts": 18799,
+       "heavierPct": 11.3,
+       "kg": 4268
+      }
+     },
+     "chest-row": {
+      "before_round6_c7818d4": {
+       "lifts": 18624,
+       "heavierPct": 41.6,
+       "kg": 17580
+      },
+      "thisCommit": {
+       "lifts": 18624,
+       "heavierPct": 41.6,
+       "kg": 17584
+      }
+     },
+     "incline-db": {
+      "before_round6_c7818d4": {
+       "lifts": 12672,
+       "heavierPct": 33.6,
+       "kg": 9920
+      },
+      "thisCommit": {
+       "lifts": 12672,
+       "heavierPct": 33.6,
+       "kg": 9922
+      }
+     },
+     "back-squat": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 72.3,
+       "kg": 18445
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 72.3,
+       "kg": 18440
+      }
+     },
+     "bench": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 84.0,
+       "kg": 34020
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 84.0,
+       "kg": 34020
+      }
+     },
+     "trap-deadlift": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 72.1,
+       "kg": 18725
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 72.1,
+       "kg": 18725
+      }
+     },
+     "rear-foot-split": {
+      "before_round6_c7818d4": {
+       "lifts": 7224,
+       "heavierPct": 7.2,
+       "kg": 1048
+      },
+      "thisCommit": {
+       "lifts": 7224,
+       "heavierPct": 7.2,
+       "kg": 1048
+      }
+     },
+     "pulldown": {
+      "before_round6_c7818d4": {
+       "lifts": 3816,
+       "heavierPct": 11.0,
+       "kg": 838
+      },
+      "thisCommit": {
+       "lifts": 3816,
+       "heavierPct": 11.0,
+       "kg": 838
+      }
+     },
+     "legcurl": {
+      "before_round6_c7818d4": {
+       "lifts": 3408,
+       "heavierPct": 2.1,
+       "kg": 144
+      },
+      "thisCommit": {
+       "lifts": 3408,
+       "heavierPct": 2.1,
+       "kg": 144
+      }
+     },
+     "face-pull": {
+      "before_round6_c7818d4": {
+       "lifts": 2880,
+       "heavierPct": 2.5,
+       "kg": 144
+      },
+      "thisCommit": {
+       "lifts": 2880,
+       "heavierPct": 2.5,
+       "kg": 144
+      }
+     },
+     "ring-row": {
+      "before_round6_c7818d4": {
+       "lifts": 2640,
+       "heavierPct": 12.9,
+       "kg": 770
+      },
+      "thisCommit": {
+       "lifts": 2640,
+       "heavierPct": 12.9,
+       "kg": 770
+      }
+     },
+     "floor-calf": {
+      "before_round6_c7818d4": {
+       "lifts": 2304,
+       "heavierPct": 0.6,
+       "kg": 28
+      },
+      "thisCommit": {
+       "lifts": 2304,
+       "heavierPct": 0.6,
+       "kg": 28
+      }
+     },
+     "lateral": {
+      "before_round6_c7818d4": {
+       "lifts": 1032,
+       "heavierPct": 39.9,
+       "kg": 1140
+      },
+      "thisCommit": {
+       "lifts": 1032,
+       "heavierPct": 39.9,
+       "kg": 1140
+      }
+     },
+     "flat-db": {
+      "before_round6_c7818d4": {
+       "lifts": 816,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 816,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     },
+     "db-glute-bridge": {
+      "before_round6_c7818d4": {
+       "lifts": 624,
+       "heavierPct": 13.0,
+       "kg": 162
+      },
+      "thisCommit": {
+       "lifts": 624,
+       "heavierPct": 13.0,
+       "kg": 162
+      }
+     },
+     "pullup": {
+      "before_round6_c7818d4": {
+       "lifts": 384,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 384,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     },
+     "lunge": {
+      "before_round6_c7818d4": {
+       "lifts": 117,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 117,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     },
+     "rdl": {
+      "before_round6_c7818d4": {
+       "lifts": 54,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 54,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     }
+    }
+   },
+   "hostileAthlete": {
+    "seedSets": 8,
+    "meanMinMaxOverTheSeedSets": {
+     "withANumberPct": {
+      "round6_c7818d4": [
+       27.0,
+       26.7,
+       27.3
+      ],
+      "e70a080": [
+       27.0,
+       26.7,
+       27.4
+      ]
+     },
+     "withAPlainRepeatAfterRestPct": {
+      "round6_c7818d4": [
+       0.1,
+       0.1,
+       0.1
+      ],
+      "e70a080": [
+       0.1,
+       0.1,
+       0.1
+      ]
+     },
+     "withAnAmberDayRepeatPct": {
+      "round6_c7818d4": [
+       0,
+       0,
+       0
+      ],
+      "e70a080": [
+       0,
+       0,
+       0
+      ]
+     },
+     "withAWeightPct": {
+      "round6_c7818d4": [
+       27.1,
+       26.8,
+       27.4
+      ],
+      "e70a080": [
+       27.1,
+       26.8,
+       27.5
+      ]
+     },
+     "withAWeightOrGuidedCalibrationPct": {
+      "round6_c7818d4": [
+       34.6,
+       34.4,
+       34.9
+      ],
+      "e70a080": [
+       34.6,
+       34.4,
+       35
+      ]
+     },
+     "recoveryWeekLiftsWithACeilingPct": {
+      "round6_c7818d4": [
+       21.0,
+       20.4,
+       21.4
+      ],
+      "e70a080": [
+       21.6,
+       21,
+       22.2
+      ]
+     },
+     "liftsEndingHeavierPct": {
+      "round6_c7818d4": [
+       61.1,
+       60.4,
+       61.7
+      ],
+      "e70a080": [
+       61.1,
+       60.4,
+       61.7
+      ]
+     },
+     "liftsEndingLighter": {
+      "round6_c7818d4": [
+       3503.8,
+       3446,
+       3573
+      ],
+      "e70a080": [
+       3502.4,
+       3446,
+       3572
+      ]
+     },
+     "totalKgGained": {
+      "round6_c7818d4": [
+       60896.5,
+       60150,
+       61548
+      ],
+      "e70a080": [
+       60778.6,
+       60034,
+       61466
+      ]
+     },
+     "mainLegLiftsEndingHeavierPct": {
+      "round6_c7818d4": [
+       58.5,
+       58.1,
+       59
+      ],
+      "e70a080": [
+       58.5,
+       58.1,
+       59.1
+      ]
+     },
+     "eligibleLiftSessions": {
+      "round6_c7818d4": [
+       154520,
+       153912,
+       155503
+      ],
+      "e70a080": [
+       154532.4,
+       153927,
+       155496
+      ]
+     }
+    },
+    "totals": {
+     "round6_c7818d4": {
+      "eligibleLiftSessions": 1236160,
+      "withAProgressionNumber": 333837,
+      "plainRepeatGuides": 1306,
+      "amberDayRepeatGuides": 36,
+      "broaderAmberRepeats_measureOnly": 0,
+      "firstSessionNoNumberGuides": 93005,
+      "recoveryWeekLiftSessions": 274005,
+      "recoveryWeekCeilings": 57558,
+      "recoveryWeekNoNumberGuides": 14306,
+      "guidesCheckedOneByOne": 166211,
+      "progressionNumbersCheckedOneByOne": 366972,
+      "ruleBreaks": 0
+     },
+     "e70a080": {
+      "eligibleLiftSessions": 1236259,
+      "withAProgressionNumber": 333929,
+      "plainRepeatGuides": 1313,
+      "amberDayRepeatGuides": 42,
+      "broaderAmberRepeats_measureOnly": 0,
+      "firstSessionNoNumberGuides": 93004,
+      "recoveryWeekLiftSessions": 274117,
+      "recoveryWeekCeilings": 59376,
+      "recoveryWeekNoNumberGuides": 12508,
+      "guidesCheckedOneByOne": 166243,
+      "progressionNumbersCheckedOneByOne": 367077,
+      "ruleBreaks": 0
+     }
+    },
+    "ruleBreaks_e70a080": 0,
+    "ruleBreaksByRule_e70a080": {},
+    "decisionA_recoveryCeilingsAcrossAnAmberDay": {
+     "given": 1838,
+     "cappedAtTheAmberDayWeight": 4,
+     "atTheTenthUnder_theAmberDayWasNotLower": 1834,
+     "acrossTwoOrMoreAmberDays": 140,
+     "theAmberDayWasOfTheLiftsOtherPrescription_measureOnly": 1202
+    },
+    "decisionB": {
+     "amberReturnGuideByOtherSessionsMissed": {
+      "none": 37,
+      "one, counted as rest": 5
+     },
+     "olderRuleEveryDayRead": {
+      "an amber day": {
+       "given": 210,
+       "withNothingElseWrongOnAnyDay": 189,
+       "withOneOtherSessionMissedAsRest": 21
+      },
+      "a session cut short for time or tiredness": {
+       "given": 27,
+       "withNothingElseWrongOnAnyDay": 27,
+       "withOneOtherSessionMissedAsRest": 0
+      }
+     }
+    },
+    "recoveryWeek_noNumberGuideInPlaceOfACeiling": {
+     "noNumberGuideInPlaceOfACeiling": 8712,
+     "byWhatTheEasedWorkWas": {
+      "an amber day not done in full, or not the scheduled session": 6951,
+      "a session cut short for time or tiredness": 1178,
+      "an amber day with the lift’s sets not all done at one weight": 137,
+      "a session cut short for time or tiredness + an amber day not done in full, or not the scheduled session": 179,
+      "an amber day and a missed session of the same lift": 237,
+      "an amber day not done in full, or not the scheduled session + an amber day with the lift’s sets not all done at one weight": 28,
+      "a session cut short for time or tiredness + an amber day with the lift’s sets not all done at one weight": 2
+     },
+     "couldACappedCeilingBeKept_proposalNotBuilt": {},
+     "ceilingsByMissedNormalWeekSessionsOfTheLift": {
+      "none": 55063,
+      "one": 3793,
+      "two or more": 520
+     }
+    },
+    "olderRule": {
+     "byWhatTheOneInterruptionWas": {
+      "before_round6_c7818d4": {
+       "an amber day": 186,
+       "a missed session": 343,
+       "a session cut short for time or tiredness": 28
+      },
+      "thisCommit": {
+       "an amber day": 210,
+       "a missed session": 329,
+       "a session cut short for time or tiredness": 27
+      }
+     },
+     "afterAnAmberDayOrAStop_everyDayRead": {
+      "an amber day": {
+       "given": 210,
+       "withNothingElseWrongOnAnyDay": 189,
+       "withOneOtherSessionMissedAsRest": 21
+      },
+      "a session cut short for time or tiredness": {
+       "given": 27,
+       "withNothingElseWrongOnAnyDay": 27,
+       "withOneOtherSessionMissedAsRest": 0
+      }
+     },
+     "afterAMissedSession_byVisitsMissed": {
+      "one other session missed as well": 84,
+      "that session only": 245
+     }
+    },
+    "bySubgroup": {
+     "equipment": {
+      "dumbbells and bench": {
+       "before_round6_c7818d4": {
+        "eligible": 619241,
+        "progressionNumberPct": 20.2,
+        "aWeightPct": 20.4,
+        "aWeightOrFirstSessionGuidePct": 26.2
+       },
+       "thisCommit": {
+        "eligible": 619331,
+        "progressionNumberPct": 20.2,
+        "aWeightPct": 20.4,
+        "aWeightOrFirstSessionGuidePct": 26.2
+       },
+       "(unused)": {
+        "eligible": 619331,
+        "progressionNumberPct": 20.2,
+        "aWeightPct": 20.4,
+        "aWeightOrFirstSessionGuidePct": 26.2
+       }
+      },
+      "full gym": {
+       "before_round6_c7818d4": {
+        "eligible": 616919,
+        "progressionNumberPct": 33.8,
+        "aWeightPct": 33.9,
+        "aWeightOrFirstSessionGuidePct": 43.1
+       },
+       "thisCommit": {
+        "eligible": 616928,
+        "progressionNumberPct": 33.8,
+        "aWeightPct": 33.9,
+        "aWeightOrFirstSessionGuidePct": 43.1
+       },
+       "(unused)": {
+        "eligible": 616928,
+        "progressionNumberPct": 33.8,
+        "aWeightPct": 33.9,
+        "aWeightOrFirstSessionGuidePct": 43.1
+       }
+      }
+     },
+     "minutes": {
+      "45": {
+       "before_round6_c7818d4": {
+        "eligible": 327073,
+        "progressionNumberPct": 26.8,
+        "aWeightPct": 27.0,
+        "aWeightOrFirstSessionGuidePct": 34.3
+       },
+       "thisCommit": {
+        "eligible": 327047,
+        "progressionNumberPct": 26.8,
+        "aWeightPct": 27.0,
+        "aWeightOrFirstSessionGuidePct": 34.3
+       },
+       "(unused)": {
+        "eligible": 327047,
+        "progressionNumberPct": 26.8,
+        "aWeightPct": 27.0,
+        "aWeightOrFirstSessionGuidePct": 34.3
+       }
+      },
+      "60": {
+       "before_round6_c7818d4": {
+        "eligible": 418939,
+        "progressionNumberPct": 26.1,
+        "aWeightPct": 26.2,
+        "aWeightOrFirstSessionGuidePct": 33.7
+       },
+       "thisCommit": {
+        "eligible": 419069,
+        "progressionNumberPct": 26.1,
+        "aWeightPct": 26.2,
+        "aWeightOrFirstSessionGuidePct": 33.7
+       },
+       "(unused)": {
+        "eligible": 419069,
+        "progressionNumberPct": 26.1,
+        "aWeightPct": 26.2,
+        "aWeightOrFirstSessionGuidePct": 33.7
+       }
+      },
+      "90": {
+       "before_round6_c7818d4": {
+        "eligible": 467681,
+        "progressionNumberPct": 28.1,
+        "aWeightPct": 28.2,
+        "aWeightOrFirstSessionGuidePct": 35.9
+       },
+       "thisCommit": {
+        "eligible": 467678,
+        "progressionNumberPct": 28.1,
+        "aWeightPct": 28.2,
+        "aWeightOrFirstSessionGuidePct": 35.9
+       },
+       "(unused)": {
+        "eligible": 467678,
+        "progressionNumberPct": 28.1,
+        "aWeightPct": 28.2,
+        "aWeightOrFirstSessionGuidePct": 35.9
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 22467,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "thisCommit": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "(unused)": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       }
+      }
+     },
+     "hardSparDensity": {
+      "0 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 326924,
+        "progressionNumberPct": 24.6,
+        "aWeightPct": 24.7,
+        "aWeightOrFirstSessionGuidePct": 31.7
+       },
+       "thisCommit": {
+        "eligible": 326989,
+        "progressionNumberPct": 24.6,
+        "aWeightPct": 24.7,
+        "aWeightOrFirstSessionGuidePct": 31.7
+       },
+       "(unused)": {
+        "eligible": 326989,
+        "progressionNumberPct": 24.6,
+        "aWeightPct": 24.7,
+        "aWeightOrFirstSessionGuidePct": 31.7
+       }
+      },
+      "1 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 307777,
+        "progressionNumberPct": 25.6,
+        "aWeightPct": 25.7,
+        "aWeightOrFirstSessionGuidePct": 33.3
+       },
+       "thisCommit": {
+        "eligible": 307834,
+        "progressionNumberPct": 25.6,
+        "aWeightPct": 25.7,
+        "aWeightOrFirstSessionGuidePct": 33.3
+       },
+       "(unused)": {
+        "eligible": 307834,
+        "progressionNumberPct": 25.6,
+        "aWeightPct": 25.7,
+        "aWeightOrFirstSessionGuidePct": 33.3
+       }
+      },
+      "2 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 290028,
+        "progressionNumberPct": 27.8,
+        "aWeightPct": 27.9,
+        "aWeightOrFirstSessionGuidePct": 35.8
+       },
+       "thisCommit": {
+        "eligible": 289999,
+        "progressionNumberPct": 27.7,
+        "aWeightPct": 27.9,
+        "aWeightOrFirstSessionGuidePct": 35.8
+       },
+       "(unused)": {
+        "eligible": 289999,
+        "progressionNumberPct": 27.7,
+        "aWeightPct": 27.9,
+        "aWeightOrFirstSessionGuidePct": 35.8
+       }
+      },
+      "3 combat days": {
+       "before_round6_c7818d4": {
+        "eligible": 288964,
+        "progressionNumberPct": 30.7,
+        "aWeightPct": 30.8,
+        "aWeightOrFirstSessionGuidePct": 38.6
+       },
+       "thisCommit": {
+        "eligible": 288972,
+        "progressionNumberPct": 30.7,
+        "aWeightPct": 30.8,
+        "aWeightOrFirstSessionGuidePct": 38.7
+       },
+       "(unused)": {
+        "eligible": 288972,
+        "progressionNumberPct": 30.7,
+        "aWeightPct": 30.8,
+        "aWeightOrFirstSessionGuidePct": 38.7
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 22467,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "thisCommit": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "(unused)": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       }
+      }
+     },
+     "goal": {
+      "balanced": {
+       "before_round6_c7818d4": {
+        "eligible": 327464,
+        "progressionNumberPct": 30.2,
+        "aWeightPct": 30.3,
+        "aWeightOrFirstSessionGuidePct": 37.9
+       },
+       "thisCommit": {
+        "eligible": 327568,
+        "progressionNumberPct": 30.2,
+        "aWeightPct": 30.3,
+        "aWeightOrFirstSessionGuidePct": 37.9
+       },
+       "(unused)": {
+        "eligible": 327568,
+        "progressionNumberPct": 30.2,
+        "aWeightPct": 30.3,
+        "aWeightOrFirstSessionGuidePct": 37.9
+       }
+      },
+      "engine": {
+       "before_round6_c7818d4": {
+        "eligible": 280019,
+        "progressionNumberPct": 29.3,
+        "aWeightPct": 29.4,
+        "aWeightOrFirstSessionGuidePct": 36.7
+       },
+       "thisCommit": {
+        "eligible": 280107,
+        "progressionNumberPct": 29.3,
+        "aWeightPct": 29.5,
+        "aWeightOrFirstSessionGuidePct": 36.8
+       },
+       "(unused)": {
+        "eligible": 280107,
+        "progressionNumberPct": 29.3,
+        "aWeightPct": 29.5,
+        "aWeightOrFirstSessionGuidePct": 36.8
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 22467,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "thisCommit": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "(unused)": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       }
+      },
+      "power": {
+       "before_round6_c7818d4": {
+        "eligible": 318711,
+        "progressionNumberPct": 29.5,
+        "aWeightPct": 29.5,
+        "aWeightOrFirstSessionGuidePct": 37.1
+       },
+       "thisCommit": {
+        "eligible": 318594,
+        "progressionNumberPct": 29.4,
+        "aWeightPct": 29.5,
+        "aWeightOrFirstSessionGuidePct": 37.1
+       },
+       "(unused)": {
+        "eligible": 318594,
+        "progressionNumberPct": 29.4,
+        "aWeightPct": 29.5,
+        "aWeightOrFirstSessionGuidePct": 37.1
+       }
+      },
+      "strength": {
+       "before_round6_c7818d4": {
+        "eligible": 287499,
+        "progressionNumberPct": 18.6,
+        "aWeightPct": 18.8,
+        "aWeightOrFirstSessionGuidePct": 26.5
+       },
+       "thisCommit": {
+        "eligible": 287525,
+        "progressionNumberPct": 18.6,
+        "aWeightPct": 18.8,
+        "aWeightOrFirstSessionGuidePct": 26.5
+       },
+       "(unused)": {
+        "eligible": 287525,
+        "progressionNumberPct": 18.6,
+        "aWeightPct": 18.8,
+        "aWeightOrFirstSessionGuidePct": 26.5
+       }
+      }
+     },
+     "experience": {
+      "experienced": {
+       "before_round6_c7818d4": {
+        "eligible": 596065,
+        "progressionNumberPct": 26.2,
+        "aWeightPct": 26.3,
+        "aWeightOrFirstSessionGuidePct": 33.8
+       },
+       "thisCommit": {
+        "eligible": 596113,
+        "progressionNumberPct": 26.2,
+        "aWeightPct": 26.3,
+        "aWeightOrFirstSessionGuidePct": 33.8
+       },
+       "(unused)": {
+        "eligible": 596113,
+        "progressionNumberPct": 26.2,
+        "aWeightPct": 26.3,
+        "aWeightOrFirstSessionGuidePct": 33.8
+       }
+      },
+      "new to training": {
+       "before_round6_c7818d4": {
+        "eligible": 22467,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "thisCommit": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       },
+       "(unused)": {
+        "eligible": 22465,
+        "progressionNumberPct": 24.5,
+        "aWeightPct": 24.6,
+        "aWeightOrFirstSessionGuidePct": 30.2
+       }
+      },
+      "some": {
+       "before_round6_c7818d4": {
+        "eligible": 617628,
+        "progressionNumberPct": 27.9,
+        "aWeightPct": 28.0,
+        "aWeightOrFirstSessionGuidePct": 35.6
+       },
+       "thisCommit": {
+        "eligible": 617681,
+        "progressionNumberPct": 27.9,
+        "aWeightPct": 28.0,
+        "aWeightOrFirstSessionGuidePct": 35.6
+       },
+       "(unused)": {
+        "eligible": 617681,
+        "progressionNumberPct": 27.9,
+        "aWeightPct": 28.0,
+        "aWeightOrFirstSessionGuidePct": 35.6
+       }
+      }
+     }
+    },
+    "outcomeByLift": {
+     "goblet": {
+      "before_round6_c7818d4": {
+       "lifts": 18797,
+       "heavierPct": 63.2,
+       "kg": 64756
+      },
+      "thisCommit": {
+       "lifts": 18797,
+       "heavierPct": 63.3,
+       "kg": 64596
+      }
+     },
+     "db-rdl": {
+      "before_round6_c7818d4": {
+       "lifts": 18770,
+       "heavierPct": 56.5,
+       "kg": 44327
+      },
+      "thisCommit": {
+       "lifts": 18769,
+       "heavierPct": 56.5,
+       "kg": 44292
+      }
+     },
+     "chest-row": {
+      "before_round6_c7818d4": {
+       "lifts": 18624,
+       "heavierPct": 73.3,
+       "kg": 84808
+      },
+      "thisCommit": {
+       "lifts": 18624,
+       "heavierPct": 73.3,
+       "kg": 84591
+      }
+     },
+     "incline-db": {
+      "before_round6_c7818d4": {
+       "lifts": 12676,
+       "heavierPct": 67.3,
+       "kg": 47094
+      },
+      "thisCommit": {
+       "lifts": 12676,
+       "heavierPct": 67.3,
+       "kg": 47072
+      }
+     },
+     "back-squat": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 59.5,
+       "kg": 49628
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 59.4,
+       "kg": 49592
+      }
+     },
+     "bench": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 71.3,
+       "kg": 90956
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 71.3,
+       "kg": 90735
+      }
+     },
+     "trap-deadlift": {
+      "before_round6_c7818d4": {
+       "lifts": 9216,
+       "heavierPct": 58.6,
+       "kg": 64974
+      },
+      "thisCommit": {
+       "lifts": 9216,
+       "heavierPct": 58.5,
+       "kg": 64622
+      }
+     },
+     "rear-foot-split": {
+      "before_round6_c7818d4": {
+       "lifts": 7831,
+       "heavierPct": 50.2,
+       "kg": 12302
+      },
+      "thisCommit": {
+       "lifts": 7829,
+       "heavierPct": 50.3,
+       "kg": 12298
+      }
+     },
+     "pulldown": {
+      "before_round6_c7818d4": {
+       "lifts": 3874,
+       "heavierPct": 49.7,
+       "kg": 5409
+      },
+      "thisCommit": {
+       "lifts": 3874,
+       "heavierPct": 49.6,
+       "kg": 5421
+      }
+     },
+     "legcurl": {
+      "before_round6_c7818d4": {
+       "lifts": 3755,
+       "heavierPct": 47.3,
+       "kg": 5279
+      },
+      "thisCommit": {
+       "lifts": 3754,
+       "heavierPct": 47.4,
+       "kg": 5296
+      }
+     },
+     "face-pull": {
+      "before_round6_c7818d4": {
+       "lifts": 3237,
+       "heavierPct": 47.5,
+       "kg": 4560
+      },
+      "thisCommit": {
+       "lifts": 3237,
+       "heavierPct": 47.6,
+       "kg": 4562
+      }
+     },
+     "ring-row": {
+      "before_round6_c7818d4": {
+       "lifts": 2640,
+       "heavierPct": 51.6,
+       "kg": 4056
+      },
+      "thisCommit": {
+       "lifts": 2640,
+       "heavierPct": 51.5,
+       "kg": 4038
+      }
+     },
+     "floor-calf": {
+      "before_round6_c7818d4": {
+       "lifts": 2534,
+       "heavierPct": 51.2,
+       "kg": 4118
+      },
+      "thisCommit": {
+       "lifts": 2534,
+       "heavierPct": 51.4,
+       "kg": 4172
+      }
+     },
+     "lateral": {
+      "before_round6_c7818d4": {
+       "lifts": 1166,
+       "heavierPct": 57.8,
+       "kg": 2628
+      },
+      "thisCommit": {
+       "lifts": 1166,
+       "heavierPct": 57.7,
+       "kg": 2641
+      }
+     },
+     "flat-db": {
+      "before_round6_c7818d4": {
+       "lifts": 842,
+       "heavierPct": 47.0,
+       "kg": 957
+      },
+      "thisCommit": {
+       "lifts": 842,
+       "heavierPct": 47.4,
+       "kg": 972
+      }
+     },
+     "db-glute-bridge": {
+      "before_round6_c7818d4": {
+       "lifts": 701,
+       "heavierPct": 45.5,
+       "kg": 898
+      },
+      "thisCommit": {
+       "lifts": 701,
+       "heavierPct": 45.6,
+       "kg": 910
+      }
+     },
+     "pullup": {
+      "before_round6_c7818d4": {
+       "lifts": 448,
+       "heavierPct": 38.4,
+       "kg": 420
+      },
+      "thisCommit": {
+       "lifts": 449,
+       "heavierPct": 38.1,
+       "kg": 418
+      }
+     },
+     "lunge": {
+      "before_round6_c7818d4": {
+       "lifts": 80,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 80,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     },
+     "rdl": {
+      "before_round6_c7818d4": {
+       "lifts": 39,
+       "heavierPct": 0.0,
+       "kg": 0
+      },
+      "thisCommit": {
+       "lifts": 39,
+       "heavierPct": 0.0,
+       "kg": 0
+      }
+     }
+    }
+   }
+  },
+  "sameHistoryComparison": {
+   "how": "On seed sets 0 to 3 of each kind the script also asks the round 6 engine (c7818d4) the same question on the same history at every decision (COMPARE_ROOT). The comparison changes nothing: each such lane gives the same summary as the plain lane of its seed.",
+   "ordinaryAthlete": {
+    "seedSets": 4,
+    "plainLaneOfTheSameSeedGaveTheSameSummary": true,
+    "normalWeekSessions": {
+     "asked": 686593,
+     "sameAnswer": 683902,
+     "answerChanged": {
+      "nothing -> number: repeat-interruption": 2207,
+      "nothing -> guide: return-repeat-amber": 484
+     }
+    },
+    "recoveryWeekSessions": {
+     "asked": 163757,
+     "sameAnswer": 148559,
+     "answerChanged": {
+      "guide: calibrate -> guide: recovery-load": 15168,
+      "guide: calibrate -> nothing": 30
+     }
+    },
+    "aWeightGivenBeforeAndNotGivenNow": {
+     "olderRuleNumber": {},
+     "plainRepeat": {},
+     "amberRepeat": {}
+    }
+   },
+   "hostileAthlete": {
+    "seedSets": 4,
+    "plainLaneOfTheSameSeedGaveTheSameSummary": true,
+    "normalWeekSessions": {
+     "asked": 619043,
+     "sameAnswer": 619035,
+     "answerChanged": {
+      "nothing -> number: repeat-interruption": 8
+     }
+    },
+    "recoveryWeekSessions": {
+     "asked": 137202,
+     "sameAnswer": 136257,
+     "answerChanged": {
+      "guide: calibrate -> guide: recovery-load": 945
+     }
+    },
+    "aWeightGivenBeforeAndNotGivenNow": {
+     "olderRuleNumber": {},
+     "plainRepeat": {},
+     "amberRepeat": {}
+    }
+   }
+  },
+  "faultyHistories_freshSeeds": {
+   "how": "Histories built wrong on purpose, judged by the recipe that built them. Seeds 201 to 208, first used for this run; development was on seed 0. (The per-run field heldOutSeed names round 6’s seeds 101 to 108, so it reads false here.)",
+   "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208
+   ],
+   "athletes": 1488,
+   "histories": 143798,
+   "ruleBreaks": 0,
+   "recipes": 121,
+   "byGroup": {
+    "controls": {
+     "built": 6338,
+     "builtAmberReturnGiven": 375,
+     "broaderAmberReturnGiven": 375,
+     "olderRuleNumberGiven": 3858,
+     "plainRepeatGiven": 192,
+     "recoveryCeilingGiven": 1913,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 0,
+     "ruleBreaks": 0
+    },
+    "amber day faulty": {
+     "built": 12349,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 2506,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 9843,
+     "ruleBreaks": 0
+    },
+    "another day faulty": {
+     "built": 17671,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 17671,
+     "ruleBreaks": 0
+    },
+    "sparse": {
+     "built": 2976,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 2976,
+     "ruleBreaks": 0
+    },
+    "load and plan": {
+     "built": 9215,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 635,
+     "olderRuleNumberGiven": 853,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 80,
+     "nothingGiven": 8282,
+     "ruleBreaks": 0
+    },
+    "health": {
+     "built": 7794,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 7794,
+     "ruleBreaks": 0
+    },
+    "cut short": {
+     "built": 9228,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 2510,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 6718,
+     "ruleBreaks": 0
+    },
+    "missed": {
+     "built": 12933,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 1266,
+     "plainRepeatGiven": 1632,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 240,
+     "otherNumberGiven": 0,
+     "nothingGiven": 9795,
+     "ruleBreaks": 0
+    },
+    "untrusted records": {
+     "built": 39708,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 39708,
+     "ruleBreaks": 0
+    },
+    "recovery week": {
+     "built": 23711,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 9038,
+     "noNumberGuideGiven": 9176,
+     "otherNumberGiven": 0,
+     "nothingGiven": 5497,
+     "ruleBreaks": 0
+    },
+    "already ahead": {
+     "built": 1875,
+     "builtAmberReturnGiven": 0,
+     "broaderAmberReturnGiven": 0,
+     "olderRuleNumberGiven": 0,
+     "plainRepeatGiven": 0,
+     "recoveryCeilingGiven": 0,
+     "noNumberGuideGiven": 0,
+     "otherNumberGiven": 0,
+     "nothingGiven": 1875,
+     "ruleBreaks": 0
+    }
+   },
+   "controls_givenWhatTheyShould": {
+    "control: one amber day done in full, nothing else wrong": {
+     "built": 1488,
+     "given": 1488
+    },
+    "control: one missed session, nothing else wrong": {
+     "built": 1488,
+     "given": 1488
+    },
+    "control (decision B): the amber day, and one other session missed, nothing else wrong": {
+     "built": 1449,
+     "given": 1449
+    },
+    "control (decision A): recovery week, the last session of the lift was an amber day at the clean weight": {
+     "built": 1279,
+     "given": 1279
+    },
+    "control: recovery week, two sessions of the lift missed and no amber day (rest, as before)": {
+     "built": 634,
+     "given": 634
+    }
+   },
+   "newForE70a080": {
+    "recovery week: the lift’s session missed, then the amber day done in full": {
+     "built": 634,
+     "answers": {
+      "guide: calibrate": 634
+     },
+     "ruleBreaks": 0
+    },
+    "recovery week: the amber day done in full, then the lift’s session missed": {
+     "built": 634,
+     "answers": {
+      "guide: calibrate": 634
+     },
+     "ruleBreaks": 0
+    },
+    "recovery week: an amber day on the lift, then the lift’s session cut short (time)": {
+     "built": 618,
+     "answers": {
+      "guide: calibrate": 618
+     },
+     "ruleBreaks": 0
+    },
+    "recovery week: an amber day on the lift, then the lift’s session cut short (fatigue)": {
+     "built": 618,
+     "answers": {
+      "guide: calibrate": 618
+     },
+     "ruleBreaks": 0
+    }
+   },
+   "theSameHistoriesPutToTheRound6Engine_seed201": {
+    "controlsGiven": {
+     "control: one amber day done in full, nothing else wrong": 167,
+     "control: one missed session, nothing else wrong": 167,
+     "control (decision B): the amber day, and one other session missed, nothing else wrong": 0,
+     "control (decision A): recovery week, the last session of the lift was an amber day at the clean weight": 0,
+     "control: recovery week, two sessions of the lift missed and no amber day (rest, as before)": 69
+    },
+    "note": "The two decision controls are given by e70a080 and not by round 6; the others are the same."
+   }
+  },
+  "standingChecks": {
+   "scorecard_vs_c7818d4": {
+    "programmes": 1536,
+    "changed": 0,
+    "withLessOfSomething": 0,
+    "failedToBuild": 0,
+    "note": "The decisions change load advice only. No programme changes."
+   },
+   "ruleB": {
+    "profiles": 1596,
+    "sessions": 28728,
+    "invalid": 0,
+    "addedHeavy": 0,
+    "ownerExamplesPassing": "7 of 7"
+   },
+   "olderBuildsOpenARecordSavedByThisOne": {
+    "saved": 756,
+    "older": {
+     "c7818d4": {
+      "opens": 756,
+      "refuses": 0
+     },
+     "eafd722": {
+      "opens": 756,
+      "refuses": 0
+     },
+     "23ee967": {
+      "opens": 756,
+      "refuses": 0
+     }
+    }
+   }
+  }
+ },
+ "limitations": [
+  "Invented athletes and histories. No real training record is in this evidence.",
+  "The same-history comparison covers seed sets 0 to 3 of each kind; the rule checks cover all eight.",
+  "Decision A raises how often a recovery-week lift has a ceiling. It does not raise any weight: lifts ending heavier are the same to one decimal place, and no ordinary lift ends lighter.",
+  "No score is claimed from these counts.",
+  "The broader amber return (C) and the sparring-day dose are not built."
+ ]
+}
