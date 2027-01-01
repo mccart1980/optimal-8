@@ -69,8 +69,50 @@ describe('linked automatic HR',()=>{
   const watchBridge={status:vi.fn(async()=>({capture})),sealSession:vi.fn(async()=>({capture})),discardSession:vi.fn(async()=>{capture=null;return {capture:null};})};
   const strapBridge={status:vi.fn(async()=>({phase:'connected',workoutProof:null})),startWorkoutCapture:vi.fn(async()=>{})};
   await ensureAutoWorkoutHR('session',{storage:s,strapBridge,watchBridge});expect(strapBridge.startWorkoutCapture).toHaveBeenCalledOnce();
-  capture={...capture,active:false};let t=0;await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{if(++t===2)capture={...capture,barSets:[set]};}});
+  capture={...capture,active:false,transferComplete:false};let t=0;await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{if(++t===8)capture={...capture,barSets:[set],transferComplete:true};}});
+  expect(t).toBe(8);expect(watchBridge.sealSession).toHaveBeenCalledWith({sessionId:'w',requireTransferComplete:true});
   expect((await readSensorDiary(s)).records[0]).toMatchObject({kind:'bar-speed',workoutId:'session',barSets:[{id:'s1',lift:'bench'}]});expect(capture).toBeNull();
   capture=watchCap([],{mode:'wrist-motion',barSets:[],workoutId:'other'});await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{}});expect(capture).not.toBeNull();
+ });
+
+ it('never auto seals or discards a quiet linked wrist capture until the exact final sequence receipt',async()=>{
+  const s=storage(),raw=watchCap([],{mode:'wrist-motion',active:false,barSets:[],transferComplete:false});
+  const watchBridge={status:vi.fn(async()=>({capture:raw,reachable:true})),retryTransfer:vi.fn(async()=>({capture:raw})),sealSession:vi.fn(),discardSession:vi.fn()};
+  let polls=0;await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{polls++;}});
+  expect(polls).toBe(12);expect(watchBridge.retryTransfer).toHaveBeenCalledWith({sessionId:'w'});
+  expect(watchBridge.sealSession).not.toHaveBeenCalled();expect(watchBridge.discardSession).not.toHaveBeenCalled();
+  expect((await readSensorDiary(s)).records).toEqual([]);
+ });
+ it('only clears an exactly acknowledged empty wrist capture with no unfinished set request',async()=>{
+  const s=storage();let capture=watchCap([],{mode:'wrist-motion',active:false,barSets:[],transferComplete:true,unresolvedBarAttempts:0});
+  const watchBridge={status:vi.fn(async()=>({capture})),sealSession:vi.fn(),discardSession:vi.fn(async()=>({capture:null}))};
+  for(const pending of [{unresolvedBarAttempts:1},{barRequest:{id:'unfinished'}}]){
+   const original=capture;capture={...original,...pending};
+   await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{}});
+   expect(watchBridge.discardSession).not.toHaveBeenCalled();expect(watchBridge.sealSession).not.toHaveBeenCalled();capture=original;
+  }
+  await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{}});
+  expect(watchBridge.discardSession).toHaveBeenCalledWith({sessionId:'w',requireTransferComplete:true});
+  expect((await readSensorDiary(s)).records).toEqual([]);
+ });
+ it('saves an explicitly ended zero-rep motion attempt as a diagnostic, not an absent set or mean',async()=>{
+  const s=storage(),set={id:'z',lift:'bench',startedAt:120000,endedAt:140000,lost:0,verified:false,type:'wrist-bar-speed',complete:true,reps:[],motionEvidence:{sampleCount:600,movingSamples:150,peakAcceleration:5,sourceComplete:true,sourceGapCount:0,anchorLossCount:0}};
+  let capture=watchCap([],{mode:'wrist-motion',active:false,barSets:[set],transferComplete:true,unresolvedBarAttempts:0});
+  const watchBridge={status:vi.fn(async()=>({capture})),sealSession:vi.fn(async()=>({capture})),discardSession:vi.fn(async()=>{capture=null;return {capture:null};})};
+  await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{}});
+  expect((await readSensorDiary(s)).records[0]).toMatchObject({kind:'bar-speed',quality:'unverified',displayOnly:true,barSets:[{id:'z',reps:[],motionEvidence:{sampleCount:600,movingSamples:150}}]});
+ });
+
+ it('does not treat a different capture of the same workout as the requested wrist receipt',async()=>{
+  const s=storage();let capture=watchCap([],{mode:'wrist-motion',active:false,barSets:[],transferComplete:false});
+  const watchBridge={status:vi.fn(async()=>({capture})),sealSession:vi.fn(),discardSession:vi.fn()};
+  await saveLinkedBarSpeed('session',{storage:s,watchBridge,pause:async()=>{capture={...capture,sessionId:'new',transferComplete:true};}});
+  expect(watchBridge.sealSession).not.toHaveBeenCalled();expect(watchBridge.discardSession).not.toHaveBeenCalled();
+ });
+ it('allows the next real H10 workout beside a previous wrist capture awaiting receipt',async()=>{
+  const s=storage(),watchBridge={status:vi.fn(async()=>({capture:watchCap([],{mode:'wrist-motion',workoutId:'previous-wrist',active:false,transferComplete:false})}))};
+  const strapBridge={status:vi.fn(async()=>({phase:'connected',workoutProof:null})),startWorkoutCapture:vi.fn(async()=>{})};
+  await ensureAutoWorkoutHR('new-h10',{storage:s,strapBridge,watchBridge});
+  expect(strapBridge.startWorkoutCapture).toHaveBeenCalledWith(expect.objectContaining({workoutId:'new-h10'}));
  });
 });

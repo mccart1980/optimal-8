@@ -1,7 +1,7 @@
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference,readWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
-import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap} from './native-watch.js';
+import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap,unresolvedLinkedWrist} from './native-watch.js';
 import {withHeartRateStart} from './native-hr-start-lock.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
@@ -115,21 +115,28 @@ async function settledHeartRateWatchCapture(watchBridge,workoutId,pause){
  for(let i=0;c&&i<12&&c.transferComplete!==true;i++){await pause(1000);s=await watchBridge.status();c=mine(s);}
  return c?.transferComplete===true?c:null;
 }
-// The Watch queues what it could not hand over at once, and saving shuts the door on it. Wait until readings stop arriving.
-async function settledWatchCapture(watchBridge,workoutId,pause){
- const mine=s=>{const c=s?.capture;return c&&c.workoutId===workoutId&&c.active===false?c:null;};
- const count=c=>(c.observedCount||0)+(c.barSets?.length||0);
- let c=mine(await watchBridge.status()),quiet=0;
- for(let i=0;c&&i<30&&quiet<4;i++){await pause(1000);const next=mine(await watchBridge.status());quiet=next&&count(next)===count(c)?quiet+1:0;c=next;}
- return c;
+// The linked wrist-only capture uses the same versioned final packet receipt as HR.
+// Silence is never completion: keep a stopped capture pending, allowing H10 beside it.
+async function settledLinkedWristCapture(watchBridge,workoutId,sessionId,generation,pause){
+ const mine=s=>{const c=s?.capture;return !s?.storageFault&&c?.mode==='wrist-motion'&&c.workoutId===workoutId&&c.sessionId===sessionId&&c.profileGeneration===generation&&c.active===false?c:null;};
+ let state=await watchBridge.status(),c=mine(state);
+ if(c&&c.transferComplete!==true&&state.reachable===true&&typeof watchBridge.retryTransfer==='function'){
+  try{await watchBridge.retryTransfer({sessionId:c.sessionId});}catch{}
+ }
+ for(let i=0;c&&i<12&&c.transferComplete!==true;i++){await pause(1000);state=await watchBridge.status();c=mine(state);}
+ return c?.transferComplete===true?c:null;
 }
-// Bar speed recorded beside the strap, or with no heart rate at all, belongs to the same workout. Keep it without another tap.
+// Bar speed recorded beside the strap, or with no heart rate at all, belongs to the same workout.
+// Only exact acknowledged complete sets save automatically. An unfinished request, interrupted set,
+// older companion with no receipt, or delayed transfer stays pending for explicit recovery.
 export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.storage,watchBridge=watch(),pause=pauseFor}={}){
- if(!storage||sensorProfileReplacementPending())return;
- const now=(await watchBridge.status())?.capture;if(now?.workoutId!==workoutId||now.mode!=='wrist-motion')return;
- const c=await settledWatchCapture(watchBridge,workoutId,pause);if(!c)return;
- if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
- await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
+ if(!storage||!workoutId||sensorProfileReplacementPending())return;
+ const state=await watchBridge.status(),now=state?.capture;
+ if(state?.storageFault||now?.workoutId!==workoutId||now.mode!=='wrist-motion'||now.active!==false||typeof now.sessionId!=='string'||!now.sessionId)return;
+ const c=await settledLinkedWristCapture(watchBridge,workoutId,now.sessionId,now.profileGeneration,pause);
+ if(!c||unresolvedLinkedWrist(c)||sensorProfileReplacementPending())return;
+ if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;}
+ await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,requireTransferComplete:true});
 }
 const RECEIVED_WATCH_APPROVAL=Symbol('explicit received-only Watch save');
 async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true,expectedCapture=null,partialApproval=null}={}){

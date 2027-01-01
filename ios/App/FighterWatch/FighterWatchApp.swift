@@ -178,6 +178,9 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
                 bar.cancel()
                 if let request=incoming.barRequest {bar.lift=request.lift;status="Linked set requested on iPhone."}
             }
+            // Before ending a linked wrist command, emit an explicit interrupted set if one was in progress.
+            // Its post-stop packet becomes a withheld receipt, never a completed training set.
+            if !incoming.active && current.mode == .wristMotion && current.requiresPacketReceipt && bar.running {bar.end(confirmed:false)}
             command=incoming
             if !incoming.active {
                 if bar.running {bar.cancel()}
@@ -188,7 +191,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
                 } else {stopLocal();status="Capture stopped on iPhone. No new Fitness export."}
                 // The command is inactive and local HR generation has ended. Include the final sequence,
                 // so the phone can wait for queued packets instead of guessing from silence.
-                if incoming.mode == .heartRate {
+                if incoming.requiresPacketReceipt {
                     let defaults=UserDefaults.standard
                     defaults.set(incoming.sessionId.uuidString,forKey:"FighterWatch.hrAckSession")
                     defaults.set(sequence,forKey:"FighterWatch.hrAckSequence")
@@ -229,7 +232,7 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
     }
     private func resendHRAcknowledgement(_ incoming:FighterWatchCommand){
         let defaults=UserDefaults.standard
-        guard incoming.mode == .heartRate,!incoming.active,
+        guard incoming.requiresPacketReceipt,!incoming.active,
               defaults.string(forKey:"FighterWatch.hrAckSession")==incoming.sessionId.uuidString,
               WCSession.isSupported(),
               let data=try? JSONEncoder().encode(FighterWatchHRTransferAck(sessionId:incoming.sessionId,finalSequence:defaults.integer(forKey:"FighterWatch.hrAckSequence"))) else{return}
@@ -338,6 +341,7 @@ struct FighterSetView:View{
             Text(bar.lift.name).font(.body)
             if bar.sourceInterrupted {Text("NO USABLE SPEED").font(.headline);Text("\(bar.reps.count) detected").font(.caption)}
             else if let last=bar.reps.last {
+                Text("WRIST ESTIMATE · TEST").font(.caption2)
                 Text(String(format:"%.2f",last.meanMps)).font(.system(size:52,weight:.bold,design:.rounded)).minimumScaleFactor(0.7)
                 Text("Rep \(bar.reps.count)"+(bar.drop.map{d in d>=0.5 ? " · \(Int(d.rounded()))% slower":" · holding"} ?? " · m/s")).font(.body)
             } else {Text(bar.ready ? "READY":"HOLD STILL").font(.system(size:28,weight:.bold,design:.rounded))}
@@ -363,7 +367,7 @@ struct FighterSetPicker:View{
                     Text("No usable speed reading").font(.body)
                 } else {
                     if let first=set.firstTwo {Text(String(format:"%.2f m/s, first two detected · test",first)).font(.body)}
-                    if !validation,set.link==nil,let best=set.bestTwo {Text(String(format:"%.2f m/s, two fastest · test",best)).font(.footnote)}
+                    // The historical two-fastest benchmark stays in iPhone history only. New Watch sets show first two detected.
                 }
                 if !validation && !set.reps.isEmpty {Button("TAKE OFF LAST REP"){bar.removeLast()}}
             }

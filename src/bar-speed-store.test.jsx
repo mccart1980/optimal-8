@@ -85,6 +85,15 @@ describe('bar speed from the Watch',()=>{
   expect(screen.getByTestId('watch-set')).not.toHaveTextContent('0.66 m/s');
   expect(screen.getByText(/First-two estimate is checked against the exact lift log/)).toBeTruthy();
  });
+ it('distinguishes zero confirmed reps from no motion samples',()=>{
+  const unmeasured={...set('empty','08:00',[]),motionEvidence:{sampleCount:0,movingSamples:0,peakAcceleration:0}};
+  const moved={...set('moved','08:00',[]),motionEvidence:{sampleCount:300,movingSamples:100,peakAcceleration:4}};
+  const {rerender}=render(<SetLine set={unmeasured} n={1}/>);
+  expect(screen.getByTestId('watch-set')).toHaveTextContent('no motion samples received');
+  rerender(<SetLine set={moved} n={1}/>);
+  expect(screen.getByTestId('watch-set')).toHaveTextContent('movement captured; no reps confirmed');
+  expect(screen.queryByText(/Each rep:|m\/s/)).toBeNull();
+ });
  it('labels older unlinked fastest-two readings separately',()=>{
   render(<SetLine set={set('legacy','08:00',[.42,.52,.8])} n={1} name/>);
   expect(screen.getByTestId('watch-set')).toHaveTextContent('0.66 m/s, two fastest (legacy test)');

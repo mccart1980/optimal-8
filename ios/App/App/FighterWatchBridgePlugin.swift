@@ -130,7 +130,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         guard self.write(c) else{call.reject("Could not stop capture.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     func retryTransfer(_ call:CAPPluginCall){queue.async{
-        guard let c=self.capture,!c.active,c.mode == .heartRate,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching HR capture first.");return}
+        guard let c=self.capture,!c.active,c.requiresPacketReceipt,c.sessionId.uuidString.caseInsensitiveCompare(call.getString("sessionId") ?? "") == .orderedSame else{call.reject("Stop the matching linked capture first.");return}
         self.sendCommand();call.resolve(self.snapshot())
     }}
     func seal(_ call:CAPPluginCall){queue.async{

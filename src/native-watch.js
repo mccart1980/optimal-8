@@ -2,6 +2,7 @@ import {registerPlugin} from '@capacitor/core';
 import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading,saveBarSpeedReading} from './performance-lab/sensor-diary.js';
 const defaultBridge=()=>registerPlugin('FighterWatch');
 export const WATCH_MODES=['heart-rate','wrist-motion'];
+export const unresolvedLinkedWrist=c=>c?.mode==='wrist-motion'&&!!c.workoutId&&((c.unresolvedBarAttempts??0)>0||!!c.barRequest&&!c.barSets?.some(s=>s.link?.id===c.barRequest.id));
 export const STOPPED_WORKOUT_PHASES=['completed','cancelled','ended','closed','stopped'];
 // The Watch can drop out of live reach for a moment: wrist down, or a phone that has only just woken. The Fitness save needs
 // it live, and a plain stop throws the whole real workout away. So wait a few seconds for it. Never longer: a late save would

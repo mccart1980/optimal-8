@@ -91,3 +91,16 @@ describe('Watch panel entry',()=>{
   expect(bridge.barSetFiles).not.toHaveBeenCalled();
  });
 });
+
+it('shows pending linked wrist transfer, explicit retry, and no new capture while an interrupted request remains',async()=>{
+ const b=fake(),c={sessionId:'wrist-pending',mode:'wrist-motion',active:false,workoutId:'w',transferComplete:false,unresolvedBarAttempts:1,barRequest:{id:'cut'},trace:[],motionTrials:[],barSets:[]};
+ b.set({...available,capture:c});b.retryTransfer=vi.fn(async()=>({...available,capture:c}));b.discardSession=vi.fn();
+ render(<WatchWristMotionPanel bridge={b} storage={storage}/>);
+ expect(await screen.findByText(/Watch transfer is pending/)).toBeTruthy();
+ expect(screen.getByText(/An unfinished bar set remains/)).toBeTruthy();
+ fireEvent.click(screen.getByText('CHECK FOR WATCH TRANSFERS'));
+ await waitFor(()=>expect(b.retryTransfer).toHaveBeenCalledExactlyOnceWith({sessionId:'wrist-pending'}));
+ expect(screen.queryByText('SAVE RECEIVED READINGS')).toBeNull();
+ expect(screen.queryByText('START BAR SPEED')).toBeNull();
+ expect(b.discardSession).not.toHaveBeenCalled();
+});

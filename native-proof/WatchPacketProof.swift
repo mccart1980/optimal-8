@@ -77,6 +77,52 @@ import Foundation
   noReadings.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(!noReadings.transferComplete, "silent empty capture retained")
   precondition(noReadings.acknowledgeHRTransfer(.init(sessionId:id,finalSequence:0)) && noReadings.transferComplete, "confirmed empty capture")
+  // Linked wrist-only uses the exact final sequence fence without recording a second HR source.
+  let wristID=UUID(),setID=UUID()
+  let request=FighterBarLink(id:UUID(),workoutId:"linked-wrist",exerciseId:"bench",setIndex:0,loadKg:30,lift:.bench,requestedAt:start)
+  var wrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  wrist.barRequest=request
+  precondition(wrist.requiresPacketReceipt && wrist.command.requiresPacketReceipt && wrist.command.standaloneBarValidation==false)
+  var zero=FighterBarSet(id:setID,lift:.bench,startedAt:start+1_000,endedAt:start+5_000,reps:[],lost:0,link:request,complete:true)
+  zero.motionEvidence = .init(sampleCount:400,movingSamples:150,peakAcceleration:5,sourceComplete:true,sourceGapCount:0,anchorLossCount:0)
+  var incomplete=zero;incomplete.complete=false
+  func wristPacket(_ seq:Int,_ set:FighterBarSet,_ capture:UUID?=nil)->FighterWatchPacket{.init(sessionId:capture ?? wristID,sequence:seq,measuredAt:set.endedAt,kind:.barSet,barSet:set)}
+  precondition(wrist.ingest(wristPacket(1,incomplete),now:start+6_000))
+  precondition(wrist.barSets.isEmpty && wrist.unresolvedBarAttempts==1)
+  wrist.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(!wrist.transferComplete)
+  precondition(!wrist.acknowledgeHRTransfer(.init(sessionId:other,finalSequence:2)))
+  precondition(wrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:2)) && !wrist.transferComplete)
+  precondition(phoneReceipt(wristPacket(2,zero),&wrist))
+  precondition(wrist.transferComplete && wrist.unresolvedBarAttempts==0 && wrist.barSets.first?.reps.isEmpty==true && wrist.barSets.first?.firstTwo==nil && wrist.hr.isEmpty)
+  precondition(!phoneReceipt(wristPacket(2,zero),&wrist),"duplicate receipt cannot change result")
+  var interruptedWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  interruptedWrist.barRequest=request
+  interruptedWrist.stop(at:start+3_000,why:"ended-by-athlete")
+  precondition(interruptedWrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:1)) && !interruptedWrist.transferComplete)
+  precondition(phoneReceipt(wristPacket(1,incomplete),&interruptedWrist),"delayed interrupted end is a receipt, not a completed set")
+  precondition(interruptedWrist.transferComplete && interruptedWrist.unresolvedBarAttempts==1 && interruptedWrist.barSets.isEmpty)
+  let reopenedWrist=try! JSONDecoder().decode(FighterWatchCapture.self,from:JSONEncoder().encode(interruptedWrist))
+  precondition(reopenedWrist.transferComplete && reopenedWrist.unresolvedBarAttempts==1 && reopenedWrist.barSets.isEmpty)
+  var cancelledWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  cancelledWrist.barRequest=request
+  precondition(cancelledWrist.ingest(wristPacket(1,incomplete),now:start+6_000))
+  cancelledWrist.barRequest=nil // explicit cancel by athlete
+  precondition(cancelledWrist.unresolvedBarAttempts==0)
+  precondition(phoneReceipt(wristPacket(2,zero),&cancelledWrist),"a delayed cancelled set may be a receipt, never completed")
+  precondition(cancelledWrist.barSets.isEmpty)
+  cancelledWrist.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(cancelledWrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:2)) && cancelledWrist.transferComplete && cancelledWrist.unresolvedBarAttempts==0)
+  var standaloneWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:nil,profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  standaloneWrist.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(!standaloneWrist.requiresPacketReceipt && !standaloneWrist.command.requiresPacketReceipt && !standaloneWrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:0)))
+  // Native first-two display follows the same strict chronology as the phone.
+  var measured=zero
+  measured.reps=[.init(meanMps:0.4,peakMps:0.6,travelM:0.3,endS:1),.init(meanMps:0.5,peakMps:0.7,travelM:0.3,endS:2),.init(meanMps:0.9,peakMps:1.0,travelM:0.3,endS:3)]
+  precondition(abs(measured.firstTwo!-0.45)<1e-9)
+  measured.reps[0].endS=0;precondition(measured.firstTwo==nil)
+  measured.reps[0].endS=1;measured.reps[2].endS=20;precondition(measured.firstTwo==nil)
+  print("Linked wrist exact receipt, interrupted/empty distinction, restore and cancelled/standalone isolation passed.")
   // Ordinary Watch spacing is one unbroken stretch; a real absence is a gap.
   var steady=FighterWatchCapture(sessionId:id,mode:.heartRate,workoutId:"test",profileGeneration:"profile",exerciseId:nil,setIndex:nil,confirmedMaxBpm:180,startedAt:start)
   for (i,sec) in [1.0,6.2,11.3,16.9,29.5].enumerated(){precondition(steady.ingest(p(i+1,sec,120+i),now:start+40_000))}

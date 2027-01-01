@@ -4,7 +4,7 @@ import {withHeartRateStart} from './native-hr-start-lock.js';
 import {C,Btn,Note,Lab,bdy,dsp} from './ui.jsx';
 import {normalizeWorkoutReading} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
-import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading} from './native-watch.js';
+import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading,unresolvedLinkedWrist} from './native-watch.js';
 import {SetLine} from './watch-speed-ui.jsx';
 export {stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch.js';
 const full={width:'100%',marginTop:8};
@@ -62,6 +62,8 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
   finally{pending.current=false;if(live.current)setBusy(false);}
  };
  const c=state?.capture,matching=!c||c.mode===mode,linkedElsewhere=workoutId&&c?.workoutId&&c.workoutId!==workoutId;
+ const receiptNeeded=mode==='heart-rate'||mode==='wrist-motion'&&!!c?.workoutId;
+ const unfinishedWrist=unresolvedLinkedWrist(c);
  const reading=currentWatchReading(c,now);
  let summary=null;if(c&&!c.active&&c.trace?.length){try{summary=normalizeWorkoutReading(c);}catch{}}
  const canBegin=state?.activated&&state?.paired&&state?.watchInstalled&&!state?.storageFault&&!c&&(!workoutId||workoutPhase==='started');
@@ -107,8 +109,9 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
     <WristTrials trials={c.motionTrials}/>
     {c.active?<Btn s={full} dis={busy} on={()=>run(async()=>publish(await bridge.stopSession({sessionId:c.sessionId})))}>STOP WATCH CAPTURE</Btn>:<>
       {summary?<Note>Observed peak {summary.observedPeakBpm} bpm · sampled mean {summary.meanSampledBpm==null?'Not measured':Math.round(summary.meanSampledBpm)+' bpm'} · {Math.round(100*summary.sampledCoverageMs/summary.elapsedMs)}% time covered. Gaps are not filled.</Note>:null}
-      {mode==='heart-rate'&&c.transferComplete!==true?<><Note>Watch transfer is pending. Reopen Fighter on the Watch, reconnect, then check again. No pending samples will be deleted automatically. If you explicitly save received readings, incomplete coverage remains visible.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{publish(await bridge.retryTransfer({sessionId:c.sessionId}));setMessage('Asked Watch to finish transferring. Wait for confirmation.');})}>CHECK FOR WATCH TRANSFERS</Btn></>:<Note>Received readings can be saved privately; coverage excludes missing observations.</Note>}
-      {(c.trace?.length>0||c.motionTrials?.length>0||c.barSets?.length>0)?<Btn s={full} dis={busy||(mode==='heart-rate'&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)} on={()=>run(async()=>{if(mode==='heart-rate'&&c.transferComplete!==true&&!globalThis.confirm('Save only the Watch readings received so far and close this incomplete transfer? Missing readings will remain missing.'))return;publish(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending,requireTransferComplete:mode==='heart-rate'&&c.transferComplete===true}));setMessage('Received readings saved privately.');})}>SAVE RECEIVED READINGS</Btn>:<Note>No suitable reading received yet. Reopen Fighter on the Watch, wait for transfers, or discard and retry.</Note>}
+      {receiptNeeded&&c.transferComplete!==true?<><Note>Watch transfer is pending. Reopen Fighter on the Watch, reconnect, then check again. No pending samples will be deleted automatically. If you explicitly save received readings, incomplete coverage remains visible.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{publish(await bridge.retryTransfer({sessionId:c.sessionId}));setMessage('Asked Watch to finish transferring. Wait for confirmation.');})}>CHECK FOR WATCH TRANSFERS</Btn></>:<Note>Received readings can be saved privately; coverage excludes missing observations.</Note>}
+      {unfinishedWrist?<Note>An unfinished bar set remains. It cannot be saved as a completed set or produce a mean. Keep the pending capture until you choose how to close it.</Note>:null}
+      {(c.trace?.length>0||c.motionTrials?.length>0||c.barSets?.length>0)?<Btn s={full} dis={busy||(mode==='heart-rate'&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)} on={()=>run(async()=>{if((receiptNeeded&&c.transferComplete!==true||unfinishedWrist)&&!globalThis.confirm(mode==='heart-rate'?'Save only the Watch readings received so far and close this incomplete transfer? Missing readings will remain missing.':'Save only the completed Watch readings received so far and close this incomplete capture? Missing and unfinished readings will remain missing.'))return;publish(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending,requireTransferComplete:receiptNeeded&&c.transferComplete===true}));setMessage('Received readings saved privately.');})}>SAVE RECEIVED READINGS</Btn>:<Note>No suitable reading received yet. Reopen Fighter on the Watch, wait for transfers, or discard and retry.</Note>}
       {discard?<><Note>Discard only this pending capture? Any readings still queued on the Watch and any unconfirmed Fitness finish request may be lost.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{const s=await bridge.discardSession({sessionId:c.sessionId});if(s.capture||s.storageFault)throw Error('Could not discard capture.');publish(s);setDiscard(false);})}>CONFIRM DISCARD</Btn><Btn s={full} on={()=>setDiscard(false)}>CANCEL</Btn></>:<Btn s={full} dis={busy} on={()=>setDiscard(true)}>DISCARD CAPTURE…</Btn>}
     </>}
   </div>:null}

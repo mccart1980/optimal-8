@@ -13,6 +13,8 @@ struct FighterWatchCommand: Codable, Equatable {
     var barRequest: FighterBarLink? = nil
     var barRevision: Int? = nil
     var standaloneBarValidation: Bool? = nil
+    // Existing versioned final sequence receipt also fences linked wrist packets, never standalone raw transfers.
+    var requiresPacketReceipt:Bool {mode == .heartRate || (mode == .wristMotion && standaloneBarValidation == false)}
     func valid(now: Double) -> Bool {
         startedAt.isFinite && startedAt > 0 && startedAt <= now + 2_000 && now - startedAt < 14_405_000
     }
@@ -138,19 +140,32 @@ struct FighterWatchCapture: Codable {
     private(set) var transferFinalSequence: Int?
     // Optional for older stored captures. Retain accepted sequence IDs even when a bar-set revision supersedes its old packet.
     private(set) var transferReceivedSequences: Set<Int>?
+    private(set) var postStopUnresolvedBarIDs: Set<UUID>?
     init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double,fitnessSyncId:String?=nil){
         self.sessionId=sessionId;self.mode=mode;self.workoutId=workoutId;self.profileGeneration=profileGeneration
         self.exerciseId=exerciseId;self.setIndex=setIndex;self.confirmedMaxBpm=confirmedMaxBpm;self.startedAt=startedAt
         self.fitnessSyncId=fitnessSyncId
     }
     var active: Bool {stoppedAt == nil}
+    var requiresPacketReceipt:Bool {mode == .heartRate || (mode == .wristMotion && workoutId != nil)}
+    private var linkedWrist:Bool {mode == .wristMotion && workoutId != nil}
+    var unresolvedBarAttempts:Int {
+        guard linkedWrist else{return 0}
+        let incomplete=packets.compactMap(\.barSet).filter{$0.complete == false && ($0.link == nil || $0.link == barRequest)}
+        let completed=Set(barSets.map(\.id))
+        return Set(incomplete.map(\.id)).union(postStopUnresolvedBarIDs ?? []).subtracting(completed).count
+    }
+    private mutating func noteWithheldBarSet(_ set:FighterBarSet) {
+        guard linkedWrist,set.link == nil || set.link == barRequest else{return}
+        var ids=postStopUnresolvedBarIDs ?? [];ids.insert(set.id);postStopUnresolvedBarIDs=ids
+    }
     var transferComplete: Bool {
-        guard mode == .heartRate,!active,let final=transferFinalSequence else{return false}
+        guard requiresPacketReceipt,!active,let final=transferFinalSequence else{return false}
         let received=(transferReceivedSequences ?? Set(packets.map(\.sequence)))
         return received.count==final && received.allSatisfy{(1...max(1,final)).contains($0)}
     }
     @discardableResult mutating func acknowledgeHRTransfer(_ ack:FighterWatchHRTransferAck)->Bool {
-        guard mode == .heartRate,!active,sealedAt==nil,ack.sessionId==sessionId,
+        guard requiresPacketReceipt,!active,sealedAt==nil,ack.sessionId==sessionId,
               (0...120_000).contains(ack.finalSequence),
               transferFinalSequence==nil || transferFinalSequence==ack.finalSequence else{return false}
         let received=transferReceivedSequences ?? Set(packets.map(\.sequence))
@@ -163,7 +178,7 @@ struct FighterWatchCapture: Codable {
     // valid exact-session tail receipts without retaining their observations,
     // extending the workout, changing state, or treating them as bad signal.
     @discardableResult mutating func notePostStopReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
-        guard mode == .heartRate,let stopped=stoppedAt,sealedAt==nil,p.sessionId==sessionId,
+        guard requiresPacketReceipt,let stopped=stoppedAt,sealedAt==nil,p.sessionId==sessionId,
               p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,now.isFinite,
               p.measuredAt>stopped,p.measuredAt<=now+2_000,
               transferFinalSequence.map({p.sequence<=$0}) ?? true else{return false}
@@ -171,20 +186,21 @@ struct FighterWatchCapture: Codable {
         guard !seen.contains(p.sequence) else{return false}
         switch p.kind {
         case .heartRate:
-            guard let bpm=p.bpm,(25...250).contains(bpm),let segment=p.segment,segment>=0 else{return false}
+            guard mode == .heartRate,let bpm=p.bpm,(25...250).contains(bpm),let segment=p.segment,segment>=0 else{return false}
         case .wrist:
             guard let wrist=p.wrist,wrist.valid,wrist.measuredAt==p.measuredAt else{return false}
         case .barSet:
             guard let set=p.barSet,set.valid,set.startedAt>=startedAt-2_000,set.endedAt<=p.measuredAt+2_000,
                   set.link.map({$0.workoutId==workoutId}) ?? true else{return false}
+            noteWithheldBarSet(set)
         case .state:
             guard let state=p.state,["starting","running","paused","ended","permission-error","error","motion-ready"].contains(state) else{return false}
         }
         seen.insert(p.sequence);transferReceivedSequences=seen;return true
     }
     @discardableResult mutating func noteDiscardedBarReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
-        guard mode == .heartRate,sealedAt==nil,p.sessionId==sessionId,p.kind == .barSet,
-              p.barSet?.valid==true,p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
+        guard requiresPacketReceipt,sealedAt==nil,p.sessionId==sessionId,p.kind == .barSet,
+              let set=p.barSet,set.valid,(!linkedWrist || (set.link.map{$0.workoutId==workoutId} ?? true)),p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
               p.measuredAt>=startedAt,p.measuredAt<=(stoppedAt ?? min(now+2_000,startedAt+Self.maxDurationMs)),
               p.measuredAt<=now+2_000,transferFinalSequence.map({p.sequence<=$0}) ?? true else{return false}
         var seen=transferReceivedSequences ?? Set(packets.map(\.sequence))
@@ -204,7 +220,8 @@ struct FighterWatchCapture: Codable {
         }
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
         // Preserve delivered sequence identities even when late samples are trimmed.
-        if mode == .heartRate,transferReceivedSequences==nil {transferReceivedSequences=Set(packets.map(\.sequence))}
+        if requiresPacketReceipt,transferReceivedSequences==nil {transferReceivedSequences=Set(packets.map(\.sequence))}
+        if linkedWrist {for set in packets.filter({$0.measuredAt > stoppedAt!}).compactMap(\.barSet){noteWithheldBarSet(set)}}
         packets.removeAll{$0.measuredAt > stoppedAt!}
     }
     /// iOS often closes a phone app that is in a pocket, and the Watch then wakes it again. The Watch workout is still
@@ -246,7 +263,7 @@ struct FighterWatchCapture: Codable {
             if state=="paused" || state=="error" {interruptions += 1}
             if p.measuredAt >= (packets.filter{$0.kind == .state}.map(\.measuredAt).max() ?? -1){watchState=state}
         }
-        if mode == .heartRate {var seen=transferReceivedSequences ?? Set(packets.map(\.sequence));seen.insert(p.sequence);transferReceivedSequences=seen}
+        if requiresPacketReceipt {var seen=transferReceivedSequences ?? Set(packets.map(\.sequence));seen.insert(p.sequence);transferReceivedSequences=seen}
         packets.append(p);return true
     }
     var barSets: [FighterBarSet] {packets.compactMap(\.barSet).filter{$0.complete != false}.sorted{$0.startedAt < $1.startedAt}}
@@ -271,7 +288,7 @@ struct FighterWatchCapture: Codable {
                 "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
                 "fitnessOptedIn":FighterFitnessExport.validID(fitnessSyncId),
                 "fitnessFinishRequested":fitnessFinishAt != nil,
-                "transferAcknowledged":transferFinalSequence != nil,"transferComplete":transferComplete,
+                "transferAcknowledged":transferFinalSequence != nil,"transferComplete":transferComplete,"unresolvedBarAttempts":unresolvedBarAttempts,
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),
