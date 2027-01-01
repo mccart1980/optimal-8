@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 import UIKit
 import AVFoundation
 import UserNotifications
@@ -19,7 +20,10 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "speakInstruction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "impact", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "trainingReminderStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTrainingReminder", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelTrainingReminder", returnType: CAPPluginReturnPromise)
     ]
     private let alertID = "fighter.timer.end"
     private var timerAlertIDs:[String] { [alertID]+(0..<48).map{"fighter.timer.boundary."+String($0)} }
@@ -188,4 +192,128 @@ public class FighterTimekeeperPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve()
         }
     }
+    // Weekly training reminders use one separate OS notification identifier. No
+    // timer IDs, timer sound settings, Health records or plan details are involved.
+    private let trainingReminderID = "fighter.training.reminder.weekly"
+    private var trainingReminderTail: Task<Void,Never>?
+    private func enqueueTrainingReminder(_ work: @escaping () async -> Void) {
+        let previous = trainingReminderTail
+        trainingReminderTail = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+    // Fail closed against the actual saved age, not an age supplied by JavaScript.
+    private func trainingReminderAdult() -> Bool {
+        do {
+            let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+            let location = base.appendingPathComponent("FighterRecords/records-v1.json")
+            guard let raw = try FighterRecordStore(url:location).readAll()["o8s-settings"],
+                  let data = raw.data(using:.utf8),
+                  let st = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+                  st["askAge"] as? Bool != true else {return false}
+            let athlete = st["athleteProfile"] as? [String:Any]
+            let ages = [athlete?["age"],st["ageGiven"]].compactMap{$0}.filter{!($0 is NSNull)}
+            return !ages.isEmpty && ages.allSatisfy { value in
+                guard let n=value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else {return false}
+                let age=n.doubleValue
+                return age.isFinite && age.rounded()==age && age>=18 && age<=120
+            }
+        } catch {return false}
+    }
+    private func trainingReminderAllowed(_ s:UNNotificationSettings) -> Bool {
+        s.authorizationStatus == .authorized && s.alertSetting == .enabled
+    }
+    private func removeTrainingReminder(_ center:UNUserNotificationCenter) async -> Bool {
+        center.removePendingNotificationRequests(withIdentifiers:[trainingReminderID])
+        center.removeDeliveredNotifications(withIdentifiers:[trainingReminderID])
+        // Verify cancellation. Never cancel any timer or other notification.
+        for _ in 0..<4 {
+            if !(await center.pendingNotificationRequests()).contains(where:{$0.identifier==trainingReminderID}) {return true}
+            try? await Task.sleep(nanoseconds:100_000_000)
+        }
+        return false
+    }
+    private func currentTrainingReminder(_ center:UNUserNotificationCenter) async throws -> [String:Any] {
+        let permission=trainingReminderAllowed(await center.notificationSettings())
+        let pending=(await center.pendingNotificationRequests()).first{$0.identifier==trainingReminderID}
+        if !permission || !trainingReminderAdult() {
+            if pending != nil {
+                guard await removeTrainingReminder(center) else {throw NSError(domain:"FighterTrainingReminder",code:1,userInfo:nil)}
+            }
+            return ["permission":permission,"scheduled":false]
+        }
+        guard let request=pending else {return ["permission":true,"scheduled":false]}
+        guard let trigger=request.trigger as? UNCalendarNotificationTrigger,trigger.repeats,
+              let weekday=trigger.dateComponents.weekday, (1...7).contains(weekday),
+              let hour=trigger.dateComponents.hour, (0...23).contains(hour),
+              let minute=trigger.dateComponents.minute, (0...59).contains(minute),
+              let next=trigger.nextTriggerDate() else {
+            guard await removeTrainingReminder(center) else {throw NSError(domain:"FighterTrainingReminder",code:2,userInfo:nil)}
+            return ["permission":true,"scheduled":false]
+        }
+        return ["permission":true,"scheduled":true,"weekday":weekday,"hour":hour,"minute":minute,"nextAt":next.timeIntervalSince1970*1000]
+    }
+    @objc func trainingReminderStatus(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enqueueTrainingReminder {
+                do {call.resolve(try await self.currentTrainingReminder(UNUserNotificationCenter.current()))}
+                catch {call.reject("Training reminder status unavailable.")}
+            }
+        }
+    }
+    @objc func cancelTrainingReminder(_ call:CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.enqueueTrainingReminder {
+                let center=UNUserNotificationCenter.current()
+                guard await self.removeTrainingReminder(center) else {call.reject("Could not confirm training reminder cancellation.");return}
+                call.resolve(["permission":self.trainingReminderAllowed(await center.notificationSettings()),"scheduled":false])
+            }
+        }
+    }
+    @objc func setTrainingReminder(_ call:CAPPluginCall) {
+        guard let weekday=call.getInt("weekday"),(1...7).contains(weekday),
+              let hour=call.getInt("hour"),(0...23).contains(hour),
+              let minute=call.getInt("minute"),(0...59).contains(minute) else {call.reject("Choose a valid day and time.");return}
+        DispatchQueue.main.async {
+            self.enqueueTrainingReminder {
+                let center=UNUserNotificationCenter.current()
+                guard self.trainingReminderAdult() else {
+                    _ = await self.removeTrainingReminder(center)
+                    call.reject("Training reminders are available to adults only.");return
+                }
+                do {
+                    var settings=await center.notificationSettings()
+                    // Only the explicit Save button asks for permission. Ask for
+                    // the same OS permission as the timer so neither path narrows it.
+                    if settings.authorizationStatus == .notDetermined {
+                        _ = try await center.requestAuthorization(options:[.alert,.sound])
+                        settings=await center.notificationSettings()
+                    }
+                    guard await self.removeTrainingReminder(center) else {call.reject("Could not replace the training reminder.");return}
+                    guard self.trainingReminderAdult(),self.trainingReminderAllowed(settings) else {
+                        call.resolve(["permission":false,"scheduled":false]);return
+                    }
+                    let content=UNMutableNotificationContent()
+                    content.title="Optimal Fighter"
+                    content.body="A reminder you scheduled. Check your plan when convenient."
+                    content.threadIdentifier="fighter.training.reminder"
+                    // Keep this distinct from the rest/boxing bells.
+                    content.sound=nil
+                    var date=DateComponents()
+                    date.weekday=weekday;date.hour=hour;date.minute=minute
+                    let trigger=UNCalendarNotificationTrigger(dateMatching:date,repeats:true)
+                    guard trigger.nextTriggerDate() != nil else {call.reject("Could not find the next reminder time.");return}
+                    try await center.add(UNNotificationRequest(identifier:self.trainingReminderID,content:content,trigger:trigger))
+                    let result=try await self.currentTrainingReminder(center)
+                    guard result["scheduled"] as? Bool == true else {call.reject("The iPhone did not confirm the training reminder.");return}
+                    call.resolve(result)
+                } catch {
+                    _ = await self.removeTrainingReminder(center)
+                    call.reject("Could not schedule the training reminder.")
+                }
+            }
+        }
+    }
+
 }

@@ -17,14 +17,14 @@ export async function serve(dir,base='/'){
  return {url:'http://127.0.0.1:'+server.address().port+base,close:()=>server.close()};
 }
 const VALID=/^o[5-8]s?-[a-zA-Z0-9-]+$/;
-const PLUGINS={FighterStore:['readAll','write'],FighterTimekeeper:['permission','requestPermission','scheduleEnd','schedulePlan','cancelEnd','playCue','speechVoices','speakInstruction','stopSpeech','impact','keepAwake'],
+const PLUGINS={FighterStore:['readAll','write'],FighterTimekeeper:['permission','requestPermission','scheduleEnd','schedulePlan','cancelEnd','playCue','speechVoices','speakInstruction','stopSpeech','impact','keepAwake','trainingReminderStatus','setTrainingReminder','cancelTrainingReminder'],
  FighterHealth:['requestRead','latest'],FighterLiveActivity:['sync'],FighterCommerce:['products','entitlements','restore'],FighterAccountVault:['read','write','clear'],
  FighterHeartRate:['status','clearCapture','endWorkoutCapture','releaseDiagnostic'],FighterWatch:['status','clearCapture','stopSession']};
 export class Phone{
  // One phone: its records outlive each opening of the app, as they do on an iPhone.
  constructor(browser,app,{disk={},now='2026-12-28T09:00:00',shots=null,name='phone',width=390,height=844}={}){Object.assign(this,{browser,app,disk:{...disk},now,shots,name,width,height,problems:[],calls:[],asked:[],failWrites:0,writes:0,n:0});}
  call(plugin,method,o={}){
-  this.calls.push(plugin+'.'+method);if(plugin==='FighterTimekeeper'||plugin==='FighterLiveActivity')this.asked.push({method:(plugin==='FighterLiveActivity'?'live-':'')+method,args:o});
+  this.calls.push(plugin+'.'+method);if((plugin==='FighterTimekeeper'&&!['trainingReminderStatus','setTrainingReminder','cancelTrainingReminder'].includes(method))||plugin==='FighterLiveActivity')this.asked.push({method:(plugin==='FighterLiveActivity'?'live-':'')+method,args:o});
   // Synthetic bridge state only. It models the real native status and
   // explicit cleanup methods; it never synthesizes a physiological sample.
   if(plugin==='FighterHeartRate'){
@@ -49,6 +49,9 @@ export class Phone{
    this.disk={...this.disk,...values};for(const k of remove)delete this.disk[k];this.writes++;return {};
   }
   if(plugin==='FighterTimekeeper'){
+   if(method==='trainingReminderStatus')return this.trainingReminder||{permission:true,scheduled:false};
+   if(method==='cancelTrainingReminder'){this.trainingReminder=null;return {permission:true,scheduled:false};}
+   if(method==='setTrainingReminder'){this.trainingReminder={permission:true,scheduled:true,weekday:o.weekday,hour:o.hour,minute:o.minute,nextAt:Date.now()+86400000};return this.trainingReminder;}
    if(method==='permission'||method==='requestPermission')return {enabled:true,sounds:true,notAsked:false};
    if(method==='speechVoices')return {voices:[{id:'v1',name:'Test voice',language:'en-GB'}]};
    return {started:true,scheduled:true};

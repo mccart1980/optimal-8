@@ -4,6 +4,8 @@ import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudit
 import { holdScreen, screenRefused } from "./screen.js";
 import { Welcome, QuickStartGuide } from "./welcome.jsx";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
+import {TrainingReminderPanel} from "./training-reminders-ui.jsx";
+import {reminderAdult,cancelTrainingReminder} from "./training-reminders.js";
 import {profileWeight,adultForGoal,competitionLimit,leanDeficitAllowed} from "./athlete-identity.js";
 import {PhysiqueAccessoryChoices} from "./physique-accessories-ui.jsx";
 import {applyPhysiqueAccessories} from "./physique-accessories.js";
@@ -4545,7 +4547,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
   const choose = (id) => { stopAudition();setCategory(id);if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0); };
   const groups = [
     ["Essentials",[["look","Appearance","Colours, text size, light or dark","gear"],["sound","Sound","Boxing cues and sound tests","sound"],["cycle","Rest clock","Automatic rest and timer test","timer"],["backup","Backup","Save or restore your records","inbox"]].concat(import.meta.env.MODE==="native"?[["voice","Coaching voice","Choose a voice and test sprint calls","sound"]]:[]) ],
-    ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
+    ["Training",[["season","Season","Fight and programme settings","flag"],["day","Daily schedule","Session times, work breaks","calendar"],...(import.meta.env.MODE==="native"&&reminderAdult(st)?[["reminders","Training reminders","Optional weekly reminder and saved-record milestones","calendar"]]:[]),["speed","Bar speed","Velocity and loading","bolt"],["measure","Measurements","Heart rate and measurement options","heart"],["range","Range and Move","Movement and mobility","move"],["calis","Calisthenics","Progressions and levels","body"]].concat(current?.row?.program==="spp"?[]:[["edge","The edge","Prep and camp options","bar"]])],
     ["Data and app",[["app","App version","Check for updates","help"],["reset","Reset","Manage app data","gear"]]]
   ];
   const soundTrials = (<div style={fighterSettings?{marginBottom:16}:undefined}>
@@ -4596,6 +4598,8 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
         {wt ? <WeightSettings wt={wt} dayIso={dayIso} /> : null}
         <Note>{fuelPhase ? <span>The food reads today as <span style={{ color: C.chalk, fontWeight: 600 }}>{FUEL_PHASES[fuelPhase].n}</span> — {FUEL_PHASES[fuelPhase].chg || "the day as printed"}.</span> : "The food runs the day as printed."}</Note>
         </SetCard>
+
+        {import.meta.env.MODE==="native"&&category==="reminders"&&reminderAdult(st)?<SetCard id="reminders" title="Training reminders"><TrainingReminderPanel adult={true} today={dayIso}/></SetCard>:null}
 
         <SetCard hidden={fighterSettings && category!=="day"} id="day" title="The day's clock">
         <Note c={C.chalk} s={{ marginTop: 0 }}>Set your usual session start, or change it on individual workouts.</Note>
@@ -5121,6 +5125,9 @@ export default function App() {
   const under18=import.meta.env.MODE==="native"&&knownAge!==null&&knownAge<18;
   const askAge=import.meta.env.MODE==="native"&&loaded&&(!!st.askAge||knownAge===null&&(!!st.welcome||youthPathwayOn()));
   const youthOpen=under18&&youthPathwayOn()&&isYouthAge(knownAge);
+  // Notification opt-in is device-local. A missing or under-18 profile must not retain an adult reminder.
+  const reminderAdultProfile=reminderAdult(st);
+  useEffect(()=>{if(loaded&&!reminderAdultProfile)cancelTrainingReminder().catch(()=>{});},[loaded,reminderAdultProfile]);
   /* A head knock reported on the under-18 pages stays closed after a birthday or a corrected age. It is read before the first page is
      drawn (below, with the other records) and again whenever it changes. If it can't be read, training stays shut. */
   const keptHold=useMemo(()=>import.meta.env.MODE==="native"&&loaded&&!under18&&!askAge?keptHoldOf(youthRaw,dayIso):null,[loaded,under18,askAge,youthRaw,dayIso]);
@@ -5562,7 +5569,7 @@ export default function App() {
       }
       const checked=Promise.all([d.adaptiveLedger?verifyLocalCoachLedger(d.adaptiveLedger.ledger):null,window.storage.get(YOUTH_KEY)]).then(([,kept])=>{values[YOUTH_KEY]=JSON.stringify(restoredYouth(kept?.value??null,d.youth||null,iso(new Date())));});
       const commit = async next => {if(import.meta.env.MODE==="native"){const {getNativeAccountRuntime}=await import("./native-account-runtime.js");await getNativeAccountRuntime()?.controller.disableBackup();}await window.storage.setMany(next);};
-      checked.then(()=>replaceNativeProfileSensorRecords(values,commit)).then(result=>{writes.forEach(([setter,value])=>setter.applyState(value));success(result.cleanupFailed);},error=>{if(wipe)T.finishWipe(false);const detail=error?.message||"";toast(/Finish and save or discard|Reset the previous sensor|record replacement is already/i.test(detail)?detail:"Restore failed. Your previous records are unchanged.","bad");});
+      checked.then(()=>replaceNativeProfileSensorRecords(values,commit)).then(result=>{writes.forEach(([setter,value])=>setter.applyState(value));success(result.cleanupFailed);if(import.meta.env.MODE==="native")cancelTrainingReminder().catch(()=>toast("Check your training reminder in iPhone Settings.","bad"));},error=>{if(wipe)T.finishWipe(false);const detail=error?.message||"";toast(/Finish and save or discard|Reset the previous sensor|record replacement is already/i.test(detail)?detail:"Restore failed. Your previous records are unchanged.","bad");});
     } else Promise.all(writes.map(([setter,value])=>setter(value))).then(results=>{if(results.every(x=>x===true))success();else {if(wipe)T.finishWipe(false);toast("Some restored records could not be saved. Keep the app open and export a backup.","bad");}});
   } catch (e) { if(wipe)T.finishWipe(false);toast("That isn't a Fighter backup. Nothing was changed.", "bad"); } };
 
