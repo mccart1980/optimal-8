@@ -48,9 +48,14 @@ export function liftRead(ledger,record,b){
  const now=top(rows),none={first:false,inside:false,now,was:null,wasDate:null};
  if(!Object.values(ledger.sessions||{}).some(x=>x.date<record.date&&Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true)))return {...none,first:true};
  if(record.status!=='completed'||record.dose?.actualDose!=='normal'||!now)return none;
+ // Kit taken: a stand-in is started light on purpose. Its sets earn no "up from last time", and they are never the
+ // "last time" a later session of that exercise is said to be up from.
+ const standIn=r=>Array.isArray(r?.swaps)&&r.swaps.some(x=>x.to===b.id);
+ if(standIn(record))return none;
  let prev=null,advice=null;
  try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{return none;}
  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null))return none;
+ if(Object.values(ledger.sessions||{}).some(x=>x.date===prev.date&&standIn(x)))return none;
  const offered=advice?.suggestion?.kg>0?advice.suggestion:advice?.guide?.kg>0?advice.guide:null,was=top(prev.sets);
  if(!offered||!was)return none;
  if(now.weight>offered.kg+SAME||Number.isInteger(offered.targetReps)&&now.reps>offered.targetReps)return none;
