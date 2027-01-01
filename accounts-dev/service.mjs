@@ -137,8 +137,9 @@ export function createLocalAccounts({dbPath=":memory:",encryptionKey,now=Date.no
           // Private device training logs and encrypted backups are untouched.
           if(b.age===null||b.age<18){
             coach.rememberAgeDisconnect(account.id);
-            stmt("DELETE FROM coach_members WHERE athlete=?").run(account.id);
-            stmt("DELETE FROM coach_invites WHERE athlete=?").run(account.id);
+            coach.rememberCoachAgeDisconnect(account.id);
+            stmt("DELETE FROM coach_members WHERE athlete=? OR team IN (SELECT id FROM coach_teams WHERE coach=?)").run(account.id,account.id);
+            stmt("DELETE FROM coach_invites WHERE athlete=? OR team IN (SELECT id FROM coach_teams WHERE coach=?)").run(account.id,account.id);
           }
         });
         return json(res,200,{age:b.age,adult:b.age!==null&&b.age>=18});
