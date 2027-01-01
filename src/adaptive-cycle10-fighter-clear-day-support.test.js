@@ -1,19 +1,24 @@
 // CYCLE 10 (7), CANDIDATE, NOT IN THE MAIN LINE: spare time on a fighter's clear day. Invented athletes only.
-// A 90-minute lifting visit on a day with no combat, a full day clear of hard combat each side, may carry up to two
+// OWNER'S DECISION D (1 January 2027): a switch the athlete turns on ("clear-day-support" among their own choices).
+// Off for everyone until they do; with it off every programme is built exactly as before.
+// With it on: a 90-minute lifting visit on a day with no combat, a full day clear of hard combat each side, may carry up to two
 // supporting lifts the week does not have (two sets each, four sets a week at most): pulling from above, the upper back,
 // calves. Nothing is removed or shortened, the visit keeps its label, and the week never has more lifting sets than the
 // same athlete's programme with no combat at all.
 // That every other block of every week is identical to the build without the rule is proved against that build by
 // scripts/audit-cycle10-claude-clear-day-support-proof.mjs (a unit test has no second build to compare with).
 import {describe,expect,it} from 'vitest';
-import {createAdaptivePrescription,CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER} from './adaptive-prescription-core.js';
+import {createAdaptivePrescription,CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER,CLEAR_DAY_SUPPORT_RESERVE} from './adaptive-prescription-core.js';
+import {preferenceIds,equipmentIds,equipmentLabel,isChoiceId,nextPlanChoices} from './adaptive-catalog.js';
 import {WEEKDAYS} from './adaptive-schedule.js';
 
-const full=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
-const dumbbells=['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready'];
+const ON='clear-day-support';   // the athlete's switch
+const fullKit=['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','rings','cable','pullup','pullup-ready','bike','treadmill','outdoor-route','medball','wall','space','landing-ready','legcurl','fast-stand-ready','neck-ready','barbell-technique-ready'];
+const dumbbellKit=['dumbbells','bench-adjustable','space','outdoor-route','landing-ready','fast-stand-ready'];
+const full=[...fullKit,ON],dumbbells=[...dumbbellKit,ON];
 const base={id:'c10-clear',version:1,start:'2026-12-28',age:30,physiqueFocus:[],days:['mon','wed','sat'],minutes:90,priority:'balanced',experience:'experienced',equipment:full,combat:{thu:'hard'},combatMinutes:{thu:90}};
 const SUPPORT=['pulldown','face-pull','one-arm-row','floor-calf'];
-const NOTE=/^A clear day with time to spare: (one supporting lift fits|two supporting lifts fit) with full rest\. There is no hard combat the day before or the day after\. Nothing else is shortened\.$/;
+const NOTE=/^A clear day with time to spare: (one supporting lift fits|two supporting lifts fit) with full rest, because you chose this option\. There is no hard combat the day before or the day after\. Nothing else is shortened\. Leave plenty in reserve the first time you do a lift\.$/;
 const gap=(a,b)=>{const g=Math.abs(WEEKDAYS.indexOf(a)-WEEKDAYS.indexOf(b));return Math.min(g,7-g);};
 const lifting=w=>w.sessions.flatMap(s=>s.blocks).filter(b=>['strength','accessory'].includes(b.kind)).reduce((n,b)=>n+(b.sets||0),0);
 // the lifts the rule added to a visit: the blocks just before the cardio (or the last blocks), as many as its line says
@@ -32,8 +37,25 @@ const grid=function*(){
 };
 
 describe('Cycle 10 (7) candidate: spare time on a fighter\u2019s clear day',()=>{
- it('is a small allowance with a fixed size: two lifts, four sets, and at most four of those sets above the weekly limit the other fighter rules use',()=>{
-  expect([CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER]).toEqual([2,4,4]);
+ it('is a small allowance with a fixed size: two lifts, four sets, at most four of those sets above the weekly limit the other fighter rules use, and three to four reps in reserve',()=>{
+  expect([CLEAR_DAY_SUPPORT_LIFTS,CLEAR_DAY_SUPPORT_SETS,CLEAR_DAY_SUPPORT_SETS_OVER,CLEAR_DAY_SUPPORT_RESERVE]).toEqual([2,4,4,[3,4]]);
+ });
+
+ it('is the athlete\u2019s own switch: listed among their choices in plain words, kept from plan to plan, and OFF unless they turn it on',()=>{
+  expect(preferenceIds).toContain(ON);expect(equipmentIds).toContain(ON);expect(isChoiceId(ON)).toBe(true);
+  expect(equipmentLabel(ON)).toBe('I have hard sport days: on a clear gym day with time to spare, add up to two small supporting lifts');
+  expect(nextPlanChoices([...fullKit,ON])).toContain(ON);
+  // off: every fighter of the grid, and the same athlete with the switch on, differ only by the added lifts and their line
+  let differ=0;
+  for(const raw of grid()){
+   const off=plan({...raw,equipment:raw.equipment.filter(e=>e!==ON)}),on=plan(raw);
+   expect(says(off),'off: no line').toEqual([]);
+   // with the switch on, taking the added lifts and their line away gives back exactly the programme built with it off
+   const stripped=on.weeks.map(w=>w.sessions.map(s=>{const extra=added(s);return {...s,blocks:s.blocks.filter(b=>!extra.includes(b)),warnings:s.warnings.filter(t=>!NOTE.test(t)),plannedMinutes:s.plannedMinutes-extra.reduce((n,b)=>n+b.minutes,0)};}));
+   expect(JSON.stringify(stripped)).toBe(JSON.stringify(off.weeks.map(w=>w.sessions)));
+   if(says(on).length)differ++;
+  }
+  expect(differ).toBeGreaterThan(10);
  });
 
  it('gives a fighter with one hard combat day two supporting lifts on the 90-minute clear day, and says so once',()=>{
@@ -70,7 +92,7 @@ describe('Cycle 10 (7) candidate: spare time on a fighter\u2019s clear day',()=>
      expect(w.sessions.flatMap(s=>s.blocks).filter(x=>x.id===b.id).length).toBe(1);
      // not explosive, not a heavy low-rep lift, not a squat or deadlift pattern, and with reps left in reserve
      expect(b.kind).not.toBe('power');expect(b.loadingIntent).not.toBe('primary-strength');expect(['squat','hinge']).not.toContain(b.pattern);
-     expect(b.effort.method).toBe('rir');expect(b.effort.min).toBeGreaterThanOrEqual(2);
+     expect(b.effort.method).toBe('rir');expect(b.effort.min).toBeGreaterThanOrEqual(3);expect(b.effort.max).toBeGreaterThanOrEqual(4);
     }
     if(lifts.some(({b})=>b.id==='pulldown'))expect(w.sessions.flatMap(s=>s.blocks).some(x=>x.id==='pullup')).toBe(false);
     // never more lifting in the week than the same athlete's programme with no combat at all
@@ -110,7 +132,7 @@ describe('Cycle 10 (7) candidate: spare time on a fighter\u2019s clear day',()=>
  });
 
  it('does not add a lift the athlete has asked to leave out',()=>{
-  const p=plan({...base,equipment:[...dumbbells,'leave-one-arm-row','leave-floor-calf']});
+  const p=plan({...base,equipment:[...dumbbells,'leave-one-arm-row','leave-floor-calf']});expect(p.equipment??p.profile?.equipment??dumbbells).toContain(ON);
   expect(p.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).some(b=>['one-arm-row','floor-calf'].includes(b.id))).toBe(false);
   expect(says(p)).toEqual([]);
  });
