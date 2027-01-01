@@ -14,8 +14,9 @@
 //   - it is strength work. Jumps, throws, trunk work, holds, intervals and cardio are never swapped here. Nor are the
 //     small accessory exercises: the catalogue files those only by body area (a curl and a triceps extension are both
 //     "arms"), which is not enough to call one the equivalent of the other;
-//   - the stand-in is not one of this plan's main lifts (the ones it loads as its heavy lift of the day). Those keep
-//     their own days and their own record.
+//   - the stand-in is never a main lift: the barbell back squat, the barbell bench press or the trap-bar deadlift, or
+//     any lift this plan loads as the heavy lift of a day. Those keep their own days and their own record, and a
+//     lighter exercise is never replaced by one of them;
 // Because the stand-in comes from the same builder under the same day's rules, the sparring rules and the recovery
 // week apply to it exactly as they applied to the exercise it stands in for.
 // If any check fails there is no offer, and the app says so. It never invents a replacement.
@@ -25,7 +26,10 @@ import {ADAPTIVE_CATALOG,exerciseAvailable,choosableIds} from './adaptive-catalo
 export const KIT_SWAP_KINDS=['strength'],KIT_SWAPS_MOST=2;
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
-const mainLift=(plan,id)=>(plan.weeks||[]).some(w=>(w.sessions||[]).some(s=>(s.blocks||[]).some(b=>b.id===id&&b.loadingIntent==='primary-strength')));
+// the three lifts the plan builder can load as the heavy lift of a day (its own list, in sessionBlock); and any lift
+// this plan does load that way
+export const MAIN_LIFTS=['back-squat','bench','trap-deadlift'];
+const mainLift=(plan,id)=>MAIN_LIFTS.includes(id)||(plan.weeks||[]).some(w=>(w.sessions||[]).some(s=>(s.blocks||[]).some(b=>b.id===id&&b.loadingIntent==='primary-strength')));
 const sessionOn=(plan,date)=>(plan?.weeks||[]).flatMap(w=>w.sessions||[]).find(s=>s.date===date)||null;
 // the plan's own choices, as the builder was first given them
 const choicesOf=(plan,age,more=[])=>({id:plan.id,version:plan.version,start:plan.effective,age,days:plan.profile.days,minutes:plan.profile.minutes,priority:plan.profile.priority,experience:plan.profile.experience,equipment:[...plan.equipment,...more],combat:plan.profile.combat,...(plan.profile.combatMinutes?{combatMinutes:plan.profile.combatMinutes}:{}),...(plan.liftAfterHardDay===true?{liftAfterHardDay:true}:{})});
