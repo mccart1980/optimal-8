@@ -33,3 +33,24 @@ it('after one amber day done in full, the card gives the same weight again and s
  expect(card.textContent).toMatch(/60 kg for up to \d+ controlled reps per set\./);
  expect(card.textContent).toMatch(/Do not increase today\./);
 });
+/* 1 January 2027 (owner's decision, 13:18). Two eased amber days on the lift since its last full session, both done in
+   full: not the same-weight return. The card shows the clean weight as the most to lift, and says it is a limit. */
+it('after two amber days on the lift, both done in full, the card shows the last full weight as a limit, not a target',async()=>{
+ const base=appendAdaptivePlan(emptyAdaptiveLedger(),{id:'amber-ui',version:1,start,age:30,days:['mon','wed','fri','sat'],minutes:60,priority:'strength',experience:'experienced',equipment,combat:{}},{today:start,confirmed:true});
+ const all=base.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase}))),ID='back-squat',mine=all.filter(s=>s.phase!=='recovery'&&s.blocks.some(x=>x.id===ID));
+ const [a,b,c]=mine.filter(s=>sig(s.blocks.find(x=>x.id===ID))===sig(mine[0].blocks.find(x=>x.id===ID)));
+ // the lift's other session between the clean one and today, on an amber day as well
+ const other=mine.find(s=>s.date>a.date&&s.date<c.date&&s.date!==b.date);expect(other).toBeTruthy();
+ let l=base;for(const s of all.filter(s=>s.date>=a.date&&s.date<c.date))l=train(l,s.date,s.date===b.date||s.date===other.date?'Y':'G');
+ const started=beginAdaptiveSession(l,c.date,{today:c.date,readiness:'G',cleared:true}),s=adaptiveDay(started,c.date).session,top=s.blocks.find(x=>x.id===ID).reps[1];
+ render(<AdaptiveWorkoutPanel ledger={started} session={s} athleteGate={{cleared:true,level:'G'}} today={c.date} onChange={vi.fn(async()=>{})} onClose={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);
+ const card=openExerciseCard(document.querySelector('article[data-exercise="'+ID+'"] h4').textContent);
+ const line=card.querySelector('[data-testid="load-guide"]');
+ expect(line).toBeTruthy();expect(line.textContent).toBe('Today: no more than 60 kg, up to '+top+' reps');
+ expect(card.textContent).toMatch(/Since you last did today\u2019s sets in full \(\d+ \w+\) you have had 2 eased amber days on this lift, and you finished all of that eased work\. Today is green\./);
+ expect(card.textContent).toMatch(/The most to lift today is the weight from that day: 60 kg, for up to \d+ controlled reps per set\./);
+ expect(card.textContent).toMatch(/That is a limit, not a target/);expect(card.textContent).toMatch(/Do not go above it today\./);
+ expect(card.textContent).not.toMatch(/60 kg again/);
+});
+

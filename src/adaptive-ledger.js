@@ -313,6 +313,20 @@ function progressionEvidence(ledger,exerciseId,targetDate,targetBlock,{readiness
 //                  Not across a session of the lift that was cut short, an eased day that dropped the lift, or an
 //                  amber session that was not done in full; and not where a normal-week session of the lift was
 //                  missed as well as the amber day. A limit, not a target.
+//   limit-after-amber  (owner's decision, 1 January 2027, 13:18) a normal week, a green day, and the only exposures of
+//                  this lift since its last clean, complete session of today's exact prescription are amber days: each
+//                  one a valid amber record by decision A's standard (the scheduled session of this plan and version,
+//                  the WHOLE eased session done as prescribed, this lift in it with every eased set done at one
+//                  weight). The athlete is shown that clean session's weight as the MOST to lift today: a limit, not a
+//                  target, never more than was lifted in full, and no more reps than were done. It is the plain
+//                  repeat's rule with one thing more allowed in between, those amber days, and it is held to the same
+//                  standard on every other day: no other session cut short, left open or not done in full, no record
+//                  that is not its day's scheduled session, no change of plan, at most ONE other scheduled session
+//                  left unlogged (decision B's count), no session of this lift missed, no recovery-week exposure of
+//                  the lift in between, and not when a newer clean session of the lift's other prescription is already
+//                  ahead. The weight is NOT lowered to the amber day's weight: that cap belongs to the recovery week.
+//                  In a normal week a green day goes back to the last full weight; a ceiling set below it was measured
+//                  in Cycle 10 and cost the athlete their progress (docs/evidence/cycle10-claude-after-a-and-b.json).
 //   calibrate      the first time a loaded lift is done. No weight at all: today's reps and reserve, and a way to find it.
 // Never on an amber, red or held day. Never across pain, illness, a red or held day, or a return after a break. Never
 // after an unfinished or failed set of this lift. Never from another lift, variation, plan or phase. Never from a
@@ -365,7 +379,17 @@ export const sessionMetInFull=r=>!!r&&r.status==='completed'&&!r.stopReason&&!(r
  return !(b.minutes>0)||Number.isFinite(done.seconds)&&done.seconds>=Math.round(b.minutes*60);
 });
 const under=(kg,share)=>Math.floor(kg*share*2+1e-9)/2;   // rounded DOWN to the half kilo
-function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureAmberReturn=null}={},reason=null){
+// (1 January 2027) THE NO-NUMBER GUIDE IS NOT LOST IN A RECOVERY WEEK. Before decision A, an amber day on the lift ended
+// the search at the nearest clean session with the no-number guide. Since decision A a valid amber day no longer ends
+// it, so where that nearest clean session's reps do not reach the recovery range the search goes on to an older one:
+// a capped ceiling is given if an older session supports it. Where none does, the answer fell through to nothing (30
+// of about 300,000 recovery-week sessions in the evidence for e70a080). loadGuideCore now notes that it passed over
+// such a session, and where the search then ends with nothing the no-number guide is given, as it was before.
+function loadGuide(ledger,exerciseId,targetDate,targetBlock,options={},reason=null){
+ const note={};const guide=loadGuideCore(ledger,exerciseId,targetDate,targetBlock,options,reason,note);
+ return guide??note.noNumberGuide??null;
+}
+function loadGuideCore(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measureAmberReturn=null}={},reason=null,note={}){
  if(readiness!=='G'||targetBlock?.id!==exerciseId||learningOn(ledger,exerciseId,targetDate))return null;
  const before=oldLoad(ledger,exerciseId),day=adaptiveDay(ledger,targetDate),selected=day.session,target=selected?.blocks.find(b=>b.id===exerciseId);
  const recovery=selected?.phase==='recovery';
@@ -459,7 +483,9 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
    // no-number guide stands in. (A missed session of the lift with NO amber day is rest, as it always was: the
    // ceiling stands. A missed recovery-week session is rest too and is not counted.)
    if(amberCapDays&&missedNormal)return calibrate;
-   if(done<target.reps[0]){recentLow=Math.min(recentLow,was);continue;}   // its reps do not reach the recovery range: a heavy low-rep weight is never stretched to more reps. Look further back.
+   // its reps do not reach the recovery range: a heavy low-rep weight is never stretched to more reps. Look further back.
+   // (If valid amber days lie nearer than this session and nothing older supports a ceiling, the no-number guide stands.)
+   if(done<target.reps[0]){if(amberCapDays)note.noNumberGuide=calibrate;recentLow=Math.min(recentLow,was);continue;}
    // at least a tenth under the benchmark, never above a more recent clean exposure of the lift that was lower, and
    // never above the weight of an amber day on the lift since
    const kg=Math.min(under(was,GUIDE_RECOVERY_SHARE),recentLow,amberLow);
@@ -491,6 +517,12 @@ function loadGuide(ledger,exerciseId,targetDate,targetBlock,{readiness='G',measu
   if(onlyThatDay&&amberOther===0)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps};
   // measure-only, the broader form: the same in every part, except that the amber day may have been the lift's other prescription
   if(measureAmberReturn==='any'&&onlyThatDay)return {kind:'return-repeat-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,gaps,measureOnly:true};
+  // OWNER'S DECISION (1 January 2027, 13:18): A TOP WEIGHT AFTER EASED DAYS. Everything since this clean session, on
+  // this lift, is an amber day that is a valid amber record (gaps===eased: no missed session of the lift and no
+  // recovery-week exposure; eased===amberCapDays: every one of them valid). Every other day is held to the plain
+  // repeat's standard, and to decision B's count of one unlogged session. The weight is this clean session's own.
+  if(eased>0&&eased===amberCapDays&&gaps===eased&&missedNormal===0&&anyMissed<=AMBER_RETURN_MISSED_VISITS&&!anyUnfinished&&!anyNotInFull&&!planChanged&&!ahead)
+   return {kind:'limit-after-amber',kg:was,targetReps:reps,benchmarkDate:r.date,benchmarkKg:was,acrossAmberDays:amberCapDays};
   return null;
  }
  return null;
