@@ -25,7 +25,11 @@ describe('morning observations: same-day review, source and quality',()=>{
   expect(()=>strapMorningPair(raw,date,now)).toThrow();
   const pair=strapMorningPair({...raw,protocol:'resting-two-minute-uncorrected-rr-v1'},date,now);
   const rec=applyMorningPair({},pair,date,now);
-  const legacy={rhr:'59',hrv:'22',nativeMorning:{rhr:{...rec.nativeMorning.rhr,protocol:undefined},hrv:{...rec.nativeMorning.hrv,protocol:undefined}}};
+  const stale={rhr:'59',hrv:'22',nativeMorning:{rhr:{...rec.nativeMorning.rhr,protocol:undefined},hrv:{...rec.nativeMorning.hrv,protocol:undefined}}};
+  expect(morningSensorSeries({'2027-01-03':stale,[date]:rec})).toHaveLength(2);
+  // A genuine previous-day legacy record has that day's timestamps.
+  // Preserve its separate reference protocol without treating today's value as yesterday's.
+  const legacy={...stale,nativeMorning:Object.fromEntries(Object.entries(stale.nativeMorning).map(([k,v])=>[k,{...v,measuredAt:now-86400000,confirmedAt:now-86400000}]))};
   expect(morningSensorSeries({'2027-01-03':legacy,[date]:rec})).toHaveLength(4);
   expect(rec.nativeMorning.hrv.protocol).toBe('resting-two-minute-uncorrected-rr-v1');
   const backup=parseFighterBackup(JSON.stringify({st:{},done:{},log:{},morning:{[date]:rec}}));
