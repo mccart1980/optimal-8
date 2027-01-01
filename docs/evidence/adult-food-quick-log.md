@@ -14,6 +14,10 @@ each", and three set quick buttons. Neither was that athlete's own. Now, on the 
 - the next-meal ideas, which are picked from the same list, can therefore only be this athlete's own meals;
 - with nothing logged yet, the list says so and offers nothing.
 - the late-evening line that names a protein drink is the fixed programme's, and is no longer shown here.
+- what is typed is read against the general food list. The fixed programme keeps seven foods of its own at the head
+  of the list (its packets and its batch) and their names win, so "porridge" was a named sachet and "protein shake"
+  a named bottle for everyone. On the flexible programme those seven are left out of reading, look-up and the
+  alternatives offered. An everyday word with no exact match now shows the closest foods to choose from.
 
 The fixed programme's food page is unchanged. No target is set or changed by any of this, and nothing new is stored.
 
@@ -43,7 +47,8 @@ about that either.
 
 ## The boundaries, and the test that holds each
 
-Pure rules: `src/food-own-meals.js`. Tests: `src/food-own-meals.test.js` (12) and `src/food-own-meals-ui.test.jsx` (5).
+Pure rules: `src/food-own-meals.js`, and the `general` option in `src/food.js`. Tests: `src/food-own-meals.test.js` (12),
+`src/food-general-list.test.js` (8) and `src/food-own-meals-ui.test.jsx` (6).
 
 | Boundary | Test |
 |---|---|
@@ -53,7 +58,10 @@ Pure rules: `src/food-own-meals.js`. Tests: `src/food-own-meals.test.js` (12) an
 | Four weeks back for the list, two for the quick buttons, never a later date | "four weeks back and no further…", "only the last two weeks, and never a later date" |
 | A broken row is left out | "a broken row is left out and breaks nothing" |
 | No named product is suggested on the flexible programme | "a named drink is suggested on the fixed programme only, never on the flexible one" |
+| An everyday word does not find a packet that is not the athlete's; ordinary foods read to the same numbers both ways | "an everyday word no longer finds a packet that is not the athlete's", "ordinary foods read the same both ways, to the same numbers", "looking a food up, and the alternatives offered for one, leave them out too" |
+| A food the athlete typed in from its own packet still wins | "a food the athlete typed in from its own packet still wins" |
 | The fixed programme's page is as it was | "the fixed programme's page is as it was" |
+| The fixed programme reads every food as it always has | "without it, every one of those reads as it always has", "going back and forth between the two lists never mixes them up" |
 
 ## Not touched, and not claimed
 
@@ -70,5 +78,7 @@ Pure rules: `src/food-own-meals.js`. Tests: `src/food-own-meals.test.js` (12) an
 - A whole meal is logged again as one line with the total, not as its separate foods.
 - If an athlete later changes one of their own saved foods, a repeated meal still carries the numbers from when it
   was last logged.
-- Not tried on a real iPhone. Clicked through in real Chromium at phone width: no errors, smallest text 15 px,
-  nothing wider than the screen.
+- On the flexible programme a bare word such as "porridge" is no longer matched straight away; the athlete picks
+  from the closest foods (porridge oats, porridge made with milk). One more tap, and the right food.
+- Not tried on a real iPhone. Clicked through in real Chromium at phone width with every section opened: no errors,
+  smallest text 15 px, nothing wider than the screen, and nothing of the fixed programme's own foods on the page.

@@ -27,9 +27,9 @@ const NAME='This workout in short';
 it('a finished workout says back the day count, what was logged and the first records',()=>{
  card(train(base,start),{adult:true});
  const box=within(screen.getByRole('region',{name:NAME}));
- expect(box.getByText('Gym day 1 of 3 this week.')).toBeTruthy();
+ expect(box.getByText('Trained on 1 of 3 planned gym days this week.')).toBeTruthy();
  expect(box.getByText(/^\d+ sets logged\. Total lifted: [\d,]+ kg\.$/)).toBeTruthy();
- expect(box.getByText(/^First time logged: \d+ exercises\. The app now has your own numbers to work from\.$/)).toBeTruthy();
+ expect(box.getByText(/^First time logged: \d+ exercises\.$/)).toBeTruthy();
  expect(screen.getByText('Workout finished')).toBeTruthy();
 });
 it('the finished workout card never praises an unsafe lower-weight set; the safe control still shows its Up line',()=>{
@@ -49,7 +49,7 @@ it('the finished workout card never praises an unsafe lower-weight set; the safe
 it('without an adult on the card, no weights are shown',()=>{
  card(train(base,start));
  const box=screen.getByRole('region',{name:NAME});
- expect(box.textContent).toMatch(/Gym day 1 of 3 this week\./);
+ expect(box.textContent).toMatch(/Trained on 1 of 3 planned gym days this week\./);
  expect(box.textContent).not.toMatch(/kg/);
 });
 it('a workout stopped for pain shows none of it',()=>{
@@ -64,7 +64,7 @@ it('a workout still open shows none of it',()=>{
 });
 it('Your workouts opens with this week and the days trained so far',()=>{
  render(<AdaptiveProgressPanel ledger={train(base,start)} today={start}/>);
- expect(screen.getByText('This week: 1 of 3 gym days done.')).toBeTruthy();
+ expect(screen.getByText('This week: trained on 1 of 3 planned gym days.')).toBeTruthy();
  expect(screen.getByText('Gym days trained so far: 1.')).toBeTruthy();
 });
 it('Your workouts, before anything is done, says what is planned and nothing about what is not done',()=>{

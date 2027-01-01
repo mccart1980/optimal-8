@@ -72,3 +72,13 @@ it('a named drink is suggested on the fixed programme only, never on the flexibl
  page({meals:[],recent:[],bud:{...bud,t},entries:eatenToday,now:21*60});
  expect(screen.getByTestId('next-meal').textContent).toMatch(/UFIT bottle is 50 g/);
 });
+
+it('an everyday word typed on the flexible programme does not find the fixed programme’s own packet',()=>{
+ page(own());
+ fireEvent.change(screen.getByTestId('food-text'),{target:{value:'protein shake'}});
+ expect(document.body.textContent).not.toMatch(/UFIT/);
+ cleanup();
+ page({meals:[],recent:[]});
+ fireEvent.change(screen.getByTestId('food-text'),{target:{value:'protein shake'}});
+ expect(screen.getByTestId('food-preview').textContent).toMatch(/UFIT 50g bottle/);
+});

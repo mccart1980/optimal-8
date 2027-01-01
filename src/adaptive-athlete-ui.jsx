@@ -23,6 +23,7 @@ import {createAdaptiveAthleteStore} from './adaptive-storage.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {gymWeek,progressLines} from './adaptive-session-wins.js';
+import {useAdaptiveReview,AdaptiveReview} from './adaptive-week-review-ui.jsx';
 import {resolveAthleteGate,saveAthleteCheck,activeReturnPeriod,daysSinceRecordedTraining} from './adaptive-athlete-check.js';
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const gears=selectableEquipmentIds,kitOnly=xs=>xs.filter(x=>!isChoiceId(x)),choicesOnly=xs=>xs.filter(isChoiceId);
@@ -220,10 +221,11 @@ export function loggedLines(record){
   return {id:b.id,name,text:n?n+' of '+b.intervals.count+' intervals':w?.completed&&w.seconds?Math.round(w.seconds/60*10)/10+' min':''};
  }).filter(x=>x.text);
 }
-export function AdaptiveProgressPanel({ledger,today,coachController,onCommit}){
+export function AdaptiveProgressPanel({ledger,today,coachController,onCommit,adult=false}){
  const [notice,setNotice]=useState('');
+ const review=useAdaptiveReview(ledger,today,adult);
  const records=Object.values(ledger.sessions).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));
- return <section style={stack} aria-label="Flexible training progress"><h2>Your workouts</h2>{records.length?<p>{records.filter(r=>r.status==='completed').length} finished · {records.filter(r=>r.status==='stopped').length} ended early</p>:<p>Nothing yet. Your first workout will show here.</p>}{progressLines(ledger,today).map(x=><p key={x.k}>{x.text}</p>)}{records.map(r=>{
+ return <section style={stack} aria-label="Flexible training progress"><AdaptiveReview focus={review.focus} week={review.week}/><h2>Your workouts</h2>{records.length?<p>{records.filter(r=>r.status==='completed').length} finished · {records.filter(r=>r.status==='stopped').length} ended early</p>:<p>Nothing yet. Your first workout will show here.</p>}{progressLines(ledger,today).filter(x=>!(review.week&&x.k==='week')).map(x=><p key={x.k}>{x.text}</p>)}{records.map(r=>{
   const p=ledger.plans.find(x=>x.version===r.plan.version&&x.id===r.plan.id);
   const shareable=!!coachController?.coachLocalAvailable&&r.status==='completed'&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;
   const shareResults=!!coachController?.coachLocalAvailable&&!!coachController.coachShareLocalPerformance&&['completed','stopped'].includes(r.status)&&r.dose.actualDose==='normal'&&!!r.plan.coachSource&&!p?.coachEndedFrom;

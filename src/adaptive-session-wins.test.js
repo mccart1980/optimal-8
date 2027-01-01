@@ -37,25 +37,25 @@ describe('After a workout: the first week',()=>{
  });
  it('first workout, adult: the day count, what was logged, and the first records',()=>{
   const l=train(base,mon1.date),r=rec(l,mon1.date),sets=Object.values(r.sets).filter(x=>x.completed),kg=sets.reduce((n,x)=>n+(x.weight||0)*x.reps,0);
-  expect(say(l,mon1.date)).toEqual(['Gym day 1 of 3 this week.',`${sets.length} sets logged. Total lifted: ${kg.toLocaleString('en-GB')} kg.`,`First time logged: ${mon1.blocks.filter(b=>b.sets).length} exercises. The app now has your own numbers to work from.`]);
+  expect(say(l,mon1.date)).toEqual(['Trained on 1 of 3 planned gym days this week.',`${sets.length} sets logged. Total lifted: ${kg.toLocaleString('en-GB')} kg.`,`First time logged: ${mon1.blocks.filter(b=>b.sets).length} exercises.`]);
   expect(sessionWins(l,r,{adult:true}).totalKg).toBe(kg);
  });
  it('under 18: turning up and finishing, and no weights',()=>{
   const l=train(base,mon1.date),lines=say(l,mon1.date,{adult:false});
-  expect(lines[0]).toBe('Gym day 1 of 3 this week.');
+  expect(lines[0]).toBe('Trained on 1 of 3 planned gym days this week.');
   expect(lines.join(' ')).not.toMatch(/kg/);
   expect(say(l,mon1.date,{})).toEqual(lines);
  });
  it('an easy day with no sets still counts as a gym day',()=>{
-  expect(say(week1(),fri1.date)).toEqual(['That is all 3 gym days done this week.']);
+  expect(say(week1(),fri1.date)).toEqual(['Trained on 3 of 3 planned gym days this week.']);
  });
  it('a one-day week says the day is done',()=>{
   const one=appendAdaptivePlan(emptyAdaptiveLedger(),{...raw,id:'one',days:['mon']},{today:start,confirmed:true}),l=train(one,start);
-  expect(say(l,start)[0]).toBe('This week’s gym day is done.');
+  expect(say(l,start)[0]).toBe('Trained on 1 of 1 planned gym day this week.');
  });
  it('one first-time lift is named',()=>{
   const l=train(base,mon1.date,{stop:{at:mon1.blocks[1].id,why:'time'}});
-  expect(say(l,mon1.date)).toEqual(['Gym day 1 of 3 this week.',`${mon1.blocks[0].sets} sets logged. Total lifted: ${(mon1.blocks[0].sets*60*mon1.blocks[0].reps[1]).toLocaleString('en-GB')} kg.`,`First time logged: ${exerciseTitle(mon1.blocks[0])}. The app now has your own numbers to work from.`]);
+  expect(say(l,mon1.date)).toEqual(['Trained on 1 of 3 planned gym days this week.',`${mon1.blocks[0].sets} sets logged. Total lifted: ${(mon1.blocks[0].sets*60*mon1.blocks[0].reps[1]).toLocaleString('en-GB')} kg.`,`First time logged: ${exerciseTitle(mon1.blocks[0])}.`]);
  });
 });
 
@@ -71,7 +71,7 @@ describe('After a workout: up from last time, only inside the app’s own number
   expect(lines).toContain(`Up from last time: ${squatName}, 62.5 kg × ${squat.reps[1]} (was 60 kg × ${squat.reps[1]} on 28 Dec).`);
   expect(lines.filter(x=>/^Up from/.test(x))).toHaveLength(1);
   expect(lines.some(x=>/^First time/.test(x))).toBe(false);
-  expect(lines[0]).toBe('Gym day 1 of 3 this week.');
+  expect(lines[0]).toBe('Trained on 1 of 3 planned gym days this week.');
  });
  it('going over the app’s number is never called progress',()=>{
   const l=train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?65:60});
@@ -161,7 +161,7 @@ describe('After a workout: when nothing is said',()=>{
  });
  it('a stop for time keeps the count and the sets, and compares nothing',()=>{
   const l=train(rememberAdaptiveLoadStep(week1(),SQUAT,2.5),mon2.date,{kg:b=>b.id===SQUAT?62.5:60,stop:{at:mon2.blocks[1].id,why:'time'}}),lines=say(l,mon2.date);
-  expect(lines[0]).toBe('Gym day 1 of 3 this week.');
+  expect(lines[0]).toBe('Trained on 1 of 3 planned gym days this week.');
   expect(lines.some(x=>/^Up from/.test(x))).toBe(false);
  });
  it('a workout not started, or started and not closed, or stopped with nothing done',()=>{
@@ -186,7 +186,7 @@ describe('Your workouts: the two lines at the top',()=>{
  });
  it('counts this week and the days trained so far',()=>{
   const l=train(base,mon1.date);
-  expect(progressLines(l,mon1.date).map(x=>x.text)).toEqual(['This week: 1 of 3 gym days done.','Gym days trained so far: 1.']);
+  expect(progressLines(l,mon1.date).map(x=>x.text)).toEqual(['This week: trained on 1 of 3 planned gym days.','Gym days trained so far: 1.']);
   expect(progressLines(week1(),mon2.date).map(x=>x.text)).toEqual(['This week: 3 gym days planned.','Gym days trained so far: 3.']);
   expect(gymWeek(week1(),fri1.date)).toEqual({planned:3,done:3});
   expect(gymDaysTrained(week1(),wed1.date)).toBe(2);

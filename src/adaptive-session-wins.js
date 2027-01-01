@@ -42,36 +42,45 @@ export function gymWeek(ledger,date){
 // Different dates, up to and including `today`, on which something was done.
 export const gymDaysTrained=(ledger,today)=>new Set(Object.values(ledger?.sessions||{}).filter(r=>r.date<=today&&trainedIn(r)).map(r=>r.date)).size;
 
-export function sessionWins(ledger,record,{adult=false}={}){
- if(!ledger||!record||!['completed','stopped'].includes(record.status))return null;
- if(['pain','illness'].includes(record.stopReason)||!trainedIn(record))return null;
- const all=Object.values(record.sets||{}).filter(x=>x.completed===true),sets=all.length;
- const totalKg=adult?Math.round(all.filter(lifted).reduce((n,x)=>n+x.weight*x.reps,0)):0;
+export function liftRead(ledger,record,b,{compare=true}={}){
+ if(!ledger||!record||!b?.sets||['pain','illness'].includes(record.stopReason))return null;
+ const rows=Object.values(record.sets||{}).filter(x=>x.exerciseId===b.id&&x.completed===true);
+ if(!rows.length)return null;
+ const none={first:false,inside:false,now:top(rows),was:null,wasDate:null};
  const earlier=Object.values(ledger.sessions||{}).filter(x=>x.date<record.date);
- const first=[],up=[],canCompare=adult&&ordinary(ledger,record);
- for(const b of record.dose?.blocks||[]){
-  if(!b.sets)continue;
-  const rows=all.filter(x=>x.exerciseId===b.id);if(!rows.length)continue;
-  if(!earlier.some(x=>Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true))){first.push(exerciseTitle(b));continue;}
-  if(!canCompare)continue;
+ if(!earlier.some(x=>Object.values(x.sets||{}).some(s=>s.exerciseId===b.id&&s.completed===true)))return {...none,first:true};
+ if(!compare||!ordinary(ledger,record))return none;
   let prev=null,advice=null;
-  try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{continue;}
-  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null)||advice?.benchmarkDate!==prev.date)continue;
+  try{prev=adaptivePreviousContext(ledger,b.id,record.date);advice=adaptiveProgressionAdvice(ledger,b.id,record.date,b,{readiness:record.readiness,increment:ledger.loadSteps?.[loadStepKey(b.id)]??null});}catch{return none;}
+  if(!prev||prev.status!=='completed'||prev.dose!=='normal'||(prev.variant??null)!==(b.variant??null)||advice?.benchmarkDate!==prev.date)return none;
   const offered=advice?.suggestion;
-  if(!offered||!positive.has(offered.kind)||!Number.isFinite(offered.kg)||offered.kg<=0)continue;
+  if(!offered||!positive.has(offered.kind)||!Number.isFinite(offered.kg)||offered.kg<=0)return none;
   const previous=earlier.find(x=>x.date===prev.date&&x.dose?.blocks?.some(q=>q.id===b.id));
   const beforeBlock=previous?.dose?.blocks?.find(q=>q.id===b.id);
-  if(!ordinary(ledger,previous)||(beforeBlock?.variant??null)!==(b.variant??null)||beforeBlock?.sets!==b.sets)continue;
+  if(!ordinary(ledger,previous)||(beforeBlock?.variant??null)!==(b.variant??null)||beforeBlock?.sets!==b.sets)return none;
   const currentRows=Object.values(record.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
   const priorRows=Object.values(previous.sets||{}).filter(x=>x.exerciseId===b.id).sort((a,b)=>a.index-b.index);
   // Check every prescribed set, not just the heaviest one. The prescription's
   // upper rep bound still applies when an increase has no separate rep target.
   const maxReps=Math.min(b.reps?.[1]??NaN,Number.isInteger(offered.targetReps)?offered.targetReps:Infinity);
-  if(!inside(b,currentRows,offered.kg,maxReps)||!inside(beforeBlock,priorRows))continue;
-  if(currentRows.some((x,i)=>x.weight<priorRows[i].weight-SAME||Math.abs(x.weight-priorRows[i].weight)<=SAME&&x.reps<priorRows[i].reps))continue;
+  if(!inside(b,currentRows,offered.kg,maxReps)||!inside(beforeBlock,priorRows))return none;
+  if(currentRows.some((x,i)=>x.weight<priorRows[i].weight-SAME||Math.abs(x.weight-priorRows[i].weight)<=SAME&&x.reps<priorRows[i].reps))return none;
   const now=top(currentRows),was=top(priorRows);
-  if(!now||!was)continue;
-  if(now.weight>was.weight+SAME||Math.abs(now.weight-was.weight)<=SAME&&now.reps>was.reps)up.push({id:b.id,name:exerciseTitle(b),kg:now.weight,reps:now.reps,wasKg:was.weight,wasReps:was.reps,wasDate:prev.date});
+  if(!now||!was)return none;
+ return {first:false,inside:true,now,was,wasDate:prev.date};
+}
+export const moreThan=(now,was)=>!!now&&!!was&&(now.weight>was.weight+SAME||Math.abs(now.weight-was.weight)<=SAME&&now.reps>was.reps);
+
+export function sessionWins(ledger,record,{adult=false}={}){
+ if(!ledger||!record||!['completed','stopped'].includes(record.status))return null;
+ if(['pain','illness'].includes(record.stopReason)||!trainedIn(record))return null;
+ const all=Object.values(record.sets||{}).filter(x=>x.completed===true),sets=all.length;
+ const totalKg=adult?Math.round(all.filter(lifted).reduce((n,x)=>n+x.weight*x.reps,0)):0;
+ const first=[],up=[];
+ for(const b of record.dose?.blocks||[]){
+  const r=liftRead(ledger,record,b,{compare:adult});if(!r)continue;
+  if(r.first){first.push(exerciseTitle(b));continue;}
+  if(adult&&r.inside&&moreThan(r.now,r.was))up.push({id:b.id,name:exerciseTitle(b),kg:r.now.weight,reps:r.now.reps,wasKg:r.was.weight,wasReps:r.was.reps,wasDate:r.wasDate});
  }
  return {status:record.status,week:gymWeek(ledger,record.date),sets,totalKg,first,up};
 }
@@ -81,11 +90,11 @@ export function winsLines(w){
  if(!w)return [];
  const out=[];
  if(w.week&&w.week.done>=1){
-  const {done,planned}=w.week,finished=w.status==='completed';
-  out.push({k:'week',text:finished&&planned===1?'This week’s gym day is done.':finished&&done>=planned?`That is all ${planned} gym days done this week.`:`Gym day ${done} of ${planned} this week.`});
+  const {done,planned}=w.week;
+  out.push({k:'week',text:`Trained on ${done} of ${planned} planned gym ${planned===1?'day':'days'} this week.`});
  }
  if(w.sets)out.push({k:'sets',text:`${w.sets} ${w.sets===1?'set':'sets'} logged.`+(w.totalKg>0?` Total lifted: ${kgSay(w.totalKg)} kg.`:'')});
- if(w.first.length)out.push({k:'first',text:(w.first.length===1?`First time logged: ${w.first[0]}.`:`First time logged: ${w.first.length} exercises.`)+' The app now has your own numbers to work from.'});
+ if(w.first.length)out.push({k:'first',text:(w.first.length===1?`First time logged: ${w.first[0]}.`:`First time logged: ${w.first.length} exercises.`)+''});
  for(const x of w.up.slice(0,3))out.push({k:'up:'+x.id,text:`Up from last time: ${x.name}, ${kgSay(x.kg)} kg × ${x.reps} (was ${kgSay(x.wasKg)} kg × ${x.wasReps} on ${dayOf(x.wasDate)}).`});
  if(w.up.length>3){const n=w.up.length-3;out.push({k:'more',text:`And ${n} more ${n===1?'lift':'lifts'} up from last time.`});}
  return out;
@@ -94,7 +103,7 @@ export function winsLines(w){
 // The two lines at the top of "Your workouts". A week with nothing done yet says what is planned, not what is missing.
 export function progressLines(ledger,today){
  const out=[],w=gymWeek(ledger,today),n=gymDaysTrained(ledger,today);
- if(w)out.push({k:'week',text:w.done?`This week: ${w.done} of ${w.planned} gym ${w.planned===1?'day':'days'} done.`:`This week: ${w.planned} gym ${w.planned===1?'day':'days'} planned.`});
+ if(w)out.push({k:'week',text:w.done?`This week: trained on ${w.done} of ${w.planned} planned gym ${w.planned===1?'day':'days'}.`:`This week: ${w.planned} gym ${w.planned===1?'day':'days'} planned.`});
  if(n)out.push({k:'all',text:`Gym days trained so far: ${n}.`});
  return out;
 }

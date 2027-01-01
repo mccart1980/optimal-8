@@ -1,7 +1,7 @@
 name: Joint verified native and programme checks
 on:
   push:
-    branches: [fighter-iphone-beta-joint-jan1-verified, fighter-iphone-beta-jan1-target9-joint, fighter-iphone-beta-jan1-first-month-joint]
+    branches: [fighter-iphone-beta-joint-jan1-verified, fighter-iphone-beta-jan1-target9-joint, fighter-iphone-beta-jan1-first-month-joint, fighter-iphone-beta-jan1-first-month-review-joint]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Verify combined provenance and programme journeys
         run: |
-          npx vitest run --maxWorkers=2 src/morning-row.test.js src/restored-morning-integrity.test.jsx src/fixed-start-provenance-native.test.jsx src/fixed-start-provenance-ui.test.jsx src/independent-fixed-workload-integrity.test.js src/adaptive-workout-clock-native.test.jsx src/adaptive-live-block-owner.test.jsx src/adaptive-progression-ui.test.jsx src/adaptive-cycle10-amber-return.test.js src/adaptive-cycle10-amber-return-wording.test.jsx src/native-hr-recovery-summary.test.jsx src/native-live-hr-owner.test.jsx src/native-startup-feedback.test.jsx src/theme.test.js src/adaptive-athlete-setup-ui.test.jsx src/adaptive-cycle10-sparring-day-dose.test.js src/studio-tap-to-play.test.jsx src/build-source.test.js src/adaptive-session-wins.test.js src/adaptive-session-wins-ui.test.jsx src/food-own-meals.test.js src/food-own-meals-ui.test.jsx
+          npx vitest run --maxWorkers=2 src/morning-row.test.js src/restored-morning-integrity.test.jsx src/fixed-start-provenance-native.test.jsx src/fixed-start-provenance-ui.test.jsx src/independent-fixed-workload-integrity.test.js src/adaptive-workout-clock-native.test.jsx src/adaptive-live-block-owner.test.jsx src/adaptive-progression-ui.test.jsx src/adaptive-cycle10-amber-return.test.js src/adaptive-cycle10-amber-return-wording.test.jsx src/native-hr-recovery-summary.test.jsx src/native-live-hr-owner.test.jsx src/native-startup-feedback.test.jsx src/theme.test.js src/adaptive-athlete-setup-ui.test.jsx src/adaptive-cycle10-sparring-day-dose.test.js src/studio-tap-to-play.test.jsx src/build-source.test.js src/adaptive-session-wins.test.js src/adaptive-session-wins-ui.test.jsx src/food-own-meals.test.js src/food-own-meals-ui.test.jsx src/adaptive-week-review.test.js src/adaptive-week-review-ui.test.jsx src/adaptive-day-help.test.js src/food-general-list.test.js
       - name: Replay programme challenge matrix and scorecard
         run: |
           node scripts/audit-cycle10-claude-review-challenge-matrix.mjs "$RUNNER_TEMP/joint-matrix.json"

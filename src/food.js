@@ -175,7 +175,10 @@ export const norm = (s) => {
   SPELL.forEach((x) => { t = t.replace(x[0], x[1]); });
   return t.replace(/\s+/g, " ").trim();
 };
-export const allFoods = (mine) => (mine || []).concat(FOODS);
+/* `general`: the list without the fixed programme's own few foods (its packets and its batch). The flexible
+   programme reads with this, so "porridge" or "protein shake" finds the everyday food and not a packet that is
+   not that athlete's. Without it everything is as it was. */
+export const allFoods = (mine, general) => (mine || []).concat(general ? LIST : FOODS);
 
 /* a name's other number: "egg" for "eggs", "tomatoes" for "tomato" */
 function forms(k) {
@@ -202,7 +205,8 @@ const says = (w) => !FILL[w] && !UNIT[w] && w !== "and" && w !== "with" && !NUMW
 const same = (w) => (UNIT[w] ? "#" + UNIT[w] : w);
 function indexFor(foods) {
   /* built once, and again only when the foods typed in from packets change */
-  const key = JSON.stringify(foods.slice(0, Math.max(0, foods.length - FOODS.length)));
+  const generalTail = !(foods.length >= FOODS.length && foods[foods.length - FOODS.length] === FOODS[0]) && foods.length >= LIST.length && foods[foods.length - LIST.length] === LIST[0];
+  const key = (generalTail ? "general:" : "") + JSON.stringify(foods.slice(0, Math.max(0, foods.length - (generalTail ? LIST.length : FOODS.length))));
   if (INDEX && INDEX.key === key) return INDEX.list;
   const seen = Object.create(null), list = [];
   const put = (k, f) => { if (!k || seen[k]) return; seen[k] = 1; const w = k.split(" "), c = w.map(same), told = w.filter(says);
@@ -407,8 +411,8 @@ export function itemOf(r, cook, usual) {
 }
 
 /* the whole entry: every part read, and the total */
-export function readEntry(text, { mine, cook, usual } = {}) {
-  const foods = allFoods(mine);
+export function readEntry(text, { mine, cook, usual, general } = {}) {
+  const foods = allFoods(mine, general);
   const items = splitParts(text, foods).map((p) => itemOf(readPart(p, foods), cook, usual));
   const good = items.filter((x) => !x.unknown && !x.needG);
   const total = round(good.reduce((a, b) => add(a, b), ZERO));
@@ -428,8 +432,8 @@ const hasWords = (hay, k) => [k].concat(forms(k)).some((x) => (" " + hay + " ").
 /* other foods the same words could mean: the ones whose names hold the
    name it matched, its own kind first, the nearest in the list first
    (the list keeps like with like: the cuts of chicken sit together) */
-export function others(food, key, mine, n) {
-  const k = norm(key), last = k.split(" ").pop(), out = [], all = allFoods(mine), here = all.indexOf(food);
+export function others(food, key, mine, n, general) {
+  const k = norm(key), last = k.split(" ").pop(), out = [], all = allFoods(mine, general), here = all.indexOf(food);
   all.forEach((f, i) => {
     if (f === food || f.batch) return;
     const ks = (f.keys || []).map(norm);
@@ -456,11 +460,11 @@ function apart(a, b) {
 /* The foods closest to what was typed: a name that starts the same, holds
    it, or is a letter or two off ("raisens"). Used for a food it couldn't
    read, and for looking a food up. */
-export function near(text, mine, n) {
+export function near(text, mine, n, general) {
   const ws = wordsOf(String(text || "").replace(/\d*\.?\d+\s*(kg|ml|cl|oz|lbs?|g|l)?(?![a-z])/gi, " ")).filter((w) => w.length > 1 && !FILL[w] && !STATE[w]);
   if (!ws.length) return [];
   const out = [];
-  allFoods(mine).forEach((f) => {
+  allFoods(mine, general).forEach((f) => {
     if (f.batch) return;
     let best = 0, len = 99;
     (f.keys || []).concat([f.n]).forEach((a) => {
@@ -492,8 +496,8 @@ function amountSay(r) {
 }
 /* The entry written again with part i changed: another food (`key`, a name
    it answers to), another state, or another amount ("150g", "1 tbsp"). */
-export function rewrite(text, i, change, { mine } = {}) {
-  const foods = allFoods(mine), parts = splitParts(text, foods);
+export function rewrite(text, i, change, { mine, general } = {}) {
+  const foods = allFoods(mine, general), parts = splitParts(text, foods);
   if (!(i >= 0 && i < parts.length)) return text;
   const r = readPart(parts[i], foods), ch = change || {};
   const key = ch.key != null ? ch.key : r.key || parts[i];
