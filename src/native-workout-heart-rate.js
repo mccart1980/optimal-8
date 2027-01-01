@@ -135,7 +135,7 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
  if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId});return;}
  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
 }
-async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor}={}){
+async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true}={}){
  if(!storage||!workoutId)return;
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
  const p=await readAutoWorkoutHR(storage);
@@ -149,7 +149,7 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
  if(proof&&watchCapture)throw Error('Two heart-rate captures match this workout. Keep both pending and check their source.');
  if(!proof&&!watchCapture){
   // Clean up an abandoned automatic strap scan only, never another active capture.
-  if(!s?.workoutProof&&s&&(strapTries.has(workoutId)||p.source==='chest-strap'&&attempted.has(workoutId)))await strapBridge.close?.();
+  if(cleanupAbandonedScan&&!s?.workoutProof&&s&&(strapTries.has(workoutId)||p.source==='chest-strap'&&attempted.has(workoutId)))await strapBridge.close?.();
   const prior=p.source==='chest-strap'?probes[0]:p.source==='apple-watch'?probes[1]:null;
   if(p.enabled&&prior?.status==='rejected')throw prior.reason;
   return;

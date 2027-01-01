@@ -130,3 +130,13 @@ it('exact Watch receipt retry keeps already saved timer metadata and clears only
  expect((await readSensorDiary(s)).records).toEqual(before);
  expect(wb.discardSession).toHaveBeenCalledExactlyOnceWith({sessionId:'record-w'});
 });
+
+it('historical summary reconciliation never closes an in-progress remembered strap scan',async()=>{
+ const s=storage(),sb={status:vi.fn(async()=>({phase:'idle',workoutProof:null,rememberedWorkoutDevice:true})),scan:vi.fn(async()=>{}),close:vi.fn(async()=>{})};
+ await ensureAutoWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()});
+ expect(sb.scan).toHaveBeenCalledOnce();
+ await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch(),cleanupAbandonedScan:false});
+ expect(sb.close).not.toHaveBeenCalled();
+ await saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:noWatch()});
+ expect(sb.close).toHaveBeenCalledOnce();
+});

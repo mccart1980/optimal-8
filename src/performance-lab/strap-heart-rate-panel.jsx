@@ -7,7 +7,7 @@ import {holdScreen} from '../screen.js';
 import {isTestApp} from '../beta-report.js';
 import {newMorningValidation,appendMorningValidation,morningValidationFile} from './hrv-validation-export.js';
 import {strapMorningPair} from '../native-morning-observation.js';
-import {freshSensorId,getSensorDiaryGeneration,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
+import {freshSensorId,getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading,saveMorningReading} from './sensor-diary.js';
 export {SensorDiaryHistory} from './sensor-diary-ui.jsx';
 const defaultBridge=()=>registerPlugin('FighterHeartRate');
 const initial={phase:'idle',stateVersion:-1,devices:[],connectionId:null,selectedId:null,workoutProof:null};
@@ -142,7 +142,26 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    publishMorning({phase:'idle'});setMsg('Readings recorded. Tap Done.');
   }else{await saveMorningReading(morningRef.current,storage);publishMorning({phase:'idle'});setMsg('Morning observation saved privately.');}
  });
- const saveWorkout=()=>run(async()=>{const result=await bridge.workoutResult();await saveWorkoutReading(result,storage);applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));setMsg('Workout observations saved privately.');});
+ const exactStoppedWorkout=async()=>{
+  const expected=ref.current.workoutProof;
+  const result=await bridge.workoutResult();
+  if(!expected||expected.active!==false||result?.active!==false||result.sessionId!==expected.sessionId||result.workoutId!==expected.workoutId||result.sourceKind!=='chest-strap'||replacementPending())throw Error('The workout reading changed. Check it again.');
+  return result;
+ };
+ const saveWorkout=()=>run(async()=>{
+  const result=await exactStoppedWorkout();
+  await saveWorkoutReading(result,storage);
+  if(replacementPending())throw Error('Wait for the record transfer to finish.');
+  applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));
+  setMsg('Workout observations saved privately.');
+ });
+ const discardEmptyWorkout=()=>run(async()=>{
+  const result=await exactStoppedWorkout();
+  const diary=await readSensorDiary(storage);
+  if(result.observedCount!==0||!Array.isArray(result.trace)||result.trace.length||result.profileGeneration!==diary.generation||diary.records.some(r=>r.sessionId===result.sessionId)||replacementPending())throw Error('The pending capture changed. No reading was discarded.');
+  if(!globalThis.confirm('Discard this empty workout capture? No heart-rate observations were recorded.'))return;
+  applyState(await bridge.acknowledgeWorkout({sessionId:result.sessionId}));setMsg('Empty workout capture cleared.');
+ });
  const proof=state.workoutProof,connected=state.phase==='connected',active=proof?.active===true,morningActive=strapCaptureActive(morning),morningDone=morning.phase==='captured';
  const allowed=(!workoutId||workoutPhase==='started'),canScan=!state.checkpointFault&&!proof&&allowed&&!state.selectedId&&!state.closing&&!['checking-bluetooth','scanning','disconnecting'].includes(state.phase);
  // The user starts once. A named device must be chosen the first time; a remembered
@@ -201,7 +220,10 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
       {state.phase==='scan-finished'&&(!state.devices?.length||!manualDeviceChoice)?<div role="status" style={{fontSize:14}}>Your strap was not found. Wet the pads and try again, or choose another strap.</div>:null}
       <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn></>:null}
     {morning.phase==='retake'?<div role="alert" style={{fontSize:15,color:C.warn}}>{morning.reason} Start again.</div>:null}
-    {proof?<div role="status">Finish the current workout capture first.</div>:null}
+    {proof?<div role="status">{active?'Finish the current workout capture first.':<>
+     <Note>{proof.reason==='phone-relaunched'?'Partial workout reading recovered after app closure.':'A previous workout reading is waiting.'} {proof.observedCount>0?'Save the received observations before scanning.':'No heart-rate observations were received.'}</Note>
+     {proof.observedCount>0?<Btn small s={full} dis={busy} on={saveWorkout}>SAVE PREVIOUS WORKOUT HR</Btn>:proof.observedCount===0?<Btn small s={full} dis={busy} on={discardEmptyWorkout}>DISCARD EMPTY WORKOUT CAPTURE…</Btn>:null}
+    </>}</div>:null}
     {checkpointWarning}
     {msg?<div role="status" style={{fontSize:14,color:C.accent}}>{msg}</div>:null}
     <details><summary style={{fontSize:14,color:C.ash,cursor:'pointer'}}>Connection details</summary>
