@@ -32,6 +32,11 @@ it('opened on hold: the records can be read and the workout closed; nothing says
  fireEvent.change(within(w).getByLabelText('End early and keep records'),{target:{value:'pain'}});fireEvent.click(within(w).getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}));
  await waitFor(()=>expect(saved.sessions[id].status).toBe('stopped'));expect(saved.sessions[id].stopReason).toBe('pain');expect(Object.keys(saved.sessions[id].sets).length).toBe(1);
 });
+it('an exercise opened on hold shows what was logged and nothing to do: no lead-in sets, steps or weights to use',()=>{
+ render(<Host from={check(begin(),no,true)} view="train"/>);const w=screen.getByRole('region',{name:'Adaptive workout'});
+ for(const n of [0,1]){const b=within(w).getAllByRole('button',{name:'SEE DETAILS'})[0],card=b.closest('article');fireEvent.click(b);const d=within(card).getByTestId('held-details');
+  expect(d.textContent).toMatch(n?/^Nothing logged\.$/:/^Set 1: 60 kg × \d+ reps$/);expect(card.textContent).not.toMatch(/Before work sets|reps left|Last time|no more than|How to do it/i);expect(within(card).queryByRole('spinbutton')).toBeNull();expect(within(card).queryByRole('button',{name:/LOG|SHOW ME|TEACH|START|SAVE/})).toBeNull();}
+});
 it('the time shown is the session’s own: planned before an easier day starts, and the easier session’s own once it has',()=>{
  const easy=['y','y','n','n','n'],l=check(base,easy);render(<Host from={l}/>);expect(screen.getByTestId('today-session').textContent).toMatch(/\d+ min planned · \d+ exercises/);cleanup();
  const on=beginAdaptiveSession(l,start,{today:start,readiness:'Y',cleared:true}),d=on.sessions[id].dose;render(<Host from={on}/>);

@@ -207,6 +207,12 @@ export function adaptiveWorkoutNextAction(groups,actual){
  else if(!done(g.blocks[0]))return {block:g.blocks[0],index:null};
  return undefined;
 }
+// An exercise opened while the workout is on hold: what was logged, to read. No steps, no lead-in sets, no weights to use.
+function HeldDetails({block:b,actual}){
+ const w=actual.blocks?.[b.id],done=w?.intervals?Object.values(w.intervals).filter(x=>x.completed).length:0;
+ const lines=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets?.[b.id+':'+i]).map((x,i)=>x?.completed?'Set '+(i+1)+': '+(x.weight?x.weight+' kg × ':'')+(x.reps!=null?x.reps+' reps':x.seconds!=null?x.seconds+'s':x.distanceM!=null?x.distanceM+' m':'done'):null).filter(Boolean):done?[done+' of '+b.intervals.count+' intervals']:w?.completed&&w.seconds?[Math.round(w.seconds/60*10)/10+' min']:[];
+ return <div data-testid="held-details" style={{...stack,marginTop:SP.x3}}>{practisedIn(actual,b.id)?<p>You practised this one.</p>:lines.length?lines.map(t=><p key={t} style={{color:C.chalk}}>{t}</p>):<p>Nothing logged.</p>}</div>;
+}
 // The short session's time, said for what it covers: the estimate is the warm-up and the exercises. Changing kit and
 // the cool-down come on top, by the plan's own minutes for them.
 const afterMinutes=dose=>(Number(dose?.coolDownMinutes)||0)+(Number(dose?.setupBufferMinutes)||0);
@@ -286,7 +292,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
     {done?<span style={{color:C.accent,display:'flex'}} role="img" aria-label="Done"><Icon n="check" size={24} w={3}/></span>:null}
     {shut?null:<button type="button" aria-expanded={on} aria-label={on?'HIDE DETAILS':onHold?'SEE DETAILS':b.sets?`LOG ${b.sets} SET${b.sets===1?'':'S'}`:b.intervals?'LOG INTERVALS':'LOG TIME'} className="o8-open-exercise" style={{...button,width:'auto',minWidth:48,padding:'0 10px',flexShrink:0,fontWeight:800,fontSize:FS.meta,display:'flex',alignItems:'center',justifyContent:'center',gap:4,border:'none',background:'transparent',color:C.accent}} onClick={()=>setOpen(on?'':b.id)}>{!on&&n&&!done?n+' of '+b.sets:null}<Icon n={on?'up':'down'} size={22} w={2.6}/></button>}
    </div>
-   {!on&&!shut?null:<div style={{...stack,marginTop:SP.x3}}>
+   {!on&&!shut?null:onHold?<HeldDetails block={b} actual={actual}/>:<div style={{...stack,marginTop:SP.x3}}>
     {archivedPlan?.equipmentSchema!==2&&!exerciseAvailable(catalogue.get(b.id),archivedGear)?<p role="note">Older prescription: current equipment capability is unconfirmed. Only proceed if that exact safe setup is confirmed; otherwise stop and review the future programme. Historical records remain unchanged.</p>:null}
     {ask?<p role="note" style={{color:C.chalk,background:soft(C.warn),borderRadius:RAD.s,padding:'10px 12px'}}>{ask}</p>:null}
     {effort&&!learning?<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minHeight:44}}><p style={{color:C.accent,fontWeight:700}}>{effort}</p><HelpLink topic={b.effort?.method==='talk'?'easy':'effort'}/></div>:null}
