@@ -1,0 +1,108 @@
+name: Short and fuelling exact candidate native reminder proof (unsigned)
+on:
+  push:
+    branches: [fighter-jan1-short-fuel-reminder-proof]
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: a6a98638b1070d2f9e6fd9c2f627ba82883a0371
+jobs:
+  reminder-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: a6a98638b1070d2f9e6fd9c2f627ba82883a0371
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run src/training-reminders.test.jsx
+  reminder-native:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: a6a98638b1070d2f9e6fd9c2f627ba82883a0371
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - name: Prepare exact source and proof-only UI runner
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          mkdir -p "$RUNNER_TEMP/reminder-evidence"
+          npm ci --no-audit --no-fund
+          ruby -e 'require "xcodeproj"' || gem install xcodeproj --user-install --no-document
+          python3 native-proof/reminder-simulator/prepare.py "$PWD" "$PWD/native-proof/reminder-simulator/driver.js"
+          VITE_FIGHTER_BUILD_NUMBER=9 node native-proof/sync-beta.mjs beta
+      - name: Build actual unsigned beta and disposable iPhone XCTest runner
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b > "$RUNNER_TEMP/reminder-boot.log" 2>&1 &
+          BOOT=$!
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build > "$RUNNER_TEMP/reminder-app-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-app-build.log"; exit 1; }
+          echo "Actual native app and reminder implementation compiled successfully."
+          ruby native-proof/reminder-simulator/add-ui-target.rb "$PWD/ios/App/App.xcodeproj" "$PWD/native-proof/reminder-simulator/ReminderProof.swift"
+          xcodebuild -project ios/App/App.xcodeproj -scheme ReminderProof -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 build-for-testing > "$RUNNER_TEMP/reminder-build.log" 2>&1 || { tail -n 150 "$RUNNER_TEMP/reminder-build.log"; exit 1; }
+          wait "$BOOT" || { tail -n 50 "$RUNNER_TEMP/reminder-boot.log"; exit 1; }
+          APP="$RUNNER_TEMP/reminder-build/Build/Products/Debug-iphonesimulator/App.app"
+          python3 native-proof/verify-product.py "$APP" beta 9 --commit "$SOURCE_SHA" --require-watch
+          echo "APP=$APP" >> "$GITHUB_ENV"
+      - name: Seed no personal records and run real OS permission, change and cancellation
+        run: |
+          set -euo pipefail
+          BETA=com.optimalfighter.training.beta
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          xcrun simctl uninstall "$DEVICE" "$BETA" || true
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          DATA="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          for i in {1..40}; do
+            if test -s "$DATA/Library/Application Support/FighterRecords/records-v1.json"; then break; fi
+            sleep 1
+          done
+          sleep 2
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          python3 native-proof/reminder-simulator/seed.py "$DATA"
+          RESULT="$DATA/Documents/reminder-proof.json"
+          rm -f "$RESULT" "$DATA/Documents/reminder-proof-progress.json"
+          set +e
+          xcodebuild -project ios/App/App.xcodeproj -scheme ReminderProof -configuration Debug -sdk iphonesimulator -destination "id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/reminder-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=9 -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 test-without-building > "$RUNNER_TEMP/reminder-xctest.log" 2>&1
+          TEST_STATUS=$?
+          set -e
+          DATA="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          RESULT="$DATA/Documents/reminder-proof.json"
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/reminder-evidence/final-screen.png" || true
+          if test -s "$DATA/Documents/reminder-proof-progress.json"; then cp "$DATA/Documents/reminder-proof-progress.json" "$RUNNER_TEMP/reminder-evidence/progress.json"; cat "$DATA/Documents/reminder-proof-progress.json"; fi
+          if test -s "$RESULT"; then cp "$RESULT" "$RUNNER_TEMP/reminder-evidence/result.json"; cat "$RESULT"; else echo "No actual native proof result"; fi
+          tail -n 120 "$RUNNER_TEMP/reminder-xctest.log"
+          test "$TEST_STATUS" -eq 0
+          python3 - "$RESULT" "$SOURCE_SHA" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]));assert r["source"]==sys.argv[2],r
+          assert r["passed"] is True,r
+          print("PASS: real simulator OS weekly reminder, change, cancel, adult gate and independent timer.")
+          PY
+      - name: Retain diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/reminder-evidence"
+          for log in reminder-app-build reminder-build reminder-boot reminder-xctest; do if test -f "$RUNNER_TEMP/$log.log"; then tail -n 160 "$RUNNER_TEMP/$log.log" > "$RUNNER_TEMP/reminder-evidence/$log.log"; fi; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unsigned-native-reminder-evidence
+          path: '${{ runner.temp }}/reminder-evidence'
+          retention-days: 7
