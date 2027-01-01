@@ -75,7 +75,7 @@ const cardOf=(page,w,b)=>w.locator('article').filter({has:page.getByRole('headin
 const openCard=async art=>{if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();};
 async function stopEarly(d){const f=d.locator('details').filter({hasText:'Stopping early?'}).first();if(!(await f.evaluate(e=>e.open)))await f.locator('summary').first().click();await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/Ended early/).first().waitFor();}
 // Logs the whole workout as an athlete would. miss: leave this many sets out at the end.
-async function train(p,{kg=20,miss=0,stopAfter=null}={}){
+async function train(p,{kg=20,miss=0,stopAfter=null,prescribedReserve=false}={}){
  const page=p.page,d=await toWorkout(page);
  await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
  const rec=()=>Object.values(ledger(p).sessions).find(s=>s.status==='started');
@@ -87,7 +87,7 @@ async function train(p,{kg=20,miss=0,stopAfter=null}={}){
    const f=art.locator('fieldset').nth(i),name=n=>f.getByLabel(n);
    if(b.reps&&!b.unloaded){const wt=f.locator('input').first();await wt.fill(String(b.unilateral?kg/2:kg));}
    const want=b.reps?b.reps[1]:b.holdSeconds||b.distanceM,box=f.getByLabel(new RegExp(b.reps?'Reps$':b.holdSeconds?'Seconds held$':'Metres carried$'));await box.fill(String(want));
-   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill('2');
+   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill(String(prescribedReserve?b.effort.min:2));
    await f.getByRole('button',{name:'LOG SET'}).click();await f.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();logged++;
   }
  }
@@ -303,6 +303,42 @@ async function finishAll(p){
  for(const b of s.dose.blocks.filter(b=>!b.sets)){const art=cardOf(page,w,b);await openCard(art);await art.getByRole('button',{name:/^DONE · /}).first().click();await art.getByRole('img',{name:'Done'}).waitFor();}
  await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();return w;
 }
+
+// An actual first week through all three pre-booked visits. The time is the
+// engine's estimate including preparation, rest and buffers, not timed human exercise.
+for(const [label,athlete,width] of [['dumbbells and bench',novice,390],['bodyweight only',bodyweight,375]])await journey('novice first three sessions: '+label+' with durable progress',async({phone,facts})=>{
+ const p=phone({width});let page=await p.open();await firstOpening(page,athlete);await planSetup(page,athlete,{guided:true});
+ const plan=ledger(p).plans[0],sessions=plan.weeks[0].sessions;assert.equal(sessions.length,3);const finished=[];
+ facts.visitEstimates=[];facts.feedback=[];facts.viewport=width;
+ for(const [i,planned] of sessions.entries()){
+  page=await p.reopen(planned.date+'T09:00:00');const day=region(page,'Your flexible training day');await day.waitFor();
+  const duration=planned.warmUpMinutes+planned.coolDownMinutes+planned.setupBufferMinutes+planned.blocks.reduce((n,b)=>n+b.minutes,0);
+  assert.equal(duration,planned.plannedMinutes);assert.ok(duration<=athlete.minutes,'planned visit exceeds the athlete-selected booking');
+  assert.match(await day.innerText(),new RegExp(duration+' min'));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Today overflows the mobile viewport');
+  facts.visitEstimates.push({date:planned.date,available:athlete.minutes,plannedMinutes:duration,warm:planned.warmUpMinutes,cool:planned.coolDownMinutes,buffer:planned.setupBufferMinutes,exerciseMinutes:planned.blocks.reduce((n,b)=>n+b.minutes,0),exercises:planned.blocks.map(exerciseTitle)});
+  await checks(page);const done=await train(p,{kg:label==='bodyweight only'?0:6,prescribedReserve:true});
+  assert.equal(done.logged,done.total);
+  const w=await finishAll(p);const saved=structuredClone(ledger(p).sessions[planned.id]);assert.equal(saved.status,'completed');
+  assert.equal(Object.values(saved.sets).filter(s=>s.completed).length,done.total);
+  for(const b of saved.dose.blocks){
+   if(b.sets){for(let j=0;j<b.sets;j++){const row=saved.sets[b.id+':'+j];assert.equal(row.completed,true);
+    if(b.reps)assert.ok(row.reps>=b.reps[0]);if(b.effort?.method==='rir')assert.ok(row.rir>=b.effort.min);
+    if(b.holdSeconds)assert.ok(row.seconds>=b.holdSeconds);if(b.distanceM)assert.ok(row.distanceM>=b.distanceM);
+   }}else {assert.equal(saved.blocks[b.id].completed,true);assert.ok(saved.blocks[b.id].seconds>=b.minutes*60);}
+  }
+  if(label==='bodyweight only')assert.doesNotMatch((await w.innerText()),/dumbbell|barbell|\bbench\b|cable|machine|kettlebell/i);
+  const wins=w.getByTestId('session-wins');await wins.waitFor();const text=await wins.innerText();
+  assert.match(text,new RegExp('Trained on '+(i+1)+' of 3 planned gym days this week'));
+  if(done.total>0)assert.match(text,new RegExp(done.total+' sets? logged'));
+  facts.feedback.push({date:planned.date,sets:done.total,text});await p.shot('session-'+(i+1)+'-feedback');
+  finished.push(saved);
+  page=await p.reopen();for(const old of finished)assert.deepEqual(ledger(p).sessions[old.id],old,'finished record changed on reopening');
+  await tab(page,'Progress');const progress=region(page,'Flexible training progress');await progress.getByText(new RegExp('^'+(i+1)+' finished')).waitFor();assert.match(await progress.innerText(),new RegExp('Gym days trained so far: '+(i+1)));
+  await p.shot('session-'+(i+1)+'-progress');
+ }
+ facts.durationMeaning='planned minutes, not real elapsed training or proof of physiological improvement';
+});
 await journey('no equipment: a bodyweight plan from first opening to a finished workout, every exercise one the athlete can do',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,bodyweight);await planSetup(page,bodyweight,{guided:true});
  const l=ledger(p),first=l.plans[0].weeks[0].sessions[0];
