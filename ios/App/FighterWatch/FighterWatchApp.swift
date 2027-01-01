@@ -175,12 +175,15 @@ final class FighterWatchTransport:NSObject,ObservableObject,WCSessionDelegate,Wa
             }
             if incoming.active && (incoming.barRevision ?? 0) < (current.barRevision ?? 0) {return}
             if incoming.active && incoming.barRequest != current.barRequest {
+                // Superseding an uncancelled in-progress set preserves explicit interruption under its old link.
+                // An explicit cancellation (nil request) remains a deliberate discard.
+                if incoming.barRequest != nil && bar.running && current.requiresPacketReceipt {bar.end(confirmed:false)}
                 bar.cancel()
                 if let request=incoming.barRequest {bar.lift=request.lift;status="Linked set requested on iPhone."}
             }
             // Before ending a linked wrist command, emit an explicit interrupted set if one was in progress.
             // Its post-stop packet becomes a withheld receipt, never a completed training set.
-            if !incoming.active && current.mode == .wristMotion && current.requiresPacketReceipt && bar.running {bar.end(confirmed:false)}
+            if !incoming.active && current.requiresPacketReceipt && current.barRequest != nil && bar.running {bar.end(confirmed:false)}
             command=incoming
             if !incoming.active {
                 if bar.running {bar.cancel()}

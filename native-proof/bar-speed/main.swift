@@ -178,9 +178,9 @@ check(abs(linked.firstTwo! - 0.45)<1e-9 && abs(linked.bestTwo! - 0.65)<1e-9,"fir
 check(linkedCapture.ingest(linkedPacket(2,linked),now:start+13_000),"finished set received")
 check(linkedCapture.barSets.count==1 && linkedCapture.barProgress.isEmpty,"one finished set replaces progress")
 var late=linked;late.id=UUID();linkedCapture.barRequest=nil;linkedCapture.barRevision=2
-check(!linkedCapture.ingest(linkedPacket(3,late),now:start+14_000),"cancelled request cannot label a new set")
+check(!linkedCapture.ingest(linkedPacket(3,late),now:start+14_000),"second completed identity for one request cannot label a new set")
 check(linkedCapture.noteDiscardedBarReceipt(linkedPacket(3,late),now:start+14_000),"discarded valid bar packet still counts as delivered")
-check(linkedCapture.barSets.count==1,"receipt does not alter completed set")
+check(linkedCapture.barSets.count==1 && linkedCapture.unresolvedBarAttempts==1,"conflicting finished receipt stays explicitly unresolved without altering completed set")
 linkedCapture.stop(at:start+15_000,why:"ended-by-athlete")
 check(linkedCapture.acknowledgeHRTransfer(.init(sessionId:linkedCapture.sessionId,finalSequence:3)) && linkedCapture.transferComplete,"linked bar revisions cannot lose complete HR transfer")
 linked.edited=true;check(linked.firstTwo==nil,"edited result not automatically used")

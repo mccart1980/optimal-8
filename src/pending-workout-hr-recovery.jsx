@@ -2,13 +2,14 @@ import React,{useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {Btn,Note,C} from './ui.jsx';
 import {saveAutomaticWorkoutHR,saveReceivedWatchWorkout} from './native-workout-heart-rate.js';
+import {unresolvedLinkedBar} from './native-watch.js';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
 const strapDefault=()=>registerPlugin('FighterHeartRate'),watchDefault=()=>registerPlugin('FighterWatch');
 const valid=c=>c?.active===false&&typeof c.workoutId==='string'&&c.workoutId&&typeof c.sessionId==='string'&&c.sessionId;
 function pendingItems(s,w){
  const a=s?.workoutProof,b=w?.capture,out=[];
  if(valid(a))out.push({sourceKind:'chest-strap',sessionId:a.sessionId,workoutId:a.workoutId,partial:a.reason==='phone-relaunched',empty:a.observedCount===0});
- if(valid(b)&&b.mode==='heart-rate')out.push({sourceKind:'apple-watch',sessionId:b.sessionId,workoutId:b.workoutId,partial:b.reason!==undefined&&b.reason!=='ended-by-athlete',empty:b.transferComplete===true&&!b.trace?.length&&!b.barSets?.length&&!b.motionTrials?.length,partialAvailable:b.transferComplete!==true&&!w.storageFault&&!(b.fitnessFinishRequested===true&&b.transferAcknowledged!==true)&&!!(b.trace?.length||b.barSets?.length||b.motionTrials?.length)});
+ if(valid(b)&&b.mode==='heart-rate')out.push({barPending:unresolvedLinkedBar(b),hasHR:!!b.trace?.length,sourceKind:'apple-watch',sessionId:b.sessionId,workoutId:b.workoutId,partial:b.reason!==undefined&&b.reason!=='ended-by-athlete',empty:b.transferComplete===true&&!unresolvedLinkedBar(b)&&!b.trace?.length&&!b.barSets?.length&&!b.motionTrials?.length,partialAvailable:(b.transferComplete!==true||unresolvedLinkedBar(b))&&!w.storageFault&&!(b.fitnessFinishRequested===true&&b.transferAcknowledged!==true)&&!!(b.trace?.length||b.barSets?.length||b.motionTrials?.length)});
  return out;
 }
 const sourceLabel=k=>k==='chest-strap'?'chest strap':'Apple Watch';
@@ -39,7 +40,7 @@ export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,str
  },[sb,wb]);
  const resolve=async (item,partial=false)=>{
   if(operation.current||sensorProfileReplacementPending())return;
-  if(partial&&!globalThis.confirm('The Watch has not confirmed every packet. Save only the readings received so far and close this capture? Missing readings will remain missing.'))return;
+  if(partial&&!globalThis.confirm(item.barPending?'A bar set is unfinished or ambiguous. Save only the received heart rate and completed readings, then close this capture? Missing or unfinished bar readings will remain missing.':'The Watch has not confirmed every packet. Save only the readings received so far and close this capture? Missing readings will remain missing.'))return;
   if(item.empty&&!globalThis.confirm('Discard this empty workout capture? No heart-rate observations were recorded.'))return;
   operation.current=true;version.current++;setBusy(true);setError('');
   try{
@@ -68,7 +69,8 @@ export function PendingWorkoutHRRecovery({storage=globalThis.window?.storage,str
   {faults.watch?<Note>Watch capture storage unavailable. Keep previous readings pending until the Watch storage can be checked.</Note>:null}
   {!conflict&&items.map(item=><div key={item.sourceKind+'-'+item.sessionId}>
    <Note>{item.partial?'Partial ':''}{sourceLabel(item.sourceKind)} workout {item.partial?'recovered.': 'pending.'} {item.empty?'No observations received.':'Save the received observations privately.'}</Note>
-   <Btn small s={{width:'100%'}} dis={busy} on={()=>resolve(item)}>{actionLabel(item.sourceKind,item.empty)}</Btn>
+   {!item.barPending||item.hasHR?<Btn small s={{width:'100%'}} dis={busy} on={()=>resolve(item)}>{item.barPending?'SAVE WATCH HEART RATE (KEEP BAR PENDING)':actionLabel(item.sourceKind,item.empty)}</Btn>:null}
+   {item.barPending?<Note>Bar-speed capture remains pending. Confirm completed readings here or review the capture in Measurements. No unfinished set is treated as completed.</Note>:null}
    {item.partialAvailable?<Btn small s={{width:'100%',marginTop:6}} dis={busy} on={()=>resolve(item,true)}>SAVE RECEIVED WATCH READINGS…</Btn>:null}
   </div>)}
   {error?<p role="alert" style={{fontSize:15,color:C.warn,margin:0}}>{error}</p>:null}

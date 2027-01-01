@@ -108,7 +108,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
         if let old=c.barRequest, !c.barSets.contains(where:{$0.link==old}), self.now-old.requestedAt < 120_000 {
             call.reject("Cancel the previous linked set first.");return
         }
-        c.barRequest=link;c.barRevision=(c.barRevision ?? 0)+1
+        guard c.issueBarRequest(link) else{call.reject("Too many pending linked requests or an invalid identity. Finish and save this capture before another set.");return}
         guard self.write(c) else{call.reject("Could not save linked request.");return}
         self.sendCommand();call.resolve(self.snapshot())
     }}
@@ -117,7 +117,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
               let request=c.barRequest,request.id.uuidString.caseInsensitiveCompare(call.getString("requestId") ?? "") == .orderedSame else {call.reject("Linked request changed.");return}
         // No cancellation can alter a completed set already received. It only invalidates future packets.
         guard !c.barSets.contains(where:{$0.link==request}) else{call.reject("This set has already been received.");return}
-        c.barRequest=nil;c.barRevision=(c.barRevision ?? 0)+1
+        guard c.cancelBarRequest(request.id,at:self.now) else{call.reject("The linked request could not be cancelled without changing its recorded identity.");return}
         guard self.write(c) else{call.reject("Could not cancel linked request.");return};self.sendCommand();call.resolve(self.snapshot())
     }}
     func stop(_ call:CAPPluginCall){queue.async{
@@ -164,6 +164,7 @@ final class FighterWatchPhone: NSObject, WCSessionDelegate {
             if c.notePostStopReceipt(p,now:self.now){if self.write(c),c.transferFinalSequence==nil{self.sendCommand()};return}
             if c.ingest(p,now:self.now){if p.kind == .state,p.state == "ended",c.active {c.stop(at:p.measuredAt,why:"watch-ended")};if self.write(c),!c.active,c.transferFinalSequence==nil{self.sendCommand()}}
             else if c.noteDiscardedBarReceipt(p,now:self.now){_=self.write(c)}
+            else if c.unresolvedBarReceiptOverflow==true { _=self.write(c) }
         }
     }
     func session(_ session:WCSession,activationDidCompleteWith activationState:WCSessionActivationState,error:Error?){queue.async{self.sendCommand()}}

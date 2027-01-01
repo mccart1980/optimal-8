@@ -105,14 +105,96 @@ import Foundation
   let reopenedWrist=try! JSONDecoder().decode(FighterWatchCapture.self,from:JSONEncoder().encode(interruptedWrist))
   precondition(reopenedWrist.transferComplete && reopenedWrist.unresolvedBarAttempts==1 && reopenedWrist.barSets.isEmpty)
   var cancelledWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
-  cancelledWrist.barRequest=request
+  precondition(cancelledWrist.issueBarRequest(request))
   precondition(cancelledWrist.ingest(wristPacket(1,incomplete),now:start+6_000))
-  cancelledWrist.barRequest=nil // explicit cancel by athlete
+  precondition(cancelledWrist.cancelBarRequest(request.id,at:start+6_000)) // explicit cancel by athlete
   precondition(cancelledWrist.unresolvedBarAttempts==0)
-  precondition(phoneReceipt(wristPacket(2,zero),&cancelledWrist),"a delayed cancelled set may be a receipt, never completed")
+  precondition(phoneReceipt(wristPacket(2,incomplete),&cancelledWrist),"a delayed interrupted cancelled set is a receipt, never completed")
   precondition(cancelledWrist.barSets.isEmpty)
   cancelledWrist.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(cancelledWrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:2)) && cancelledWrist.transferComplete && cancelledWrist.unresolvedBarAttempts==0)
+  // Expired request A remains issued after B, survives phone re-open, and late delivery cannot become B.
+  let requestB=FighterBarLink(id:UUID(),workoutId:"linked-wrist",exerciseId:"squat",setIndex:1,loadKg:40,lift:.squat,requestedAt:start+130_000)
+  var lateA=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(lateA.issueBarRequest(request))
+  precondition(lateA.issueBarRequest(requestB))
+  lateA=try! JSONDecoder().decode(FighterWatchCapture.self,from:JSONEncoder().encode(lateA))
+  let finishB=FighterBarSet(id:UUID(),lift:.squat,startedAt:start+131_000,endedAt:start+140_000,reps:[],lost:0,link:requestB,complete:true)
+  func lateReceipt(_ packet:FighterWatchPacket,_ capture:inout FighterWatchCapture)->Bool {
+    if capture.notePostStopReceipt(packet,now:start+160_000){return true}
+    if capture.ingest(packet,now:start+160_000){return true}
+    return capture.noteDiscardedBarReceipt(packet,now:start+160_000)
+  }
+  precondition(lateA.ingest(wristPacket(3,finishB),now:start+160_000),"B delivered first")
+  precondition(lateA.ingest(wristPacket(2,zero),now:start+160_000),"A delivered late but linked to exact issued A")
+  precondition(lateReceipt(wristPacket(1,incomplete),&lateA),"out-of-order earlier progress is a receipt")
+  precondition(lateA.barSets.map(\.link)==[request,requestB] && lateA.unresolvedBarAttempts==0)
+  precondition(!lateReceipt(wristPacket(2,zero),&lateA),"same packet cannot duplicate A")
+  precondition(!lateReceipt(wristPacket(4,zero,other),&lateA),"foreign capture cannot attach A")
+  lateA.stop(at:start+150_000,why:"ended-by-athlete")
+  precondition(lateA.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:3)) && lateA.transferComplete && lateA.unresolvedBarAttempts==0)
+  // A request that was genuinely unstarted has no unfinished observation after the exact final receipt.
+  var unstarted=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(unstarted.issueBarRequest(request))
+  unstarted.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(unstarted.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:0)) && unstarted.transferComplete && unstarted.unresolvedBarAttempts==0 && unstarted.barSets.isEmpty)
+  // Explicit cancellation cannot discard evidence of a set completed before cancellation.
+  var cancelledFinished=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(cancelledFinished.issueBarRequest(request))
+  precondition(cancelledFinished.cancelBarRequest(request.id,at:start+6_000))
+  precondition(!cancelledFinished.ingest(wristPacket(1,zero),now:start+10_000),"Watch clock cannot prove ordering against phone cancellation")
+  precondition(lateReceipt(wristPacket(1,zero),&cancelledFinished))
+  precondition(cancelledFinished.barSets.isEmpty && cancelledFinished.unresolvedBarAttempts==1)
+  precondition(cancelledFinished.retainedPendingBarReceipts.first?.set==zero && cancelledFinished.retainedPendingBarReceipts.first?.reason=="cancellation-order-unproven")
+  cancelledFinished.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(cancelledFinished.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:1)))
+  let restoredCancelled=try! JSONDecoder().decode(FighterWatchCapture.self,from:JSONEncoder().encode(cancelledFinished))
+  precondition(restoredCancelled.transferComplete && restoredCancelled.unresolvedBarAttempts==1 && restoredCancelled.retainedPendingBarReceipts.first?.set==zero)
+  var cancelledAfter=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(cancelledAfter.issueBarRequest(request))
+  precondition(cancelledAfter.cancelBarRequest(request.id,at:start+3_000))
+  precondition(lateReceipt(wristPacket(1,zero),&cancelledAfter),"completed-after-cancel becomes explicitly unresolved receipt")
+  precondition(cancelledAfter.barSets.isEmpty && cancelledAfter.unresolvedBarAttempts==1 && cancelledAfter.retainedPendingBarReceipts.first?.set==zero)
+  // Unknown payloads cannot be counted once bounded quarantine fills.
+  var overflow=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  for i in 1...FighterWatchCapture.maxUnresolvedBarReceipts {
+   var unissued=zero;unissued.id=UUID()
+   precondition(lateReceipt(wristPacket(i,unissued),&overflow))
+  }
+  var extra=zero;extra.id=UUID()
+  precondition(!lateReceipt(wristPacket(FighterWatchCapture.maxUnresolvedBarReceipts+1,extra),&overflow))
+  overflow.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(overflow.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:FighterWatchCapture.maxUnresolvedBarReceipts+1)))
+  precondition(!overflow.transferComplete && overflow.retainedPendingBarReceipts.count==FighterWatchCapture.maxUnresolvedBarReceipts && overflow.unresolvedBarAttempts==FighterWatchCapture.maxUnresolvedBarReceipts+1)
+  // Different data claiming the same request UUID cannot become a completed set or disappear silently.
+  var mismatch=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(mismatch.issueBarRequest(request))
+  var wrong=zero
+  wrong.link=FighterBarLink(id:request.id,workoutId:request.workoutId,exerciseId:request.exerciseId,setIndex:request.setIndex,loadKg:99,lift:request.lift,requestedAt:request.requestedAt)
+  precondition(lateReceipt(wristPacket(1,wrong),&mismatch) && mismatch.barSets.isEmpty && mismatch.unresolvedBarAttempts==1)
+  precondition(mismatch.ingest(wristPacket(2,zero),now:start+10_000),"valid A may still arrive")
+  precondition(mismatch.barSets.count==1 && mismatch.unresolvedBarAttempts==1,"accepted A does not silently clear mismatched data")
+  var second=zero;second.id=UUID()
+  precondition(lateReceipt(wristPacket(3,second),&mismatch) && mismatch.barSets.count==1 && mismatch.unresolvedBarAttempts==2,"one completed observation per request identity")
+  mismatch.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(mismatch.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:3)) && mismatch.transferComplete && mismatch.unresolvedBarAttempts==2)
+  // Old persisted capture with only current request can remember it before moving to B; no retroactive unknown permission.
+  var legacyWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  legacyWrist.barRequest=request
+  precondition(legacyWrist.issueBarRequest(requestB))
+  precondition(legacyWrist.ingest(wristPacket(1,zero),now:start+160_000))
+  let unknown=FighterBarLink(id:UUID(),workoutId:request.workoutId,exerciseId:request.exerciseId,setIndex:request.setIndex,loadKg:30,lift:request.lift,requestedAt:request.requestedAt)
+  var unknownSet=zero;unknownSet.id=UUID();unknownSet.link=unknown
+  precondition(lateReceipt(wristPacket(2,unknownSet),&legacyWrist) && legacyWrist.unresolvedBarAttempts==1)
+  // No silent history eviction at the explicit bound.
+  var bounded=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(bounded.issueBarRequest(request))
+  for _ in 1..<FighterWatchCapture.maxIssuedBarLinks {
+   precondition(bounded.issueBarRequest(.init(id:UUID(),workoutId:"linked-wrist",exerciseId:"bench",setIndex:1,loadKg:30,lift:.bench,requestedAt:start+3_000)))
+  }
+  precondition(!bounded.issueBarRequest(requestB),"explicit cap rejects new request rather than evicting A")
+  precondition(bounded.ingest(wristPacket(1,zero),now:start+10_000),"oldest issued request survives bound")
+  print("Issued-link receipt continuity, no-lift acknowledgement, cancellation and identity bound tests passed.")
   var standaloneWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:nil,profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
   standaloneWrist.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(!standaloneWrist.requiresPacketReceipt && !standaloneWrist.command.requiresPacketReceipt && !standaloneWrist.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:0)))

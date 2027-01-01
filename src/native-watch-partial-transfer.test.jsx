@@ -56,4 +56,15 @@ describe('explicit received-only Watch saving, distinct from proven complete tra
   expect((await readSensorDiary(f.storage)).records).toEqual(old);
   expect(f.watchBridge.discardSession).toHaveBeenCalledExactlyOnceWith({sessionId:'watch-r'});
  });
+
+ it('separately offers confirmed HR save while an ambiguous bar attempt remains pending',async()=>{
+  const f=fixture({...record,transferComplete:true,unresolvedBarAttempts:1});
+  render(<PendingWorkoutHRRecovery storage={f.storage} strapBridge={f.strapBridge} watchBridge={f.watchBridge}/>);
+  expect(await screen.findByText(/Bar-speed capture remains pending/)).toBeTruthy();
+  expect(screen.getByText('SAVE WATCH HEART RATE (KEEP BAR PENDING)')).toBeTruthy();
+  expect(screen.getByText('SAVE RECEIVED WATCH READINGS…')).toBeTruthy();
+  fireEvent.click(screen.getByText('SAVE WATCH HEART RATE (KEEP BAR PENDING)'));
+  await waitFor(async()=>expect((await readSensorDiary(f.storage)).records).toHaveLength(1));
+  expect(f.watchBridge.sealSession).not.toHaveBeenCalled();expect(f.watchBridge.discardSession).not.toHaveBeenCalled();
+ });
 });

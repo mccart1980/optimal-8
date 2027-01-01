@@ -1,7 +1,7 @@
 import {Capacitor,registerPlugin} from '@capacitor/core';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readSensorPreference,readWorkoutAutoPreference,readWorkoutFitnessPreference} from './native-sensor-source-preference.js';
 import {getSensorDiaryGeneration,readSensorDiary,saveWorkoutReading} from './performance-lab/sensor-diary.js';
-import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap,unresolvedLinkedWrist} from './native-watch.js';
+import {beginWatchCapture,saveWatchCapture,prepareWatchForStrap,unresolvedLinkedWrist,unresolvedLinkedBar} from './native-watch.js';
 import {withHeartRateStart} from './native-hr-start-lock.js';
 import {prepareStrapProfileReplacement} from './performance-lab/strap-heart-rate-panel.jsx';
 import {sensorProfileReplacementPending} from './native-sensor-profile-boundary.js';
@@ -124,7 +124,7 @@ async function settledLinkedWristCapture(watchBridge,workoutId,sessionId,generat
   try{await watchBridge.retryTransfer({sessionId:c.sessionId});}catch{}
  }
  for(let i=0;c&&i<12&&c.transferComplete!==true;i++){await pause(1000);state=await watchBridge.status();c=mine(state);}
- return c?.transferComplete===true?c:null;
+ return {capture:c?.transferComplete===true?c:null,pending:!!c&&c.transferComplete!==true};
 }
 // Bar speed recorded beside the strap, or with no heart rate at all, belongs to the same workout.
 // Only exact acknowledged complete sets save automatically. An unfinished request, interrupted set,
@@ -133,10 +133,13 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
  if(!storage||!workoutId||sensorProfileReplacementPending())return;
  const state=await watchBridge.status(),now=state?.capture;
  if(state?.storageFault||now?.workoutId!==workoutId||now.mode!=='wrist-motion'||now.active!==false||typeof now.sessionId!=='string'||!now.sessionId)return;
- const c=await settledLinkedWristCapture(watchBridge,workoutId,now.sessionId,now.profileGeneration,pause);
- if(!c||unresolvedLinkedWrist(c)||sensorProfileReplacementPending())return;
- if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;}
+ const settled=await settledLinkedWristCapture(watchBridge,workoutId,now.sessionId,now.profileGeneration,pause),c=settled.capture;
+ if(sensorProfileReplacementPending())return;
+ if(!c)return settled.pending?{pendingBar:true}:undefined;
+ if(unresolvedLinkedWrist(c))return {pendingBar:true};
+ if(!c.barSets?.length&&!c.motionTrials?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return {pendingBar:false};}
  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,requireTransferComplete:true});
+ return {pendingBar:false};
 }
 const RECEIVED_WATCH_APPROVAL=Symbol('explicit received-only Watch save');
 async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor,cleanupAbandonedScan=true,expectedCapture=null,partialApproval=null}={}){
@@ -191,10 +194,17 @@ async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?
   await saveWorkoutReading({...raw,...meta},storage);await strapBridge.acknowledgeWorkout({sessionId:raw.sessionId});
  } else{
   const c=explicitPartial?watchCapture:await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
-  if(!c)return;
+  if(!c)return unresolvedLinkedBar(watchCapture)?{pendingBar:true}:undefined;
   if(c.sessionId!==watchCapture.sessionId||c.profileGeneration!==diary.generation)throw Error('Watch capture changed. No reading was cleared.');
   if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   if(explicitPartial&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)throw Error('Wait for the Watch to acknowledge the pending Fitness finish.');
+  // A complete HR packet fence remains useful even if a bar attempt is ambiguous. Keep the exact
+  // capture (unsealed) and save its confirmed HR independently. The athlete can review/explicitly
+  // close the remaining bar diagnostics without sacrificing the heart-rate record.
+  if(!explicitPartial&&unresolvedLinkedBar(c)){
+   if(c.trace?.length)await saveWorkoutReading({...c,...meta},storage);
+   return {pendingBar:true};
+  }
   // Only a proven terminal, complete zero-packet capture may be cleared automatically.
   if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){
    if(explicitPartial)throw Error('No received observations to save.');

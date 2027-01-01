@@ -97,10 +97,32 @@ it('shows pending linked wrist transfer, explicit retry, and no new capture whil
  b.set({...available,capture:c});b.retryTransfer=vi.fn(async()=>({...available,capture:c}));b.discardSession=vi.fn();
  render(<WatchWristMotionPanel bridge={b} storage={storage}/>);
  expect(await screen.findByText(/Watch transfer is pending/)).toBeTruthy();
- expect(screen.getByText(/An unfinished bar set remains/)).toBeTruthy();
+ expect(screen.getByText(/An unfinished or ambiguous bar set remains/)).toBeTruthy();
  fireEvent.click(screen.getByText('CHECK FOR WATCH TRANSFERS'));
  await waitFor(()=>expect(b.retryTransfer).toHaveBeenCalledExactlyOnceWith({sessionId:'wrist-pending'}));
  expect(screen.queryByText('SAVE RECEIVED READINGS')).toBeNull();
  expect(screen.queryByText('START BAR SPEED')).toBeNull();
  expect(b.discardSession).not.toHaveBeenCalled();
+});
+
+it('recovery-only wrist panel never starts a new capture when Watch HR is the future source',async()=>{
+ const b=fake();
+ render(<WatchWristMotionPanel bridge={b} storage={storage} recoveryOnly/>);
+ expect(await screen.findByText('No prior wrist capture to recover. Start your selected heart-rate source normally above.')).toBeTruthy();
+ expect(screen.queryByText('START BAR SPEED')).toBeNull();expect(b.beginSession).not.toHaveBeenCalled();
+});
+
+it('exports the exact received pending summary only on explicit request without attaching or clearing it',async()=>{
+ const b=fake(),receipt={reason:'cancellation-order-unproven',set:{id:'late-a',link:{id:'original-a'},reps:[]}},c={sessionId:'pending',mode:'wrist-motion',active:false,workoutId:'w',transferComplete:true,unresolvedBarAttempts:1,pendingBarReceipts:[receipt],trace:[],motionTrials:[],barSets:[]};
+ b.set({...available,capture:c});b.discardSession=vi.fn();
+ const previous=Object.getOwnPropertyDescriptor(navigator,'clipboard'),copy=vi.fn(async()=>{});
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:copy}});
+ try{
+  render(<WatchWristMotionPanel bridge={b} storage={storage} recoveryOnly/>);
+  const button=await screen.findByText('EXPORT PENDING BAR DIAGNOSTICS');
+  expect(copy).not.toHaveBeenCalled();fireEvent.click(button);
+  await waitFor(()=>expect(copy).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(copy.mock.calls[0][0])).toMatchObject({sessionId:'pending',workoutId:'w',receipts:[receipt]});
+  expect(b.discardSession).not.toHaveBeenCalled();expect(b.beginSession).not.toHaveBeenCalled();
+ }finally{if(previous)Object.defineProperty(navigator,'clipboard',previous);else delete navigator.clipboard;}
 });

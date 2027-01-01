@@ -110,6 +110,11 @@ struct FighterWatchHRTransferAck: Codable {
     let sessionId: UUID
     let finalSequence: Int
 }
+struct FighterUnresolvedBarReceipt: Codable, Equatable {
+    let set:FighterBarSet
+    let reason:String
+    var dictionary:[String:Any] {["set":set.dictionary,"reason":reason]}
+}
 struct FighterWatchCapture: Codable {
     // Apple Watch publishes workout heart rate about every five seconds, so consecutive readings are often a little
     // over five seconds apart. Two missed readings in a row are a gap; one ordinary interval is not.
@@ -141,6 +146,14 @@ struct FighterWatchCapture: Codable {
     // Optional for older stored captures. Retain accepted sequence IDs even when a bar-set revision supersedes its old packet.
     private(set) var transferReceivedSequences: Set<Int>?
     private(set) var postStopUnresolvedBarIDs: Set<UUID>?
+    // Optional for captures restored from older builds. Never evict issued links while the capture is pending.
+    private(set) var issuedBarLinks: [FighterBarLink]?
+    private(set) var cancelledBarLinks: [UUID:Double]?
+    private(set) var discardedUnresolvedBarIDs: Set<UUID>?
+    private(set) var unresolvedBarReceiptOverflow: Bool?
+    private(set) var unresolvedBarReceipts:[FighterUnresolvedBarReceipt]?
+    static let maxUnresolvedBarReceipts=128
+    static let maxIssuedBarLinks = 256
     init(sessionId:UUID,mode:FighterWatchMode,workoutId:String?,profileGeneration:String?,exerciseId:String?,setIndex:Int?,confirmedMaxBpm:Int?,startedAt:Double,fitnessSyncId:String?=nil){
         self.sessionId=sessionId;self.mode=mode;self.workoutId=workoutId;self.profileGeneration=profileGeneration
         self.exerciseId=exerciseId;self.setIndex=setIndex;self.confirmedMaxBpm=confirmedMaxBpm;self.startedAt=startedAt
@@ -148,19 +161,85 @@ struct FighterWatchCapture: Codable {
     }
     var active: Bool {stoppedAt == nil}
     var requiresPacketReceipt:Bool {mode == .heartRate || (mode == .wristMotion && workoutId != nil)}
-    private var linkedWrist:Bool {mode == .wristMotion && workoutId != nil}
-    var unresolvedBarAttempts:Int {
-        guard linkedWrist else{return 0}
-        let incomplete=packets.compactMap(\.barSet).filter{$0.complete == false && ($0.link == nil || $0.link == barRequest)}
-        let completed=Set(barSets.map(\.id))
-        return Set(incomplete.map(\.id)).union(postStopUnresolvedBarIDs ?? []).subtracting(completed).count
+    private var linkedBarCapture:Bool {workoutId != nil}
+    private enum LinkDisposition:Equatable {case unlinked,issued,cancelled,unknown}
+    private func linkDisposition(_ link:FighterBarLink?)->LinkDisposition {
+        guard let link else{return .unlinked}
+        guard link.workoutId==workoutId else{return .unknown}
+        if let saved=issuedBarLinks?.first(where:{$0.id==link.id}) {
+            guard saved==link else{return .unknown}
+            return cancelledBarLinks?[link.id] != nil ? .cancelled:.issued
+        }
+        if let current=barRequest,current.id==link.id {
+            guard current==link else{return .unknown}
+            return cancelledBarLinks?[link.id] != nil ? .cancelled:.issued
+        }
+        // Old builds retained accepted packet links but no issue ledger. An existing exact saved link can only
+        // receive a revision for that same set below; it cannot authorise a new completed set.
+        if packets.contains(where:{$0.barSet?.link==link}) {return .issued}
+        return .unknown
     }
-    private mutating func noteWithheldBarSet(_ set:FighterBarSet) {
-        guard linkedWrist,set.link == nil || set.link == barRequest else{return}
-        var ids=postStopUnresolvedBarIDs ?? [];ids.insert(set.id);postStopUnresolvedBarIDs=ids
+    private mutating func rememberCurrentBarRequest()->Bool {
+        guard let old=barRequest else{return true}
+        var issued=issuedBarLinks ?? []
+        if let saved=issued.first(where:{$0.id==old.id}) {return saved==old}
+        guard issued.count<Self.maxIssuedBarLinks else{return false}
+        issued.append(old);issuedBarLinks=issued;return true
+    }
+    @discardableResult mutating func issueBarRequest(_ link:FighterBarLink)->Bool {
+        guard active,linkedBarCapture,link.valid,link.workoutId==workoutId,rememberCurrentBarRequest() else{return false}
+        var issued=issuedBarLinks ?? []
+        guard issued.count<Self.maxIssuedBarLinks,!issued.contains(where:{$0.id==link.id}),!packets.contains(where:{$0.barSet?.link?.id==link.id}) else{return false}
+        issued.append(link);issuedBarLinks=issued
+        barRequest=link;barRevision=(barRevision ?? 0)+1;return true
+    }
+    @discardableResult mutating func cancelBarRequest(_ id:UUID,at:Double)->Bool {
+        guard active,at.isFinite,let current=barRequest,current.id==id,at>=current.requestedAt,!barSets.contains(where:{$0.link==current}),rememberCurrentBarRequest() else{return false}
+        var cancelled=cancelledBarLinks ?? [:];cancelled[id]=at;cancelledBarLinks=cancelled
+        barRequest=nil;barRevision=(barRevision ?? 0)+1;return true
+    }
+    var retainedPendingBarReceipts:[FighterUnresolvedBarReceipt] {
+        var result=unresolvedBarReceipts ?? []
+        for packet in packets where packet.kind == .barSet {
+            guard let set=packet.barSet else{continue}
+            if let stoppedAt,packet.measuredAt>stoppedAt {
+                result.append(.init(set:set,reason:"outside-workout-boundary"))
+            } else if set.complete==false && (linkDisposition(set.link) == .issued || set.link==nil) {
+                result.append(.init(set:set,reason:"unfinished-set"))
+            }
+        }
+        return result
+    }
+    var unresolvedBarAttempts:Int {
+        guard linkedBarCapture else{return 0}
+        let completed=Set(barSets.map(\.id))
+        return Set(retainedPendingBarReceipts.map{$0.set.id}).union((postStopUnresolvedBarIDs ?? []).subtracting(completed)).union(discardedUnresolvedBarIDs ?? []).count + (unresolvedBarReceiptOverflow == true ? 1:0)
+    }
+    @discardableResult private mutating func retainUnresolved(_ set:FighterBarSet,reason:String)->Bool {
+        guard linkedBarCapture else{return true}
+        let receipt=FighterUnresolvedBarReceipt(set:set,reason:reason)
+        var saved=unresolvedBarReceipts ?? []
+        if saved.contains(receipt) {return true}
+        guard saved.count<Self.maxUnresolvedBarReceipts else{unresolvedBarReceiptOverflow=true;return false}
+        saved.append(receipt);unresolvedBarReceipts=saved;return true
+    }
+    @discardableResult private mutating func noteWithheldBarSet(_ set:FighterBarSet)->Bool {
+        guard linkedBarCapture else{return true}
+        switch linkDisposition(set.link) {
+        case .cancelled:
+            // Phone cancellation and Watch completion clocks are not proven aligned.
+            if set.complete==false || barSets.contains(where:{$0==set}) {return true}
+            return retainUnresolved(set,reason:"cancellation-order-unproven")
+        case .unknown:return retainUnresolved(set,reason:"unissued-or-mismatched-link")
+        case .issued,.unlinked:
+            if let prior=barSets.first(where:{$0.id==set.id && $0.link==set.link}) {
+                return set.complete==false || prior==set || retainUnresolved(set,reason:"conflicting-completed-revision")
+            }
+            return retainUnresolved(set,reason:"outside-workout-boundary")
+        }
     }
     var transferComplete: Bool {
-        guard requiresPacketReceipt,!active,let final=transferFinalSequence else{return false}
+        guard requiresPacketReceipt,!active,unresolvedBarReceiptOverflow != true,let final=transferFinalSequence else{return false}
         let received=(transferReceivedSequences ?? Set(packets.map(\.sequence)))
         return received.count==final && received.allSatisfy{(1...max(1,final)).contains($0)}
     }
@@ -191,8 +270,8 @@ struct FighterWatchCapture: Codable {
             guard let wrist=p.wrist,wrist.valid,wrist.measuredAt==p.measuredAt else{return false}
         case .barSet:
             guard let set=p.barSet,set.valid,set.startedAt>=startedAt-2_000,set.endedAt<=p.measuredAt+2_000,
-                  set.link.map({$0.workoutId==workoutId}) ?? true else{return false}
-            noteWithheldBarSet(set)
+                  (linkedBarCapture || (set.link.map({$0.workoutId==workoutId}) ?? true)) else{return false}
+            guard noteWithheldBarSet(set) else{return false}
         case .state:
             guard let state=p.state,["starting","running","paused","ended","permission-error","error","motion-ready"].contains(state) else{return false}
         }
@@ -200,11 +279,27 @@ struct FighterWatchCapture: Codable {
     }
     @discardableResult mutating func noteDiscardedBarReceipt(_ p:FighterWatchPacket,now:Double)->Bool {
         guard requiresPacketReceipt,sealedAt==nil,p.sessionId==sessionId,p.kind == .barSet,
-              let set=p.barSet,set.valid,(!linkedWrist || (set.link.map{$0.workoutId==workoutId} ?? true)),p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
+              let set=p.barSet,set.valid,p.sequence>0,p.sequence<=120_000,p.measuredAt.isFinite,
               p.measuredAt>=startedAt,p.measuredAt<=(stoppedAt ?? min(now+2_000,startedAt+Self.maxDurationMs)),
               p.measuredAt<=now+2_000,transferFinalSequence.map({p.sequence<=$0}) ?? true else{return false}
         var seen=transferReceivedSequences ?? Set(packets.map(\.sequence))
         guard seen.insert(p.sequence).inserted else{return false}
+        if linkedBarCapture {
+            let status=linkDisposition(set.link)
+            let superseded=packets.contains{old in
+                guard let prior=old.barSet,prior.id==set.id,prior.link==set.link else{return false}
+                return prior==set || (prior.complete==true && set.complete==false) || (prior.edited==true && old.sequence>p.sequence && status == .issued)
+            }
+            // Only explicitly cancelled or superseded exact attempts are intentional discard receipts.
+            // Unknown, mismatched, conflicting or over-limit sets cannot silently complete a capture.
+            if status == .cancelled {
+                if set.complete != false && !superseded {
+                    guard retainUnresolved(set,reason:"cancellation-order-unproven") else{return false}
+                }
+            } else if status == .unknown || !superseded {
+                guard retainUnresolved(set,reason:status == .unknown ? "unissued-or-mismatched-link":"conflicting-or-unaccepted-set") else{return false}
+            }
+        }
         transferReceivedSequences=seen;return true
     }
     var command: FighterWatchCommand {.init(sessionId:sessionId,mode:mode,startedAt:startedAt,active:active,fitnessSyncId:fitnessSyncId,fitnessFinishAt:fitnessFinishAt,barRequest:barRequest,barRevision:barRevision,standaloneBarValidation:mode == .wristMotion && workoutId==nil && exerciseId==nil && setIndex==nil)}
@@ -221,8 +316,12 @@ struct FighterWatchCapture: Codable {
         stoppedAt = max(startedAt+1,min(at,startedAt+14_400_000));reason=why
         // Preserve delivered sequence identities even when late samples are trimmed.
         if requiresPacketReceipt,transferReceivedSequences==nil {transferReceivedSequences=Set(packets.map(\.sequence))}
-        if linkedWrist {for set in packets.filter({$0.measuredAt > stoppedAt!}).compactMap(\.barSet){noteWithheldBarSet(set)}}
+        let clippedBarPackets=linkedBarCapture ? packets.filter({$0.measuredAt > stoppedAt! && $0.barSet != nil}):[]
         packets.removeAll{$0.measuredAt > stoppedAt!}
+        for packet in clippedBarPackets {
+            // If retention is full, keep the already-received full packet in quarantined storage.
+            if let set=packet.barSet,!noteWithheldBarSet(set) {packets.append(packet)}
+        }
     }
     /// iOS often closes a phone app that is in a pocket, and the Watch then wakes it again. The Watch workout is still
     /// running, so carry on with the same capture and count the break. Past the four-hour limit it ends.
@@ -248,12 +347,18 @@ struct FighterWatchCapture: Codable {
         case .barSet:
             guard let s=p.barSet,s.valid,s.startedAt>=startedAt-2_000,s.endedAt<=(stoppedAt ?? now)+2_000,p.measuredAt>=startedAt else {invalidCount += 1;return false}
             let old=packets.filter{$0.kind == .barSet && $0.barSet?.id==s.id}
+            guard old.allSatisfy({$0.barSet?.link==s.link}) else{return false}
             if let link=s.link {
-                // Match only a phone request for this workout. A late/cancelled command cannot attach a set to a new lift.
-                guard link.workoutId == workoutId,
-                      link == barRequest || (s.complete==true && s.edited==true && old.contains(where:{$0.barSet?.link==link && $0.barSet?.complete==true})) else {return false}
+                // The exact issued uncancelled request survives a later request and app relaunch.
+                // The original link stays attached; a late A is never rebased onto current B.
+                guard linkDisposition(link) == .issued else{return false}
+                // One completed set identity per issued request. A conflicting second set is unresolved,
+                // not silently substituted or counted as an additional workout set.
+                guard !packets.contains(where:{$0.barSet?.id != s.id && $0.barSet?.link==link && $0.barSet?.complete==true}) else{return false}
+                if issuedBarLinks?.contains(link) != true,barRequest != link,!old.contains(where:{$0.barSet?.link==link}) {return false}
             }
             if old.contains(where:{$0.barSet?.complete==true}) && s.complete != true {return false}
+            if let prior=old.compactMap(\.barSet).first(where:{$0.complete==true}),prior != s,s.edited != true {return false}
             // The athlete can take a miscounted rep off a set. The later word on the same set stands.
             guard old.allSatisfy({$0.sequence<p.sequence}) else {return false}
             guard !old.isEmpty || packets.filter({$0.kind == .barSet}).count<60 else {invalidCount += 1;return false}
@@ -266,8 +371,8 @@ struct FighterWatchCapture: Codable {
         if requiresPacketReceipt {var seen=transferReceivedSequences ?? Set(packets.map(\.sequence));seen.insert(p.sequence);transferReceivedSequences=seen}
         packets.append(p);return true
     }
-    var barSets: [FighterBarSet] {packets.compactMap(\.barSet).filter{$0.complete != false}.sorted{$0.startedAt < $1.startedAt}}
-    var barProgress: [FighterBarSet] {packets.compactMap(\.barSet).filter{$0.complete == false && $0.link == barRequest}}
+    var barSets: [FighterBarSet] {packets.filter{packet in stoppedAt.map{end in packet.measuredAt<=end} ?? true}.compactMap(\.barSet).filter{$0.complete != false}.sorted{$0.startedAt < $1.startedAt}}
+    var barProgress: [FighterBarSet] {packets.filter{packet in stoppedAt.map{end in packet.measuredAt<=end} ?? true}.compactMap(\.barSet).filter{$0.complete == false && ($0.link==nil || linkDisposition($0.link) == .issued)}}
     var hr: [FighterWatchPacket] {packets.filter{$0.kind == .heartRate}.sorted{$0.measuredAt < $1.measuredAt}}
     func trace()->[[String:Any]] {
         var segment=0
@@ -288,7 +393,7 @@ struct FighterWatchCapture: Codable {
                 "reason":reason.map{$0 as Any} ?? NSNull(),"timingBasis":"watch-measured",
                 "fitnessOptedIn":FighterFitnessExport.validID(fitnessSyncId),
                 "fitnessFinishRequested":fitnessFinishAt != nil,
-                "transferAcknowledged":transferFinalSequence != nil,"transferComplete":transferComplete,"unresolvedBarAttempts":unresolvedBarAttempts,
+                "transferAcknowledged":transferFinalSequence != nil,"transferComplete":transferComplete,"unresolvedBarAttempts":unresolvedBarAttempts,"pendingBarReceipts":linkedBarCapture ? retainedPendingBarReceipts.map(\.dictionary):[],"pendingBarReceiptOverflow":unresolvedBarReceiptOverflow==true,
                 "confirmedMaxBpm":confirmedMaxBpm.map{$0 as Any} ?? NSNull(),
                 "observedCount":hr.count,"invalidCount":invalidCount,"interruptions":interruptions,
                 "lastMeasuredAt":latest.map{$0.measuredAt as Any} ?? NSNull(),"lastBpm":latest.flatMap{$0.bpm}.map{$0 as Any} ?? NSNull(),
