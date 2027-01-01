@@ -31,10 +31,10 @@ export function WorkoutHeartRateSummary({workoutId,startMs,endMs,blockId=null}){
   const refresh=()=>{if(busy)return;busy=true;liveWorkoutBlockReadout(workoutId,blockId).then(v=>{if(live)setPreview(v);}).catch(()=>{if(live)setPreview([]);}).finally(()=>{busy=false;});};
   refresh();const interval=setInterval(refresh,1500);return()=>{live=false;clearInterval(interval);};
  },[enabled,blockId,workoutId,rows?.length]);
- useEffect(()=>{if(!available()||!enabled||blockId||rows?.length||!workoutId)return;
+ useEffect(()=>{if(!available()||blockId||rows?.length||!workoutId)return;
   let n=0;const retry=()=>{if(n++<4)saveAutomaticWorkoutHR(workoutId,{startMs,endMs}).catch(()=>{});};
   retry();const interval=setInterval(retry,3000);return()=>clearInterval(interval);
- },[enabled,blockId,workoutId,rows?.length,startMs,endMs]);
+ },[blockId,workoutId,rows?.length,startMs,endMs]);
  if(!available()||(!enabled&&!rows?.length))return null;
  const records=rows||[];
  return <section aria-label={blockId?'Timed block heart rate':'Workout heart rate'} style={hrBox}>

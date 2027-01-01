@@ -136,21 +136,47 @@ export async function saveLinkedBarSpeed(workoutId,{storage=globalThis.window?.s
  await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending});
 }
 async function saveAutomaticWorkoutHRInner(workoutId,{storage=globalThis.window?.storage,strapBridge=strap(),watchBridge=watch(),startMs=null,endMs=null,pause=pauseFor}={}){
- const p=await readAutoWorkoutHR(storage);if(!p.enabled)return;
+ if(!storage||!workoutId)return;
  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
+ const p=await readAutoWorkoutHR(storage);
+ // The preference only decides whether to START future capture. An actual
+ // stopped linked recording must not be lost because a setting changed.
+ // Inspect both existing capture owners; never start or switch a device here.
+ const probes=await Promise.allSettled([Promise.resolve().then(()=>strapBridge?.status?.()),Promise.resolve().then(()=>watchBridge?.status?.())]);
+ const s=probes[0].status==='fulfilled'?probes[0].value:null,w=probes[1].status==='fulfilled'?probes[1].value:null;
+ const proof=s?.workoutProof?.workoutId===workoutId?s.workoutProof:null;
+ const watchCapture=w?.capture?.workoutId===workoutId&&w.capture.mode==='heart-rate'?w.capture:null;
+ if(proof&&watchCapture)throw Error('Two heart-rate captures match this workout. Keep both pending and check their source.');
+ if(!proof&&!watchCapture){
+  // Clean up an abandoned automatic strap scan only, never another active capture.
+  if(!s?.workoutProof&&s&&(strapTries.has(workoutId)||p.source==='chest-strap'&&attempted.has(workoutId)))await strapBridge.close?.();
+  const prior=p.source==='chest-strap'?probes[0]:p.source==='apple-watch'?probes[1]:null;
+  if(p.enabled&&prior?.status==='rejected')throw prior.reason;
+  return;
+ }
+ if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
+ const owner=proof?'chest-strap':'apple-watch',capture=proof||watchCapture;
+ if(capture.active!==false)return;
+ if(watchCapture&&w?.storageFault)throw Error('Watch capture storage unavailable.');
+ // A duplicate/ambiguous owner is not a second workout. Leave the
+ // pending capture intact rather than overwriting a saved record.
+ const existing=(await readSensorDiary(storage)).records.filter(r=>r.kind==='workout-heart-rate'&&r.workoutId===workoutId);
+ if(existing.some(r=>r.sourceKind!==owner||r.sessionId!==capture.sessionId))throw Error('A different heart-rate capture is already saved for this workout.');
  await Promise.allSettled([...(windowChecks.get(workoutId)||[])]);
+ if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
  const meta={blockWindows:hrWindowsFor(workoutId),workoutStartMs:startMs??actualStarts.get(workoutId),workoutEndMs:endMs??actualEnds.get(workoutId)};
- if(p.source==='chest-strap'){
-  const s=await strapBridge.status(),proof=s.workoutProof;
-  if(!proof&&attempted.has(workoutId)){await strapBridge.close();return;}
-  if(proof?.workoutId!==workoutId||proof.active!==false)return;
+ if(proof){
   if(proof.observedCount===0){await strapBridge.acknowledgeWorkout({sessionId:proof.sessionId});return;}
-  if(proof.observedCount<1)return;
+  if(!Number.isInteger(proof.observedCount)||proof.observedCount<1)return;
   const raw=await strapBridge.workoutResult();
+  if(raw?.workoutId!==workoutId||raw.sessionId!==proof.sessionId||raw.active!==false||raw.sourceKind!=='chest-strap')throw Error('Chest strap capture changed. No reading was cleared.');
+  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   await saveWorkoutReading({...raw,...meta},storage);await strapBridge.acknowledgeWorkout({sessionId:raw.sessionId});
  } else{
   const c=await settledHeartRateWatchCapture(watchBridge,workoutId,pause);
   if(!c)return;
+  if(c.sessionId!==watchCapture.sessionId)throw Error('Watch capture changed. No reading was cleared.');
+  if(sensorProfileReplacementPending())throw Error('Record transfer in progress.');
   // Only a proven terminal, complete zero-packet capture may be cleared automatically.
   if(!c.trace?.length&&!c.motionTrials?.length&&!c.barSets?.length){await watchBridge.discardSession({sessionId:c.sessionId,requireTransferComplete:true});return;}
   await saveWatchCapture({bridge:watchBridge,storage,sessionId:c.sessionId,replacementPending:sensorProfileReplacementPending,workoutMetadata:meta,requireTransferComplete:true});

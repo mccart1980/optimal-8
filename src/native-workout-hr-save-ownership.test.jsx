@@ -49,6 +49,11 @@ describe('save actual stopped linked HR, independent of future preferences',()=>
   expect((await readSensorDiary(s)).records).toEqual([]);
   expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();expect(wb.sealSession).not.toHaveBeenCalled();
  });
+ it('does not acknowledge a swapped strap result',async()=>{
+  const s=storage(),sb=strap(),wb=noWatch();sb.workoutResult.mockResolvedValue({...strapRecord,sessionId:'replacement'});
+  await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:sb,watchBridge:wb})).rejects.toThrow(/changed/);
+  expect((await readSensorDiary(s)).records).toEqual([]);expect(sb.acknowledgeWorkout).not.toHaveBeenCalled();
+ });
  it('never saves a second conflicting source for a workout that already has a record',async()=>{
   const s=storage('apple-watch'),wb=watch();await saveWorkoutReading(strapRecord,s);
   await expect(saveAutomaticWorkoutHR('session',{storage:s,strapBridge:noStrap(),watchBridge:wb,pause:async()=>{}})).rejects.toThrow(/source|capture/i);
