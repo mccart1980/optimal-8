@@ -1,7 +1,7 @@
 import React from 'react';
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup,act} from '@testing-library/react';
-const fixture=vi.hoisted(()=>({capture:null,strap:{status:vi.fn(async()=>({phase:'idle',workoutProof:null})),startWorkoutCapture:vi.fn(async()=>({phase:'connected'})),scan:vi.fn(async()=>({phase:'scanning'}))},watch:{status:vi.fn(),sealSession:vi.fn(),discardSession:vi.fn(),beginSession:vi.fn()}}));
+const fixture=vi.hoisted(()=>({capture:null,strap:{status:vi.fn(async()=>({phase:'idle',workoutProof:null})),startWorkoutCapture:vi.fn(async()=>({phase:'connected'})),scan:vi.fn(async()=>({phase:'scanning'})),releaseDiagnostic:vi.fn(async()=>({phase:'idle'}))},watch:{status:vi.fn(),sealSession:vi.fn(),discardSession:vi.fn(),beginSession:vi.fn()}}));
 vi.mock('@capacitor/core',async original=>{const actual=await original();return {...actual,Capacitor:{...actual.Capacitor,isNativePlatform:()=>true,getPlatform:()=>'ios'},registerPlugin:(name,opts)=>({FighterHeartRate:fixture.strap,FighterWatch:fixture.watch}[name]||actual.registerPlugin(name,opts))};});
 vi.mock('./native-timekeeper.js',()=>({queueEndAlert:vi.fn(async()=>{}),queueTimerAlerts:vi.fn(async()=>{}),queueLiveActivity:vi.fn(async()=>{}),nativeKeepAwake:vi.fn(async()=>{}),nativeImpact:vi.fn(async()=>{}),playNativeCue:vi.fn(async()=>{})}));
 import App from './App.jsx';
@@ -69,6 +69,16 @@ describe('fixed workout capture start provenance',()=>{
   prepare();await open(null,{failWrite:true});
   fireEvent.click(screen.getByTestId('hero-go'));
   await act(async()=>{await new Promise(r=>setTimeout(r,1800));});
+  expect(fixture.watch.beginSession).not.toHaveBeenCalled();
+ });
+
+ it('a freshly persisted start also launches exactly one H10 capture',async()=>{
+  prepare();fixture.strap.status.mockImplementation(async()=>({phase:'connected',workoutProof:null,rememberedWorkoutDevice:true}));
+  await open(null,{source:'chest-strap'});
+  expect(fixture.strap.startWorkoutCapture).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByTestId('hero-go'));
+  await waitFor(()=>expect(fixture.strap.startWorkoutCapture).toHaveBeenCalledWith(expect.objectContaining({workoutId,profileGeneration:'invented-generation'})),{timeout:4000});
+  expect(fixture.strap.startWorkoutCapture).toHaveBeenCalledTimes(1);
   expect(fixture.watch.beginSession).not.toHaveBeenCalled();
  });
 });
