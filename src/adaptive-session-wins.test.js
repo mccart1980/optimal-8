@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgressionAdvice,adaptivePreviousContext} from './adaptive-ledger.js';
 import {rememberAdaptiveLoadStep,loadStepKey} from './adaptive-load-steps.js';
 import {exerciseTitle} from './exercise-how.js';
 import {sessionWins,winsLines,progressLines,gymWeek,gymDaysTrained,trainedIn} from './adaptive-session-wins.js';
@@ -134,12 +134,24 @@ describe('After a workout: up from last time, only inside the app’s own number
   const after=train(between.reduce((l,s)=>train(l,s.date),amber),mon3.date,{kg:()=>60});
   expect(say(after,mon3.date).some(x=>/^Up from/.test(x))).toBe(false);
  });
- it('more than three lifts up: three named, the rest counted',()=>{
+ it('only lifts with an actual positive offer from the last comparable visit earn the line',()=>{
   const weighted=mon2.blocks.filter(b=>b.sets&&!b.unloaded&&loadStepKey(b.id));expect(weighted.length).toBeGreaterThan(3);
   let l=week1();for(const b of weighted)l=rememberAdaptiveLoadStep(l,b.id,2.5);
-  const lines=say(train(l,mon2.date,{kg:()=>62.5}),mon2.date),ups=lines.filter(x=>/^Up from/.test(x));
-  expect(ups).toHaveLength(3);
-  const n=weighted.length-3;expect(lines).toContain(`And ${n} more ${n===1?'lift':'lifts'} up from last time.`);
+  const eligible=weighted.filter(b=>{
+   const a=adaptiveProgressionAdvice(l,b.id,mon2.date,b,{readiness:'G',increment:l.loadSteps?.[loadStepKey(b.id)]??null}),prev=adaptivePreviousContext(l,b.id,mon2.date);
+   return !!prev&&prev.status==='completed'&&prev.dose==='normal'&&(prev.variant??null)===(b.variant??null)&&a.benchmarkDate===prev.date&&['increase','reps'].includes(a.suggestion?.kind)&&a.suggestion.kg>=62.5&&(!Number.isInteger(a.suggestion.targetReps)||a.suggestion.targetReps>=b.reps[1]);
+  });
+  expect(eligible).toHaveLength(2); // This real fixture has only two supported comparisons, not every weighted lift.
+  const done=train(l,mon2.date,{kg:()=>62.5}),w=sessionWins(done,rec(done,mon2.date),{adult:true});
+  expect(w.up.map(x=>x.id)).toEqual(eligible.map(b=>b.id));
+  expect(winsLines(w).filter(x=>/^Up from/.test(x.text))).toHaveLength(2);
+ });
+ it('formatting more than three already-qualified comparisons names three and counts the rest',()=>{
+  // Formatting only: made-up lines that have already passed the model's checks.
+  const comparisons=Array.from({length:5},(_,i)=>({id:'fixture-'+i,name:'Fixture '+i,kg:62.5,reps:6,wasKg:60,wasReps:6,wasDate:'2026-12-28'}));
+  const lines=winsLines({status:'completed',week:null,sets:0,totalKg:0,first:[],up:comparisons}).map(x=>x.text);
+  expect(lines.filter(x=>/^Up from/.test(x))).toHaveLength(3);
+  expect(lines).toContain('And 2 more lifts up from last time.');
  });
 });
 
