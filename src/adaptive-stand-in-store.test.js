@@ -207,8 +207,11 @@ describe('A save that cannot be written in the form every build can open is refu
   const next=train(got.ledger,wed1.date);await store.save(next,got);const text=JSON.parse(p.text());
   expect(text.revision).toBe(2);expect(text.ledger.sessions[id]).toEqual(file(stuck(done).sessions[id]));expect(text.ledger.sessions[wed1.id].status).toBe('completed');
   // the athlete is told: this build opens it, older ones cannot, and a backup comes first
-  const w=keptStandIn((await store.read()).ledger.sessions[id]);expect(w.older).toMatch(/Older versions of the app cannot open this workout/);expect(w.older).toMatch(/backup/);
-  expect(keptStandIn(fromSaved(withOther(saved0)).sessions[id]).older).toBe(null);
+  const now0=(await store.read()).ledger,w=keptStandIn(now0.sessions[id],now0);expect(w.older).toMatch(/Older versions of the app cannot open this workout/);expect(w.older).toMatch(/backup/);
+  expect(keptStandIn(withOther(saved0).sessions[id],withOther(saved0)).older).toBe(null);
+  // it does not hang on a note: any stand-in day with no saved form is told, and one that has a saved form is not
+  expect(keptStandIn(done.sessions[id],{...done,plans:[]})).toMatchObject({lines:[],unread:null});expect(keptStandIn(done.sessions[id],{...done,plans:[]}).older).toMatch(/cannot open/);
+  expect(keptStandIn(done.sessions[id],done)).toBe(null);expect(keptStandIn(open.sessions[id],open)).toBe(null);
   // the same record changed in any way is not carried through
   const now=await store.read(),touched={...now.ledger,sessions:{...now.ledger.sessions,[id]:{...now.ledger.sessions[id],standIn:{v:2,kept:'changed'}}}};
   const before=p.text();await expect(store.save(touched,now)).rejects.toThrow(StandInSaveError);expect(p.text()).toBe(before);
@@ -240,6 +243,8 @@ describe('What a note still holds is shown, on its own and read only',()=>{
  it('a malformed note: the whole sets are shown, the broken part is said to be there, and nothing is thrown',()=>{
   const broken={...s0,sets:{...s0.sets,[to.id+':0']:{exerciseId:to.id,index:0,weight:'heavy',reps:5,completed:true}}};
   const k=standInKept({standIn:{...n,swaps:[broken]}});expect(k.kind).toBe('apart');expect(k.unread).toBe(true);expect(k.items[0].sets.length).toBe(to.sets-1);
+  // listed only under its own key, once, and inside the stand-in's own number of sets
+  const one=s0.sets[to.id+':0'];for(const sets of [{...s0.sets,'copy':one},{...s0.sets,[to.id+':'+to.sets]:{...one,index:to.sets}},{...s0.sets,[to.id+':1']:one}]){const q=standInKept({standIn:{...n,swaps:[{...s0,sets}]}});expect(q.unread).toBe(true);expect(new Set(q.items[0].sets.map(x=>x.index)).size).toBe(q.items[0].sets.length);expect(q.items[0].sets.every(x=>x.index<to.sets)).toBe(true);}
   for(const x of [null,'x',5,[],{},{v:1},{v:1,swaps:[]},{v:1,swaps:[null]},{v:1,swaps:[{from:'a',to:{id:'b'}}]},{v:'1',swaps:[s0]}]){const q=standInKept({standIn:x});expect(q.kind).toBe('unreadable');expect(q.unread).toBe(true);expect(q.items).toEqual([]);expect(keptStandIn({standIn:x}).unread).toMatch(/cannot be read/);}
   expect(keptStandIn({standIn:{v:1,swaps:[{...s0,to:{...s0.to,id:'made-up'},sets:{'made-up:0':{exerciseId:'made-up',index:0,weight:10,reps:5,completed:true}}}]}}).lines[0].text).toMatch(/^An exercise this version does not know, in place of Back squat: 10 kg × 5 reps/);
  });

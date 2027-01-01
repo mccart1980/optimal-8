@@ -127,7 +127,8 @@ export function standInKept(r){
  const items=[];let unread=Object.keys(n).some(k=>!['v','done','swaps'].includes(k));
  for(const x of n.swaps){
   if(!obj(x)||typeof x.from!=='string'||!obj(x.to)||typeof x.to.id!=='string'||!obj(x.sets)){unread=true;continue;}
-  const rows=Object.values(x.sets),ok=rows.filter(s=>whole(s,x.to.id));if(ok.length<rows.length)unread=true;
+  // a set is listed only under its own key, once, and inside the number of sets the stand-in had
+  const rows=Object.entries(x.sets),most=Number.isInteger(x.to.sets)&&x.to.sets>0?x.to.sets:0,ok=rows.filter(([key,s])=>whole(s,x.to.id)&&s.index<most&&key===x.to.id+':'+s.index).map(([,s])=>s);if(ok.length<rows.length)unread=true;
   items.push({from:x.from,to:x.to.id,sets:ok.filter(s=>s.completed).sort((a,b)=>a.index-b.index)});
  }
  return {kind:items.length?'apart':'unreadable',items,unread};

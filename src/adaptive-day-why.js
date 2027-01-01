@@ -23,13 +23,15 @@ const WHEN={today:'you have hard combat training today',tomorrow:'you have hard 
 const sentence=t=>t[0].toUpperCase()+t.slice(1)+'.';
 // eased: today's session is not the planned one (an amber or red check). Then only what is still true is said.
 // held: training is stopped today, for any reason.
-export function dayWhy(plan,session,{eased=false,held=false}={}){
+// liftsToday: today's own session, after the check, still has lifting in it.
+export function dayWhy(plan,session,{eased=false,held=false,liftsToday=true}={}){
  const week=weekOf(plan,session);if(held||!week||plan.coachSource||!Array.isArray(session.blocks))return [];
  const notes=Array.isArray(session.warnings)?session.warnings:[],noted=re=>notes.some(t=>re.test(t)),adjusted=String(session.adjustment||'');
  const out=[],hard=Object.values(plan.profile?.combat||{}).includes('hard'),near=hardCombatNear(plan,session.day),works=session.blocks.some(b=>['strength','accessory','power','interval'].includes(b.kind));
  if(week.phase==='recovery')return ['This is a planned lighter week. You do less on purpose, so you recover.'];
  // the athlete's own switch carries a safety line of its own, and it is needed on the day, not at set-up
- if(noted(SPARRING_DOSE))return ['Today has a small strength dose, because you chose that for a hard sparring day. Leave at least six hours between it and sparring.','If you are sore, tired or have taken a hard knock, do the easy version or leave it out.'];
+ if(noted(SPARRING_DOSE)&&!liftsToday)return ['Your plan had a small strength dose today, because you chose that for a hard sparring day. Today’s check took it out.'];
+ if(noted(SPARRING_DOSE))return [(eased?'Today has a smaller strength dose than planned, because':'Today has a small strength dose, because')+' you chose that for a hard sparring day. Leave at least six hours between it and sparring.','If you are sore, tired or have taken a hard knock, do the easy version or leave it out.'];
  const gives=notes.map(t=>TRADE.exec(t)?.[1]).find(Boolean);
  if(gives&&!eased)out.push('Jumps or throws go first today, while you are fresh. To make room, today leaves out '+gives+'.');
  if(!works&&hard){

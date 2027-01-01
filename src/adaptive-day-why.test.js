@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {createAdaptivePrescription} from './adaptive-prescription.js';
+import {doseForReadiness} from './adaptive-prescription-core.js';
 import {dayWhy,hardCombatNear} from './adaptive-day-why.js';
 
 /* WHY TODAY LOOKS LIKE THIS (1 January 2027; Claude). Invented athletes. The acceptance test is a consultant's: a
@@ -41,7 +42,9 @@ describe('Why today looks like this',()=>{
  });
  it('the sparring-day strength choice carries its safety line on the day itself',()=>{
   const p=plan({days:['mon','thu'],minutes:45,combat:{tue:'hard',thu:'hard'},combatMinutes:{tue:90,thu:90},equipment:[...full,'sparring-day-strength']}),thu=days(p).filter(({w,s})=>s.day==='thu'&&w.phase!=='recovery'&&s.blocks.some(b=>b.kind==='strength'));
-  expect(thu.length).toBeGreaterThan(5);for(const {s} of thu)for(const eased of [false,true]){const t=dayWhy(p,s,{eased}).join(' ');expect(t).toMatch(/because you chose that/);expect(t).toMatch(/at least six hours/);expect(t).toMatch(/hard knock, do the easy version or leave it out/);}
+  expect(thu.length).toBeGreaterThan(5);for(const {s} of thu)for(const eased of [false,true]){const t=dayWhy(p,s,{eased}).join(' ');expect(t).toMatch(eased?/^Today has a smaller strength dose than planned, because you chose that/:/^Today has a small strength dose, because you chose that/);expect(t).toMatch(/at least six hours/);expect(t).toMatch(/hard knock, do the easy version or leave it out/);}
+  // a red check takes the lifting out of the day: then the line says that, and asks for nothing
+  for(const {s} of thu){expect(doseForReadiness(s,'R',{equipment:full}).blocks.some(b=>b.kind==='strength')).toBe(false);expect(dayWhy(p,s,{eased:true,liftsToday:false})).toEqual(['Your plan had a small strength dose today, because you chose that for a hard sparring day. Today’s check took it out.']);}
  });
  it('says it plainly: two lines at most, whole sentences, no codes',()=>{
   const seen=new Set();for(const [combat,combatMinutes] of [...three,...others])for(const priority of ['strength','balanced','engine']){const p=plan({combat,combatMinutes,priority,days:['mon','wed','fri','sat']});for(const {s} of days(p)){const t=dayWhy(p,s);expect(t.length).toBeLessThanOrEqual(2);t.forEach(x=>seen.add(x));}}
