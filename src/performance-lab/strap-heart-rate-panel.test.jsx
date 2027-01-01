@@ -159,3 +159,50 @@ it('blocks a new strap scan while an unreadable pending workout receipt is retai
   expect(await screen.findByText('SCAN FOR CHEST STRAPS')).toBeTruthy();
  } finally {confirm.mockRestore();cleanup();}
 });
+
+describe('recovered workout clearing from the morning scan',()=>{
+ afterEach(cleanup);
+ it('offers previous workout save in place, retains its exact diary metadata, and enables normal scan without changing morning values',async()=>{
+  const f=fixture(),use=vi.fn();
+  const recovered={...result,reason:'phone-relaunched',interruptions:1};
+  await f.response({workoutProof:{...recovered,trace:undefined}});
+  f.bridge.workoutResult.mockResolvedValue(recovered);
+  // Simulate a prior successful durable save with the ack lost.
+  const {saveWorkoutReading}=await import('./sensor-diary.js');
+  await saveWorkoutReading({...recovered,workoutStartMs:recovered.startedAt-1000,workoutEndMs:recovered.startedAt+9000},f.storage);
+  const before=(await readSensorDiary(f.storage)).records;
+  render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={use} morningDate="2027-01-04"/>);
+  const pending=await screen.findByRole('button',{name:'SAVE PREVIOUS WORKOUT HR'});
+  expect(screen.getByRole('button',{name:'START SCAN'})).toBeDisabled();
+  expect(screen.getByText(/Partial workout reading recovered/)).toBeTruthy();
+  await act(async()=>fireEvent.click(pending));
+  expect((await readSensorDiary(f.storage)).records).toEqual(before);
+  expect(f.bridge.acknowledgeWorkout).toHaveBeenCalledExactlyOnceWith({sessionId:result.sessionId});
+  expect(screen.getByRole('button',{name:'START SCAN'})).toBeEnabled();
+  expect(use).not.toHaveBeenCalled();
+ });
+ it('does not save or acknowledge a different underlying receipt after the previous workout action is tapped',async()=>{
+  const f=fixture();await f.response({workoutProof:{...result,trace:undefined}});
+  f.bridge.workoutResult.mockResolvedValue({...result,sessionId:'unexpected'});
+  render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={vi.fn()} morningDate="2027-01-04"/>);
+  await screen.findByRole('button',{name:'SAVE PREVIOUS WORKOUT HR'});
+  await click('SAVE PREVIOUS WORKOUT HR');
+  expect(f.bridge.acknowledgeWorkout).not.toHaveBeenCalled();
+  expect((await readSensorDiary(f.storage)).records).toEqual([]);
+  expect(screen.getByRole('alert')).toHaveTextContent(/changed/i);
+ });
+ it('explicitly clears an empty recovered receipt only after confirmation and never writes a reading',async()=>{
+  const f=fixture(),use=vi.fn(),empty={...result,observedCount:0,trace:[],reason:'phone-relaunched'};
+  await f.response({workoutProof:{...empty,trace:undefined}});
+  f.bridge.workoutResult.mockResolvedValue(empty);
+  const confirm=vi.spyOn(window,'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  try{
+   render(<StrapHeartRatePanel {...f} mode="morning" onMorningReading={use} morningDate="2027-01-04"/>);
+   await screen.findByRole('button',{name:'DISCARD EMPTY WORKOUT CAPTURE…'});
+   await click('DISCARD EMPTY WORKOUT CAPTURE…');expect(f.bridge.acknowledgeWorkout).not.toHaveBeenCalled();
+   await click('DISCARD EMPTY WORKOUT CAPTURE…');expect(f.bridge.acknowledgeWorkout).toHaveBeenCalledWith({sessionId:result.sessionId});
+   expect((await readSensorDiary(f.storage)).records).toEqual([]);
+   expect(screen.getByRole('button',{name:'START SCAN'})).toBeEnabled();expect(use).not.toHaveBeenCalled();
+  }finally{confirm.mockRestore();}
+ });
+});
