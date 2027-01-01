@@ -65,7 +65,9 @@ function Left({ label, left, target, unit, testid, fighter }) {
     </div>);
 }
 
-export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid, usual, fighter }) {
+/* `own` (the flexible programme, adults): the quick buttons and the one-tap list are this athlete's own log and nothing
+   else (food-own-meals.js). Without it the page is the fixed programme's, unchanged. */
+export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals, now, recent, surplus, setSurplus, boxSw, mid, usual, fighter, own = false }) {
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(null);
   const [at, setAt] = useState("");
@@ -78,7 +80,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
   const nm = t ? nextMeal({entries,now,left}) : {first:true,done:false};
   const read = useMemo(() => (picked ? null : readEntry(text, { mine, cook, usual })), [text, picked, JSON.stringify(mine), JSON.stringify(cook), JSON.stringify(usual || {})]);
   const preview = picked ? { items: [Object.assign({ name: picked.n, amount: "1 meal" }, picked)], total: picked, ok: true } : read;
-  const late = t ? lateProtein(left,now) : null;
+  const late = t && !own ? lateProtein(left,now) : null;   /* a named drink is the fixed programme's; it is not suggested to anyone else */
   /* breakfasts before eleven, dinners from four, the rest any time */
   const fitsTime = (m, at) => (m.slot === "breakfast" ? at < 11 * 60 : m.slot === "dinner" ? at >= 16 * 60 : true);
   const ideas = nm.first || nm.done ? [] : suggest(meals.filter((m) => fitsTime(m, Math.max(nm.at, now || 0))), nm.aim, left, 3);
@@ -192,7 +194,7 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
             </div>)}
           {!picked && !text ? <div style={Object.assign({}, bdy, { fontSize: FS.meta, color: C.ash, lineHeight: 1.45, marginTop: 8 })}>The weight, then the food. The numbers show before you add it, so it's a calculator too.</div> : null}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-            {["ufit bottle", "half a bottle", "banana"].concat((recent || []).filter((r) => ["ufit bottle", "half a bottle", "banana", "ufit", "bottle"].indexOf(String(r).trim().toLowerCase()) < 0).slice(0, 4)).map((s, i) => (
+            {(own ? (recent || []).slice(0, 6) : ["ufit bottle", "half a bottle", "banana"].concat((recent || []).filter((r) => ["ufit bottle", "half a bottle", "banana", "ufit", "bottle"].indexOf(String(r).trim().toLowerCase()) < 0).slice(0, 4))).map((s, i) => (
               <button key={i} onClick={() => fill(s)} style={Object.assign({}, bdy, { fontSize: FS.meta, fontWeight: 600, color: C.chalk, background: soft(C.ash), border: "none", borderRadius: 999, padding: "8px 14px", minHeight: 44, cursor: "pointer", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{s === "ufit bottle" ? "UFIT bottle" : s === "half a bottle" ? "Half a bottle" : s === "banana" ? "Banana" : s}</button>))}
           </div>
           {preview && preview.items.length ? (
@@ -290,11 +292,12 @@ export function FoodToday({ bud, entries, setEntries, mine, setMine, cook, meals
       {/* YOUR MEALS: the old menu, one tap each */}
       <Card s={{ padding: 0 }}>
         <button onClick={() => setShowMeals(!showMeals)} aria-expanded={showMeals} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", background: "transparent", border: "none", padding: "0 16px", minHeight: 56, cursor: "pointer" }}>
-          <span style={cap()}>Your meals, one tap each</span>
+          <span style={cap()}>{own ? "Eaten before, one tap each" : "Your meals, one tap each"}</span>
           <span aria-hidden="true" style={{ color: C.ash, display: "flex", transform: showMeals ? "rotate(180deg)" : "none", transition: "transform .2s" }}><Icon n="down" size={18} /></span>
         </button>
         {showMeals ? (
           <div data-testid="meal-list" style={{ padding: "0 16px 8px" }}>
+            {own && !meals.length ? <div style={Object.assign({}, bdy, { fontSize: FS.body, color: C.ash, lineHeight: 1.45, borderTop: "1px solid " + C.line, padding: "12px 0" })}>Nothing here yet. What you log shows here, ready to use again.</div> : null}
             {meals.map((m) => (
               <button key={m.id} onClick={() => { pick(m); toTop(); }} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 10, textAlign: "left", background: "transparent", border: "none", borderTop: "1px solid " + C.line, padding: "8px 0", minHeight: 52, cursor: "pointer" }}>
                 <span style={Object.assign({}, bdy, { fontSize: FS.body, color: C.chalk, lineHeight: 1.25 })}>{m.n}</span>
