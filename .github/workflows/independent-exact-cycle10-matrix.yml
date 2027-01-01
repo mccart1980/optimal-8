@@ -1,0 +1,35 @@
+name: Independent exact round 6 Claude matrix replay
+on:
+  push:
+    branches: [fighter-cycle10-independent-exact-matrix]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 0961f1de600208a4bb6f01c5ff6c277d5f810909
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify exact source and run public synthetic challenge
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0961f1de600208a4bb6f01c5ff6c277d5f810909"
+          node scripts/audit-cycle10-claude-review-challenge-matrix.mjs "$RUNNER_TEMP/cycle10-exact-matrix.json"
+      - name: Verify summary counts and provenance
+        if: always()
+        run: |
+          node -e 'const x=require(process.env.RUNNER_TEMP+"/cycle10-exact-matrix.json"); const t={source:x.source,cases:x.cases,pass:x.pass,fail:x.fail,information:x.information,notApplicable:x.notApplicable}; console.log("EXACT_MATRIX "+JSON.stringify(t)); if(t.source!=="0961f1de600208a4bb6f01c5ff6c277d5f810909"||t.pass+t.fail+t.information+t.notApplicable!==t.cases)process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-cycle10-0961-public-synthetic-matrix
+          path: ${{ runner.temp }}/cycle10-exact-matrix.json
+          retention-days: 14
