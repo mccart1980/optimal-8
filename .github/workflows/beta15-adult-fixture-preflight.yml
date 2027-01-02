@@ -1,0 +1,50 @@
+name: Exact old Beta14 adult fixture preflight
+on:
+  push:
+    branches: [proof-beta15-adult-fixture-jan2]
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 2097453463dce1993801a8d177cd6b624ab749a3
+      - run: test "$(git rev-parse HEAD)" = "2097453463dce1993801a8d177cd6b624ab749a3"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Validate exact prior source fixture with Vite transform
+        run: |
+          cat > src/beta15-upgrade-fixture-proof.test.js <<'NODE'
+          import {it} from 'vitest';
+          import {writeFileSync} from 'node:fs';
+          import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval} from './adaptive-ledger.js';
+          import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
+          it('creates and validates prior adult partial record',()=>{
+          const start='2026-12-28';
+          const input={id:'upgrade-proof-adult',version:1,start,age:35,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','space','bike','rings'],combat:{}};
+          let ledger=appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:start,confirmed:true});
+          const session=ledger.plans[0].weeks[0].sessions.find(x=>x.date===start);
+          if(!session)throw Error('Old adult fixture has no dated scheduled workout');
+          ledger=beginAdaptiveSession(ledger,start,{today:start,readiness:'G',cleared:true});
+          const block=ledger.sessions[session.id].dose.blocks.find(b=>b.sets>=2&&b.reps&&!b.unloaded);
+          if(!block)throw Error('Old adult fixture has no loaded two-set block');
+          ledger=logAdaptiveSet(ledger,session.id,{exerciseId:block.id,index:0,kg:0,reps:block.reps[0],rir:3,completed:true});
+          ledger=logAdaptiveSet(ledger,session.id,{exerciseId:block.id,index:1,kg:2.5,reps:block.reps[0],rir:3,completed:true});
+          const timed=ledger.sessions[session.id].dose.blocks.find(b=>!b.sets&&!b.intervals&&b.minutes);
+          if(timed)ledger=logAdaptiveBlock(ledger,session.id,{exerciseId:timed.id,seconds:137,completed:true});
+          const intervals=ledger.sessions[session.id].dose.blocks.find(b=>b.intervals);
+          if(intervals)ledger=logAdaptiveInterval(ledger,session.id,{exerciseId:intervals.id,index:0,workSeconds:70,recoverySeconds:0,completed:true});
+          const envelope=validateAdaptiveBackup({schema:1,revision:3,ledger});
+          if(ledger.sessions[session.id].status!=='started')throw Error('Old adult fixture is not a partial workout');
+          writeFileSync(process.env.FIGHTER_UPGRADE_FIXTURE_FILE,JSON.stringify(envelope));
+          console.log('PASS prior source produced validated adult partial workout, actual zero kg and decimal kg sets, optional timed/interval rows present:',!!timed,!!intervals);
+          });
+          NODE
+          FIGHTER_UPGRADE_FIXTURE_FILE="$RUNNER_TEMP/adult-fixture.json" ./node_modules/.bin/vitest run src/beta15-upgrade-fixture-proof.test.js
+          test -s "$RUNNER_TEMP/adult-fixture.json"
