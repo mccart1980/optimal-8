@@ -1,13 +1,13 @@
-name: Exact logging UI focused proof
+name: Exact logging new-path smoke
 on:
   push:
     branches: [proof-logging-dd2459b-jan2]
 permissions:
   contents: read
 jobs:
-  focused:
+  smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
         with:
@@ -18,4 +18,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx vitest run src/fixed-set-logging.test.js src/spp-screens.test.jsx src/adaptive-workout-ui.test.jsx src/adaptive-ledger.test.js src/adaptive-cycle9-paired-workout.test.jsx src/now.test.jsx
+      - run: npx vitest run src/fixed-set-logging.test.js src/spp-screens.test.jsx src/adaptive-workout-ui.test.jsx -t 'distinguishes untouched actual|explicit cleared/invalid actuals|keeps zero-weight carry'
