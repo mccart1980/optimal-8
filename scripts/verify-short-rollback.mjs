@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession} from '../src/adaptive-ledger.js';
-import {markAdaptiveShort,finishAdaptiveShort} from '../src/adaptive-records.js';
-import {validateAdaptiveLedger} from '../src/adaptive-backup-schema.js';
-import {shortPlan,shortSessionDone} from '../src/adaptive-short-session.js';
+import {register} from 'node:module';
+register('data:text/javascript,'+encodeURIComponent(`import {readFile} from 'node:fs/promises';import {fileURLToPath} from 'node:url';
+export async function resolve(specifier,context,next){if(specifier.endsWith('?raw')){const r=await next(specifier.slice(0,-4),context);return {...r,url:r.url+'?raw',shortCircuit:true};}return next(specifier,context);}
+export async function load(url,context,next){if(url.endsWith('?raw'))return {format:'module',shortCircuit:true,source:'export default '+JSON.stringify(await readFile(fileURLToPath(url.slice(0,-4)),'utf8'))};return next(url,context);}`));
+const {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,stopAdaptiveSession}=await import('../src/adaptive-ledger.js');
+const {markAdaptiveShort,finishAdaptiveShort}=await import('../src/adaptive-records.js');
+const {validateAdaptiveLedger}=await import('../src/adaptive-backup-schema.js');
+const {shortPlan,shortSessionDone}=await import('../src/adaptive-short-session.js');
 
 const oldRoot=process.argv[2];if(!oldRoot)throw Error('Pass the exact prior source checkout.');
 const {validateAdaptiveLedger:oldValidate}=await import(pathToFileURL(join(oldRoot,'src/adaptive-backup-schema.js')).href);

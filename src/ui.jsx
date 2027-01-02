@@ -164,6 +164,9 @@ body { overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; -moz-os
 .o8-root[data-narrow] .o8-side { flex-direction: column !important; align-items: stretch !important; text-align: left !important; }
 .o8-root[data-narrow] .o8-side > * { text-align: left !important; max-width: 100%; }
 .o8-root[data-narrow] .o8-plan article [data-still] { display: none !important; }
+/* A live exercise film is not a still. On a very narrow screen keep the title and controls on their own row, then the selected film. */
+.o8-root[data-narrow] .o8-plan article .o8-adaptive-exercise-head { flex-wrap: wrap; }
+.o8-root[data-narrow] .o8-plan article .o8-adaptive-active-film { flex: 0 0 100%; order: 1; display: flex; justify-content: flex-start; }
 .o8-root[data-narrow] .o8-tile-pic { display: none !important; }
 .o8-root[data-narrow] .o8-bar-end { width: auto !important; }
 .o8-root[data-narrow] .o8-plan article h4 { font-size: 16px; }

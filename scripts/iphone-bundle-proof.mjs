@@ -378,13 +378,16 @@ await journey('pain held partial workout is review-only, with no writable resume
 });
 
 
-await journey('native live workout animates only its selected approved film and labels missing film',async({phone,facts})=>{
- const p=phone({width:375});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
+for(const [width,height,textSize] of [[320,568,'xl'],[375,667,'xl'],[390,844,'n']])await journey('native live workout animates only its selected approved film and labels missing film: '+width+' '+textSize,async({phone,facts})=>{
+ const p=phone({width,height});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await p.close();const st=p.record('o8s-settings');st.textSize=textSize;p.disk['o8s-settings']=JSON.stringify(st);page=await p.open();await checks(page);
  const day=await toWorkout(page);await day.getByRole('button',{name:'START WORKOUT'}).click();const w=region(page,'Adaptive workout');
  const missing=w.locator('article[data-exercise="goblet"]'),mapped=w.locator('article[data-exercise="chest-row"]');
  await missing.waitFor();await openCard(missing);assert.match(await missing.getByTestId('adaptive-no-video').innerText(),/No video for this exercise yet/);assert.equal(await missing.getByRole('button',{name:'SHOW ME'}).count(),0);
  assert.equal(await w.getByTestId('inline-studio').count(),0);await openCard(mapped);const v=mapped.getByTestId('inline-studio');await v.waitFor();
  const state=await v.evaluate(e=>({src:e.getAttribute('src'),muted:e.muted}));assert.match(state.src,/uniform\/cs_row-u1\/quarter\.mp4$/);assert.equal(state.muted,true);assert.equal(await w.getByTestId('inline-studio').count(),1);
+ const layout=await mapped.evaluate(card=>{const head=card.querySelector('.o8-adaptive-exercise-head'),film=head.querySelector('.o8-adaptive-active-film'),title=head.querySelector('h4'),fr=film.getBoundingClientRect(),tr=title.getBoundingClientRect();return {narrow:document.querySelector('.o8-root')?.dataset.narrow==='1',visible:fr.width>0&&fr.height>0,stacked:fr.top>=tr.bottom-1,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};});
+ assert.equal(layout.visible,true,'selected film must stay visible, including large text');assert.ok(layout.overflow<=1,'selected film causes horizontal overflow');if(layout.narrow)assert.equal(layout.stacked,true,'narrow header must give title and controls their own row');
+ facts.layout=layout;facts.viewport={width,height,textSize};
  assert.equal(await mapped.getByTestId('adaptive-no-video').count(),0);await p.shot('selected-approved');await mapped.getByRole('button',{name:'HIDE DETAILS'}).click();assert.equal(await w.getByTestId('inline-studio').count(),0);
  facts.activeFilm=state;facts.missingExercise='Goblet squat: instruction-only fallback as no approved clip';facts.scope='DOM-selected clip ownership only; actual iPhone playback still not proven';
 });
