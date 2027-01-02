@@ -1,4 +1,5 @@
 import React from "react";
+import "./workout-glance.css";
 import { C, soft, dsp, bdy, mno, big, cap, mmss, RAD, FS, Icon } from "./ui.jsx";
 import { beatAt } from "./sound.js";
 
@@ -69,28 +70,30 @@ const restColour = (state) => state === "final" ? C.bad : state === "warning" ? 
 const restLabel = (t,state) => t.done ? (t.missed ? "REST OVER" : "COMPLETE") : state==="paused" ? "PAUSED" : state==="final" ? "GET READY" : state==="warning" ? "LAST 10 SECONDS" : "REST";
 const restRemaining = (t) => Math.max(0,Math.min(1,t.left/(t.steps[0].s||1)));
 function RestDock({ T, bottom }) {
-  const t=T.t,state=restState(t),col=restColour(state),ten=!t.done && t.left<=10;
-  return <div data-testid="timer-dock" data-rest-state={state} className="sheet o8-rest-clock" style={{position:"fixed",left:0,right:0,bottom,zIndex:70,padding:"0 8px 8px",pointerEvents:"none"}}>
-    <div style={{maxWidth:624,margin:"0 auto",background:C.raise,border:"1px solid "+C.line,borderRadius:RAD.l,boxShadow:C.lift,overflow:"hidden",pointerEvents:"auto"}}>
+  const t=T.t,state=restState(t),col=restColour(state),ten=t.run&&!t.done && t.left<=10;
+  return <div data-testid="timer-dock" data-rest-state={state} className="sheet o8-rest-clock o8-rest-dock" style={{position:"fixed",left:0,right:0,bottom,zIndex:70,padding:"0 8px 8px",pointerEvents:"none"}}>
+    <div className="o8-rest-dock-panel" style={{maxWidth:624,margin:"0 auto",background:C.raise,border:"1px solid "+col,borderRadius:RAD.l,boxShadow:C.lift,overflow:"hidden",pointerEvents:"auto"}}>
       {t.mute||t.missed||(t.scr&&!t.done)?<div style={{padding:"8px 8px 0"}}><PhoneAlerts T={T} compact/></div>:null}
       <div aria-hidden="true" style={{height:4,background:soft(C.chalk)}}><div style={{width:(restRemaining(t)*100)+"%",height:"100%",background:col,transition:"width .25s linear,background-color .3s ease"}}/></div>
-      <div style={{display:"flex",alignItems:"center",gap:6,padding:"8px 8px 9px 12px"}}>
-        <button aria-label="Open the timer" onClick={()=>T.setOpen(true)} style={{flex:1,minWidth:0,background:"transparent",border:"none",padding:0,cursor:"pointer",textAlign:"left",color:C.chalk}}>
+      <div className="o8-rest-dock-content">
+        <button className="o8-rest-dock-reading" aria-label="Open the timer" onClick={()=>T.setOpen(true)} style={{background:"transparent",border:"none",padding:0,cursor:"pointer",textAlign:"left",color:C.chalk}}>
           <span data-testid="timer-title" className="o8-sr">{t.title}</span>
-          <span style={{display:"flex",alignItems:"center",gap:4,minWidth:0}}><Icon n="timer" size={15} c={C.ash}/><span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.micro,overflowWrap:"anywhere"})}>{ten?"REST":restLabel(t,state)}</span>{ten?<span data-testid="dock-ten" style={Object.assign(cap(col),{fontSize:FS.micro,whiteSpace:"nowrap"})}>LAST 10</span>:null}</span>
-          <span data-testid="timer-count" style={Object.assign({},big,{fontSize:"clamp(32px,10vw,43px)",lineHeight:1.06,fontWeight:800,letterSpacing:-1.5,color:col})}>{t.done?"0:00":mmss(t.left)}</span>
-          {t.next?<span style={{display:"block",fontSize:FS.micro,color:C.ash,overflowWrap:"anywhere",lineHeight:1.3,fontWeight:700}}>{t.next}</span>:null}
+          <span data-testid="timer-part" style={Object.assign(cap(col),{fontSize:FS.micro,letterSpacing:.3})}>{ten?<span data-testid="dock-ten">{restLabel(t,state)}</span>:restLabel(t,state)}</span>
+          <span data-testid="timer-count" style={Object.assign({},big,{lineHeight:1.06,fontWeight:850,letterSpacing:-1.5,color:col})}>{t.done?"0:00":mmss(t.left)}</span>
+          {t.next?<span className="o8-rest-dock-next" style={{fontSize:FS.micro,color:C.chalk,lineHeight:1.25,fontWeight:700}}>{t.next}</span>:null}
         </button>
-        {!t.done?<button onClick={T.extendRest} aria-label="Add 15 seconds" style={Object.assign(roundBtn(48),{borderRadius:RAD.m,background:C.card,color:C.chalk,fontSize:FS.meta,fontWeight:800})}>+15</button>:null}
-        <button onClick={T.toggle} disabled={t.done} aria-label={t.run?"PAUSE":"START"} style={Object.assign(roundBtn(48),{background:C.accent,color:C.on,opacity:t.done ? .4 : 1})}><Icon n={t.run?"pause":"play"} size={22}/></button>
-        <button onClick={T.skip} disabled={t.done} aria-label="SKIP" style={Object.assign(roundBtn(44),{background:soft(C.chalk),color:C.chalk,opacity:t.done ? .4 : 1})}><Icon n="skip" size={19}/></button>
-        <button onClick={T.close} aria-label="Close timer" style={Object.assign(roundBtn(44),{background:"transparent",color:C.ash})}><Icon n="close" size={20}/></button>
+        <div className="o8-rest-dock-controls" data-rest-done={t.done?"1":undefined}>
+          {!t.done?<button onClick={T.extendRest} aria-label="Add 15 seconds" style={Object.assign(roundBtn(48),{borderRadius:RAD.m,background:C.card,color:C.chalk,fontSize:FS.meta,fontWeight:800})}>+15</button>:null}
+          <button onClick={T.toggle} disabled={t.done} aria-label={t.run?"PAUSE":"START"} style={Object.assign(roundBtn(48),{background:C.accent,color:C.on,opacity:t.done ? .4 : 1})}><Icon n={t.run?"pause":"play"} size={22}/></button>
+          <button onClick={T.skip} disabled={t.done} aria-label="SKIP" style={Object.assign(roundBtn(44),{background:soft(C.chalk),color:C.chalk,opacity:t.done ? .4 : 1})}><Icon n="skip" size={19}/></button>
+          <button onClick={T.close} aria-label="Close timer" style={Object.assign(roundBtn(44),{background:C.card,color:C.chalk})}><Icon n="close" size={20}/></button>
+        </div>
       </div>
     </div>
   </div>;
 }
 function RestFull({ T }) {
-  const t=T.t,state=restState(t),col=restColour(state),ten=!t.done&&t.left<=10;
+  const t=T.t,state=restState(t),col=restColour(state),ten=t.run&&!t.done&&t.left<=10;
   const quiet={minHeight:58,display:"flex",justifyContent:"center",alignItems:"center",borderRadius:RAD.m,border:"1px solid "+C.line,background:C.raise,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer",gap:5};
   return <div data-testid="timer-full" data-rest-state={state} className="fade o8-rest-clock" style={{position:"fixed",inset:0,background:C.ink,zIndex:100,display:"flex",flexDirection:"column",padding:"calc(16px + env(safe-area-inset-top)) 20px calc(12px + env(safe-area-inset-bottom))",overflowY:"auto"}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
@@ -115,9 +118,9 @@ function RestFull({ T }) {
       </div>
       <span data-testid="rest-next-set" style={Object.assign({},dsp,{color:C.chalk,fontSize:FS.lead,fontWeight:800,overflowWrap:"anywhere",lineHeight:1.3})}>{t.done?(t.soundTest?"Sound test finished.":t.next||"Ready for your next set."):state==="paused"?"Resume when you are ready.":(t.next||"Next set when the bell rings")}</span>
     </div>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1.35fr 1fr",gap:8}}>
+    <div className="o8-rest-full-controls">
       <button onClick={T.skip} disabled={t.done} style={Object.assign({},quiet,{opacity:t.done ? .4 : 1})}>SKIP</button>
-      <button onClick={T.toggle} disabled={t.done} style={Object.assign({},quiet,{background:C.accent,color:C.on,fontSize:FS.body,opacity:t.done ? .4 : 1})}>{t.done?"DONE":t.run?"PAUSE":"START"}</button>
+      <button className="o8-rest-primary" onClick={T.toggle} disabled={t.done} style={Object.assign({},quiet,{background:C.accent,color:C.on,fontSize:FS.body,opacity:t.done ? .4 : 1})}>{t.done?"DONE":t.run?"PAUSE":"START"}</button>
       <button onClick={T.extendRest} disabled={t.done} style={Object.assign({},quiet,{opacity:t.done ? .4 : 1})}>+15 SEC</button>
     </div>
     <details style={{marginTop:8}}><summary style={{fontSize:FS.meta,color:C.ash,minHeight:44,padding:"12px 4px",cursor:"pointer"}}>Timer options</summary><div style={{display:"flex",gap:8}}><button onClick={T.reset} style={{...quiet,flex:1}}>RESET</button><button onClick={T.close} style={{...quiet,flex:1}}>CLOSE TIMER</button></div></details>
