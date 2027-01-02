@@ -8,7 +8,7 @@ import {focusGoalUnavailable} from './adaptive-focus-delivery.js';
 // prescribes is changed.
 const EVERYTHING=['dumbbells','bench-adjustable','barbell','rack','cable','bike','treadmill','outdoor-route'];
 const NAMES={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
-const WORK={power:'Explosive work',engine:'Engine work'};
+const WORK={power:'Explosive work',engine:'Cardio'};
 const noSport=Object.fromEntries(WEEKDAYS.map(d=>[d,0]));
 const canBuild=raw=>{try{return !focusGoalUnavailable(createAdaptivePrescription(raw));}catch{return null;}};
 const list=days=>days.map(d=>NAMES[d]).join(', ').replace(/, ([^,]*)$/,' or $1');
@@ -38,7 +38,7 @@ export function goalCheck(page,raw){
  }
  if(page==='place'){
   if(canBuild(raw)!==false)return null;
-  return {text:raw.priority==='engine'?'Engine work needs a safe place to walk or run, a bike or a treadmill. Choose one you have, or start with strength.':`${work} can’t be built with this equipment. Start with strength.`};
+  return {text:raw.priority==='engine'?'Cardio needs a safe place to walk or run, a bike or a treadmill. Choose one you have, or start with strength.':`${work} can’t be built with this equipment. Start with strength.`};
  }
  return null;
 }
