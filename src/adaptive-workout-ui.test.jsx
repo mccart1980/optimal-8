@@ -91,3 +91,28 @@ it('distinguishes approved active films, still previews and exercises without a 
  fireEvent.click(within(mapped).getByRole('button',{name:'HIDE DETAILS'}));
  expect(within(mapped).queryByTestId('inline-studio')).toBeNull();
 });
+
+it('keeps zero-weight carry and disables competing row saves while a deferred write is pending',async()=>{
+ const {emptyAdaptiveLedger}=await import('./adaptive-ledger.js');
+ let ledger=emptyAdaptiveLedger(),revision=0,release=null,hold=false;
+ const store={read:async()=>({ledger,revision}),save:async next=>{if(hold)await new Promise(r=>{release=r});ledger=next;return {ledger,revision:++revision};}};
+ render(<AdaptivePreviewPanel startDate="2026-12-28" store={store}/>);
+ await waitFor(()=>expect(screen.getByRole('button',{name:'PREVIEW MY WEEK'})).toBeEnabled());
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));fireEvent.click(screen.getByRole('button',{name:'USE THIS PLAN IN FICTIONAL TEST'}));
+ fireEvent.click(within(await screen.findByRole('region',{name:'Fictional active programme'})).getAllByRole('button')[0]);
+ fireEvent.change(screen.getByLabelText('Simulated readiness'),{target:{value:'G'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:/Simulate clearance/}));fireEvent.click(screen.getByRole('button',{name:'START TEST WORKOUT'}));
+ await waitFor(()=>expect(screen.getAllByRole('button',{name:'HIDE DETAILS'})).toHaveLength(1));
+ const rows=screen.getAllByRole('group',{name:/Set \d/}),first=rows[0],second=rows[1];
+ const fill=(row,w)=>{fireEvent.change(within(row).getByLabelText(/weight kg/),{target:{value:w}});fireEvent.change(within(row).getByLabelText(/Reps$/),{target:{value:'8'}});fireEvent.change(within(row).getByLabelText(/RIR/),{target:{value:'3'}});};
+ fill(first,'0');hold=true;fireEvent.click(within(first).getByRole('button',{name:'LOG SET'}));
+ expect(within(second).getByRole('button',{name:'LOG SET'})).toBeDisabled();
+ expect(screen.getByText('Saving your workout change…')).toBeTruthy();hold=false;release();
+ await waitFor(()=>expect(within(first).getByRole('button',{name:'UPDATE LOGGED SET'})).toBeEnabled());
+ expect(within(second).getByLabelText(/weight kg/).value).toBe('0');fill(second,'2.5');
+ fireEvent.click(within(second).getByRole('button',{name:'LOG SET'}));
+ await waitFor(()=>expect(within(second).getByRole('button',{name:'UPDATE LOGGED SET'})).toBeEnabled());
+ fireEvent.change(within(second).getByLabelText(/weight kg/),{target:{value:''}});
+ expect(within(second).getByRole('button',{name:'UPDATE LOGGED SET'})).toBeDisabled();
+ expect(Object.values(Object.values(ledger.sessions)[0].sets).map(x=>x.weight)).toEqual([0,2.5]);
+});

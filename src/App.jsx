@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
+import { actualValue, validWeight, validCount, fixedActualError } from "./fixed-set-logging.js";
 import { createPortal } from "react-dom";
 import { play, cueFor, beatAt, rehearse, previewCue, previewCountdown, stopAudition, soundLive, timerSoundPreferences, setMode as setSoundMode, MODES as SOUND_MODES } from "./sound.js";
 import { holdScreen, screenRefused } from "./screen.js";
@@ -2254,6 +2255,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
   /* a leg exercise stopped for pain: asking where */
   const [where, setWhere] = useState(false);
   const celebrated=useRef(new Set());
+  const [correction,setCorrection]=useState(null), [setLogError,setSetLogError]=useState(null);
   const fighterCard = true;
   let workoutContext = null, knownExercise = false;
   /* a card with a clock of its own: START is the button to press until it
@@ -2464,7 +2466,7 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
     const nudge0 = boxOn && !rx.comeback && SET_BY_SET.test(String(v(it.s, rx) || "")) ? setNudge(rows, so.reps, so.n, cur.w0n) : null;
     const nudge = nudge0 && nudge0.kind === "up" && (share < 1 || noUp) ? null : nudge0;
     const boxLater = boxOn && cur.w0 != null && Number(cur.w0n) > 0;
-    const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(\+\d+)?/) || [""])[0];
+    const repNum = typeof so.reps === "number" ? String(so.reps) : (String(so.reps || "").match(/^\d+(?:\.\d+)?(?:\+\d+)*/) || [""])[0];
     const velLift0 = b.vel && (it.mk === b.vel || it.mk === "cw_" + b.vel) && it.id !== "throw" && it.id !== "c_benchthrow" ? b.vel : null;
     /* a comeback week's bar is 10% light and a yellow morning's 7%: the speed is kept, and not judged against a target */
     const velLift = rx.comeback || ((yellow || red) && rx.guardOn) ? null : velLift0;
@@ -2496,10 +2498,13 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       setE(id,Object.assign({},cur,{sets:next},tag)); };
     const restLabelFor=i=>i==null||i<0?"Exercise complete":"Next: Set "+(i+1)+" of "+so.n+" · "+label(i);
     const restOwnerFor = i => dkey + "|" + card.key + "|" + id + "|" + i;
-    const tap = (i) => { cancelActiveLiftTempo(); const r = rows[i] || {};
-      if (r.ok) { put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
-      const d = { ok: true, r: r.r != null && r.r !== "" ? r.r : repNum, ...(fighterCard ? { loggedAt: Date.now() } : {}) };
-      if (md !== "bw") { d.w = r.w != null && r.w !== "" ? rowW(r) : defW(i); if (dayLoad < 1 || r.ws != null) d.ws = typedAt.ws; }
+    const countKind=sec?"seconds":unit===" m"?"metres":"reps";
+    const errorFor=(r,i,patch={})=>fixedActualError({weight:actualValue(patch,"w",actualValue(r,"w",defW(i))),reps:actualValue(patch,"r",actualValue(r,"r",repNum)),weightEdited:"w" in patch||!r.ok&&r.w!=null,repsEdited:"r" in patch||!r.ok&&r.r!=null,loaded:md!=="bw",kind:countKind});
+    const tap = (i) => { const r = rows[i] || {};
+      if (r.ok) { cancelActiveLiftTempo();setCorrection(null);setSetLogError(null);put(i, { ok: false }); if(fighterCard)cancelRestFor?.(restOwnerFor(i)); return; }
+      const err=errorFor(r,i,{...(r.w!=null?{w:rowW(r)}:{})});if(err){setSetLogError({id,i,err});return false;}cancelActiveLiftTempo();setSetLogError(null);
+      const d = { ok: true, r: actualValue(r,"r",repNum), ...(fighterCard ? { loggedAt: Date.now() } : {}) };
+      if (md !== "bw") { d.w = r.w != null ? rowW(r) : defW(i); if (dayLoad < 1 || r.ws != null) d.ws = typedAt.ws; }
       put(i, d);
       const score=setScore(d.w,d.r,md,bw);
       const currentBest=prior?rows.reduce((top,row)=>row?.ok?Math.max(top,setScore(row.w,row.r,md,bw)??top):top,prior.score):null;
@@ -2511,9 +2516,10 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       const j=Array.from({length:so.n},(_,k)=>k).find(k=>k!==i && !rows[k]?.ok);
       startRest(restLabelFor(j), fighterCard?restOwnerFor(i):null);
     } };
-    const label = (i) => { const r = rows[i] || {}; const reps = r.r != null && r.r !== "" ? r.r : repNum; const w = md === "bw" ? "" : (r.w != null && r.w !== "" ? rowW(r) : defW(i));
+    const label = (i) => { const r = rows[i] || {}; const reps = actualValue(r,"r",repNum); const w = md === "bw" ? "" : (r.w != null ? rowW(r) : defW(i));
+      if(!r.ok&&errorFor(r,i,{...(r.w!=null?{w:rowW(r)}:{})}))return "Enter actual numbers";
       const rs = reps ? reps + (card.rowTarget?(" reps"+(card.rowTarget.perSide?" per side":"")):unit) : (sec ? "hold" : "go");
-      return md === "bw" ? rs : w ? (md === "add" ? "+" : "") + w + " kg × " + rs : rs; };
+      return md === "bw" ? rs : w!=null&&w!=="" ? (md === "add" ? "+" : "") + w + " kg × " + rs : rs; };
     /* WHAT TO BEAT: last time's numbers for the same set, on its row */
     const was = last || lastSets(log, id, engDay || "9999-12-31", md);
     const wasRow = was ? (i) => { const p = was.sets[i]; if (!p) return null;
@@ -2600,16 +2606,20 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
       const kg = r[0] ? calc(it.mk, r[0]) : null; return (r[0] ? (kg ? kg[0] + " kg" : r[0] + "%") : "bar") + " × " + r[1]; }).join(" · ") : null;
     const editRow = quickI => {
     if(quickI<0)return null;
-    const quickRow=rows[quickI]||{}, quickW=quickRow.w!=null&&quickRow.w!==""?rowW(quickRow):defW(quickI), quickR=quickRow.r!=null&&quickRow.r!==""?quickRow.r:repNum;
+    const quickRow=rows[quickI]||{}, draftKey=dkey+"|"+id+"|"+quickI, draft=quickRow.ok&&correction?.key===draftKey?correction.patch:{}, quickW=actualValue(draft,"w",quickRow.w!=null?rowW(quickRow):defW(quickI)), quickR=actualValue(draft,"r",actualValue(quickRow,"r",repNum));
+    const edit=patch=>{setSetLogError(null);if(quickRow.ok)setCorrection({key:draftKey,patch:{...draft,...patch}});else put(quickI,patch);};
+    const err=errorFor(quickRow,quickI,draft);
     const stepVal=(field,value,delta)=>{const k=Number(value);if(value==null||String(value).trim()===""||!Number.isFinite(k))return;
-      put(quickI,{[field]:String(Math.max(0,Math.round((k+delta)*100)/100)),...(field==="w"?typedAt:{})});};
+      edit({[field]:String(Math.max(field==="w"?0:1,Math.round((k+delta)*100)/100)),...(field==="w"?typedAt:{})});};
     return <div data-testid="quick-set-edit" style={{display:"grid",gap:8,padding:8,borderRadius:RAD.s,background:C.ink}}>
       <div style={{...dsp,fontSize:FS.body,fontWeight:800}}>{quickRow.ok?"Correct logged set ":"Edit set "}{quickI+1}</div>
-      {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>put(quickI,{w:val,...typedAt})}/>
+      {md!=="bw"?<div><Input label={md==="add"?"Added weight (kg)":"Weight (kg)"} v={quickW} on={val=>edit({w:val,...typedAt})}/>
       <div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-weight-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" weight by "+stepKg+" kg"} disabled={quickW==null||String(quickW).trim()===""||!Number.isFinite(Number(quickW))} onClick={()=>stepVal("w",quickW,sg*stepKg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}{stepKg} kg</button>)}</div>
-      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(rowW(quickRow),rowRef)?<WeightAsk testid="quick-weight-check" text={weightAsk(rowW(quickRow),rowRef,rowFrom)} on={()=>put(quickI,{wok:String(quickRow.w)})}/>:null}</div>:null}
-      <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>put(quickI,{r:val})}/>
+      {quickRow.w!=null&&quickRow.w!==""&&String(quickRow.w)!==String(quickRow.wok)&&weightOff(rowW(quickRow),rowRef)?<WeightAsk testid="quick-weight-check" text={weightAsk(rowW(quickRow),rowRef,rowFrom)} on={()=>edit({wok:String(quickRow.w)})}/>:null}</div>:null}
+      <div><Input label={sec?"Seconds":unit===" m"?"Metres":"Reps"} v={quickR} on={val=>edit({r:val})}/>
       {String(quickR).trim()!==""&&Number.isFinite(Number(quickR))?<div style={{display:"flex",gap:8}}>{[-1,1].map(sg=><button key={sg} data-testid={"quick-reps-"+(sg<0?"minus":"plus")} aria-label={(sg<0?"Decrease":"Increase")+" "+(sec?"seconds":unit===" m"?"metres":"reps")+" by 1"} onClick={()=>stepVal("r",quickR,sg)} style={{flex:1,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.lead,fontWeight:800}}>{sg<0?"−":"+"}1</button>)}</div>:null}</div>
+      {quickRow.ok?<><button type="button" disabled={!Object.keys(draft).length||!!err} onClick={()=>{put(quickI,draft);setCorrection(null);setSetLogError(null);}} style={{minHeight:48}}>Save correction</button><button type="button" onClick={()=>setCorrection(null)} style={{minHeight:44}}>Cancel correction</button></>:null}
+      {err?<div role="status" style={{color:C.brass}}>{err}</div>:null}
       </div>;};
     body = (
       <div data-set-mode={md} data-set-unit={sec ? "s" : "reps"} data-set-id={id}>
@@ -2640,7 +2650,8 @@ function GymCardOne({ card, rx, week, macro, day, log, setLog, maxes, bw, ready,
         {live && isBallisticLoad(id) ? <div data-testid="ballistic-load-ceiling" style={{color:C.chalk,fontSize:T3,marginTop:8}}>{ballisticPrior && auto?.length ? "No heavier than " + auto.join("–") + " kg today. Lighter is fine: speed is what counts." : "Use last time's weight or lighter. Speed is what counts, so don't add weight."}</div> : null}
         {bestLine && !fighterCard ? <div data-testid="best-set" style={Object.assign({}, mno, { marginTop: 12, fontSize: T3, fontWeight: 700, color: C.warn, lineHeight: 1.4 })}>★ {bestLine}</div> : null}
         {it.k==="wr"&&!sec&&unit!==" m"&&nextI>=0&&slot&&live&&["G","Y"].includes(ready)&&!card.stopped?<LiftTempoControls key={dkey+"|"+id+"|"+nextI} allowed reps={so.reps} prescription={v(it.s,rx)} cue={v(it.cue,rx)} unilateral={/each (?:side|leg|arm)|\/side/i.test(String(v(it.s,rx)||"")+" "+String(so.reps||""))}/>:null}
-        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} watchSpeed={watchSpeed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        <SetButtons n={so.n} sets={rows} label={label} onTap={tap} adjust={fighterCard?null:adjust} editRow={fighterCard?editRow:null} onEditChange={()=>setCorrection(null)} bulkWeightValid={validWeight} bulkCountValid={v=>validCount(v,countKind)} bulkEdit={fighterCard&&nextI>=0?putPending:null} bulkWeight={md!=="bw"} bulkUnit={sec?"Seconds":unit===" m"?"Metres":"Reps"} nextPending={nextI} speed={speed} watchSpeed={watchSpeed} prev={fighterCard ? fighterPrev : wasRow} branded={fighterCard} next={slot ? nextI : -1} bests={bests} />
+        {setLogError?.id===id?<p role="alert" style={{color:C.brass}}>{setLogError.err}</p>:null}
         {fighterCard ? <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:8}}>
           {slot && card.rt!==0?<button data-testid="manual-set-rest" onClick={()=>startRest(restLabelFor(nextI))} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 118px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}><Icon n="timer" size={20}/> START REST · {mmss(restSecs)}</button>:null}
           {undoIndex>=0?<button data-testid="undo-last-set" onClick={()=>tap(undoIndex)} style={Object.assign({},dsp,{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:"1 1 135px",minHeight:52,borderRadius:RAD.m,border:"1px solid "+C.line,background:C.card,color:C.chalk,cursor:"pointer",fontSize:FS.meta,fontWeight:800})}>UNDO SET {undoIndex+1}</button>:null}
