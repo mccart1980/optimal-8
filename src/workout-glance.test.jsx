@@ -14,7 +14,7 @@ describe("fixed workout glanceable rows",()=>{
    expect(within(row).getByText("85 kg × 5")).toBeInTheDocument();
    expect(within(row).getByText("Today")).toBeInTheDocument();
    expect(within(row).getByText("87.5 kg × 5")).toBeInTheDocument();
-   expect(within(row).queryByText("★ NEW BEST")).toBeNull();
+   expect(within(row).queryByText("NEW BEST")).toBeNull();
    fireEvent.click(within(row).getByRole("button",{name:"Adjust next set"}));
    expect(tap).not.toHaveBeenCalled();
    expect(edit).toHaveBeenCalledWith(0);
@@ -23,7 +23,7 @@ describe("fixed workout glanceable rows",()=>{
    rerender(<SetButtons {...opts} sets={[{ok:true},{}]} bests={[0]} next={1} nextPending={1}/>);
    row=document.querySelector('[data-set-btn="1"]');
    expect(within(row).getByText("Recorded")).toBeInTheDocument();
-   expect(within(row).getByText("★ NEW BEST")).toBeInTheDocument();
+   expect(within(row).getByText("NEW BEST")).toBeInTheDocument();
    expect(within(document.querySelector('[data-set-btn="2"]')).getByText("—")).toBeInTheDocument();
    fireEvent.click(within(row).getByRole("button",{name:/Undo set 1/}));
    expect(tap).toHaveBeenCalledTimes(2);

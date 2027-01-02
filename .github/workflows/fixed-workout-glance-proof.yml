@@ -15,7 +15,7 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci
       - name: Actual component and fixed exercise flow tests
-        run: npx vitest run src/workout-glance.test.jsx src/gym-page.test.jsx src/native-timer-ui.test.jsx
+        run: npx vitest run src/workout-glance.test.jsx src/gym-page.test.jsx src/native-timer-ui.test.jsx src/readability.test.jsx src/spp-screens.test.jsx
       - name: Build proposed and frozen baseline without signing
         run: |
           set -euo pipefail

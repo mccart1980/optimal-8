@@ -519,7 +519,7 @@ describe("the pressure rounds and the ab finishes", () => {
     expect(modes(card)).toEqual(["bw:s_splank:s", "bw:s_deadbug:reps"]);
     const parts = card.querySelectorAll("[data-pair-part]");
     expect([...parts].map((p) => p.querySelectorAll("[data-set-btn]").length)).toEqual([2, 2]);
-    expect(parts[0].querySelector("[data-set-btn='1']").textContent).toMatch(/30 s$/);
+    expect(parts[0].querySelector("[data-set-btn='1'] [data-set-label]").textContent).toBe("30 s");
     fireEvent.click(setButton(parts[0],1));
     expect(screen.queryByTestId("timer-title")).toBe(null);
     fireEvent.click(setButton(parts[1],1));

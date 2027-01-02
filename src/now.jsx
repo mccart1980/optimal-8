@@ -171,7 +171,7 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, p
                 <span className="o8-set-glance-prior"><span className="o8-set-glance-label">Previous</span><span data-set-prev style={{...big,fontWeight:700,color:C.ash}}>{was||"—"}</span></span>
                 <span className="o8-set-glance-today"><span className="o8-set-glance-label">{ok?"Recorded":"Today"}</span><span data-set-label style={{...big,fontWeight:850,color:C.chalk}}>{label(i)}</span></span>
                 {editRow?<span className="o8-set-glance-correct">{editing===i?"Close editor":ok?"Correct set":"Adjust"}</span>:null}
-                {ok&&bests?.includes(i)?<span data-set-best className="o8-set-glance-best">★ NEW BEST</span>:null}
+                {ok&&bests?.includes(i)?<span data-set-best className="o8-set-glance-best">NEW BEST</span>:null}
               </button>
               <button className="o8-set-glance-log" type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{if(onTap(i)!==false){onEditChange?.();setEditing(null)}else setEditing(i)}} style={{borderRadius:RAD.s,background:ok?C.card:up?C.accent:C.card,color:ok?C.chalk:up?C.on:C.chalk,border:"1px solid "+(up?C.accent:C.line),cursor:"pointer",...dsp}}>
                 {ok?<Icon n="check" size={19}/>:null}<span>{ok?"UNDO":"LOG"}</span>
