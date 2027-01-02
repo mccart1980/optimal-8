@@ -1,0 +1,133 @@
+name: Exact successor flexible and fixed viewer sanity (unsigned)
+on:
+  push:
+    branches: [media-native-successor-proof-jan2]
+    paths: ['native-proof/film-simulator/**', '.github/workflows/media-native-successor.yml']
+permissions:
+  contents: read
+jobs:
+  native-film:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - name: Read exact source and create isolated simulator-only checkout
+        run: |
+          set -euo pipefail
+          SOURCE="$(tr -d '\r\n' < native-proof/film-simulator/source.txt)"
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 origin "$SOURCE"
+          git fetch --depth=1 origin c9cbbf0579d3fe811675101b5eb80478715442fb
+          OLD_MANIFEST="$(git show c9cbbf0579d3fe811675101b5eb80478715442fb:src/studio-uniform-sha.json | shasum -a 256)"
+          NEW_MANIFEST="$(git show "$SOURCE":src/studio-uniform-sha.json | shasum -a 256)"
+          test "$OLD_MANIFEST" = "$NEW_MANIFEST"
+          echo "Exact source manifest unchanged from c9: $NEW_MANIFEST"
+          git worktree add --detach "$RUNNER_TEMP/film-source" "$SOURCE"
+          test "$(git -C "$RUNNER_TEMP/film-source" rev-parse HEAD)" = "$SOURCE"
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/film-evidence"
+          python3 native-proof/film-simulator/prepare.py "$RUNNER_TEMP/film-source" "$GITHUB_WORKSPACE/native-proof/film-simulator/driver.js"
+      - name: Build actual iOS beta, unsigned, with proof-only collector
+        run: |
+          set -euo pipefail
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          cd "$RUNNER_TEMP/film-source"
+          npm ci --no-audit --no-fund
+          VITE_FIGHTER_BUILD_NUMBER=8 node native-proof/sync-beta.mjs beta
+          node --input-type=module < "$GITHUB_WORKSPACE/native-proof/film-simulator/adaptive-seed.mjs" > "$RUNNER_TEMP/film-adaptive-fixture.json"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/film-build" -xcconfig "$PWD/ios/DevelopmentBeta.xcconfig" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=8 build > "$RUNNER_TEMP/film-build.log" 2>&1 || { tail -n 140 "$RUNNER_TEMP/film-build.log"; exit 1; }
+          APP="$RUNNER_TEMP/film-build/Build/Products/Debug-iphonesimulator/App.app"
+          python3 native-proof/verify-product.py "$APP" beta 8 --commit "$SOURCE" --require-watch
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          # All packaged uniform film bytes must be identical to their exact-source assets.
+          python3 - "$APP" "$SOURCE" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          app=Path(sys.argv[1]); source=Path("public/uniform")
+          files=list(source.rglob("*.mp4"))
+          assert len(files)>100
+          manifest=json.loads(Path("src/studio-uniform-sha.json").read_text())
+          for f in files:
+              g=app/"public/uniform"/f.relative_to(source)
+              digest=hashlib.sha256(f.read_bytes()).hexdigest()
+              assert digest==manifest["uniform/"+str(f.relative_to(source))],str(f)
+              assert g.is_file() and digest==hashlib.sha256(g.read_bytes()).hexdigest(),str(f)
+          print(json.dumps({"exact_source":sys.argv[2],"unchanged_packaged_uniform_mp4_files":len(files)}))
+          PY
+      - name: Run fresh disposable flexible athlete first, then one fixed viewer sanity
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
+          BETA=com.optimalfighter.training.beta
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          for MODE in adaptive fixed; do
+            # Fresh installation and fresh app container for each synthetic athlete.
+            xcrun simctl terminate "$DEVICE" "$BETA" || true
+            xcrun simctl uninstall "$DEVICE" "$BETA" || true
+            xcrun simctl install "$DEVICE" "$APP"
+            xcrun simctl launch "$DEVICE" "$BETA"
+            DATA="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+            for i in {1..40}; do
+              if test -s "$DATA/Library/Application Support/FighterRecords/records-v1.json"; then break; fi
+              sleep 1
+            done
+            test -s "$DATA/Library/Application Support/FighterRecords/records-v1.json"
+            sleep 2
+            xcrun simctl terminate "$DEVICE" "$BETA"
+            python3 native-proof/film-simulator/seed.py "$DATA" "$MODE" "$RUNNER_TEMP/film-adaptive-fixture.json"
+            rm -f "$DATA/Documents/native-film-proof.json" "$DATA/Documents/native-film-proof-progress.json"
+            xcrun simctl launch "$DEVICE" "$BETA"
+            RESULT="$DATA/Documents/native-film-proof.json"
+            for i in {1..170}; do
+              if test -s "$RESULT"; then break; fi
+              sleep 1
+            done
+            xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/film-evidence/$MODE-screen.png" || true
+            PROGRESS="$DATA/Documents/native-film-proof-progress.json"
+            if test -s "$PROGRESS"; then cp "$PROGRESS" "$RUNNER_TEMP/film-evidence/$MODE-progress.json"; cat "$PROGRESS"; fi
+            if ! test -s "$RESULT"; then
+              echo "No $MODE simulator result; not a playback verdict."
+              exit 1
+            fi
+            cp "$RESULT" "$RUNNER_TEMP/film-evidence/$MODE-result.json"
+            cat "$RESULT"
+            python3 - "$RESULT" "$SOURCE" "$MODE" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r.get("source")==sys.argv[2], "Source marker mismatch"
+          assert r.get("fixture")==sys.argv[3], "Fixture mode mismatch"
+          print("native wrapper",r.get("nativeWrapper"))
+          assert r.get("nativeWrapper"),"WKWebView evidence missing"
+          if sys.argv[3]=="adaptive":
+              a=r.get("adaptive") or {}
+              print("adaptive selected expected:",a.get("expected"),"missing:",a.get("missing"),"inline:",(a.get("inline") or {}).get("forwardSeconds"),"show me:",(a.get("showMe") or {}).get("forwardSeconds"))
+              assert r.get("passed") and a.get("passed"), "Adaptive approved film/fallback assertion failed"
+          else:
+              c=(r.get("clips") or [{}])[0]
+              print("fixed sanity",c.get("figure"),"inline:",(c.get("inline") or {}).get("forwardSeconds"),"show me:",(c.get("showMe") or {}).get("forwardSeconds"),"viewer:",bool((c.get("viewer") or {}).get("passed")))
+              assert r.get("passed") and c.get("passed"), "Fixed video/viewer sanity failed"
+          PY
+          done
+      - name: Retain build tail and measured result
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/film-evidence"
+          if test -f "$RUNNER_TEMP/film-build.log"; then tail -n 160 "$RUNNER_TEMP/film-build.log" > "$RUNNER_TEMP/film-evidence/build-tail.log"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unsigned-native-film-clock-evidence
+          path: '${{ runner.temp }}/film-evidence'
+          retention-days: 7
