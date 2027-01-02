@@ -1910,3 +1910,31 @@ describe("THE EARLY START: the changes of Monday 14 December from Friday 11 Dece
     expect(page).toMatch(/Pause squat \(Thu\)/);
   });
 });
+
+it("explicit cleared/invalid actuals cannot log, zero weight and decimal corrections persist only on Save",async()=>{
+ await at(2027,2,15,spp());
+ let card=pick("Romanian Deadlift");
+ const row=()=>card.querySelector("[data-set-btn='1']");
+ const open=()=>{const b=row().querySelector("button");if(b.getAttribute("aria-expanded")!=="true")fireEvent.click(b);};
+ const entry=label=>within(within(card).getByTestId("quick-set-edit")).getByLabelText(label,{exact:true});
+ const stored=()=>Object.values(JSON.parse(localStorage.getItem("o8s-log")||"{}")).filter(e=>e.n==="Romanian Deadlift").at(-1)?.sets?.[0];
+ open();fireEvent.change(entry("Weight (kg)"),{target:{value:"0"}});
+ fireEvent.change(entry("Reps"),{target:{value:""}});
+ expect(entry("Reps").value).toBe("");
+ fireEvent.click(setButton(card,1));expect(row()).not.toHaveAttribute("data-set-logged");
+ fireEvent.change(entry("Reps"),{target:{value:"0"}});
+ fireEvent.click(setButton(card,1));expect(row()).not.toHaveAttribute("data-set-logged");
+ fireEvent.change(entry("Reps"),{target:{value:"8"}});
+ fireEvent.click(setButton(card,1));await waitFor(()=>expect(stored()).toMatchObject({ok:true,w:"0",r:"8"}));
+ open();fireEvent.change(entry("Weight (kg)"),{target:{value:""}});
+ expect(within(card).getByRole("button",{name:"Save correction"})).toBeDisabled();
+ expect(stored()).toMatchObject({ok:true,w:"0",r:"8"});
+ fireEvent.click(row().querySelector("button"));open();
+ expect(entry("Weight (kg)").value).toBe("0");
+ fireEvent.change(entry("Weight (kg)"),{target:{value:"2.5"}});
+ expect(stored().w).toBe("0");
+ fireEvent.click(within(card).getByRole("button",{name:"Save correction"}));
+ await waitFor(()=>expect(stored()).toMatchObject({ok:true,w:"2.5",r:"8"}));
+ cleanup();await at(2027,2,15,spp());card=pick("Romanian Deadlift");
+ expect(row().textContent).toContain("2.5 kg");fireEvent.click(setButton(card,1));await waitFor(()=>expect(stored().ok).toBe(false));
+});

@@ -10,7 +10,7 @@
 //   · each plan's own number. Session names start with it, so two plans can never share one.
 import { createYouthPlan, YOUTH_PLAN_VERSION } from './youth-plan.js';
 import { checkYouthPlan } from './youth-check.js';
-import { cleanIntake, youthStops, validDate, daysBetween, addDays, HEAD_DAYS, HEAD_STOP, HEAD_BACK } from './youth-intake.js';
+import { cleanIntake, youthStops, validDate, daysBetween, addDays, mondayOf, HEAD_DAYS, HEAD_STOP, HEAD_BACK } from './youth-intake.js';
 import { WEEKDAYS } from './youth-kit.js';
 import { weekReview } from './youth-day.js';
 
@@ -96,7 +96,9 @@ export function clearHead(record, clearedOn, today) {
 }
 
 /* ---------------- reading a saved record ---------------- */
-const entryValid = (e) => obj(e) && typeof e.done === 'boolean' && (e.effort === null || (Number.isInteger(e.effort) && e.effort >= 1 && e.effort <= 10)) && typeof e.pain === 'boolean';
+const validBlockList = (xs) => Array.isArray(xs) && xs.every(b => obj(b) && typeof b.name === 'string' && typeof b.target === 'string');
+const entryValid = (e) => obj(e) && typeof e.done === 'boolean' && (e.effort === null || (Number.isInteger(e.effort) && e.effort >= 1 && e.effort <= 10)) && typeof e.pain === 'boolean' &&
+  (e.reported === undefined || (['all','partial','none'].includes(e.reported) && e.done === (e.reported === 'all') && e.minutes === null && Number.isInteger(e.plannedMinutes) && e.plannedMinutes >= 0 && validBlockList(e.planned) && validBlockList(e.did) && (e.reported === 'none' ? !e.did.length : e.reported === 'all' ? e.did.length === e.planned.length && e.did.length > 0 : e.did.length > 0 && e.did.length <= e.planned.length)));
 // New weekly run overrides are complete pairs, never partial data that could silently lose a hard run.
 const weekRunsValid = (w) => {
   if (w.ownRuns === undefined && w.ownRunEffort === undefined) return true; // existing records use the usual week
@@ -105,7 +107,7 @@ const weekRunsValid = (w) => {
     WEEKDAYS.every((d) => Number.isInteger(runs[d]) && (runs[d] === 0 || runs[d] >= 10 && runs[d] <= 120) &&
       (runs[d] ? ['easy', 'moderate', 'hard', 'unsure'].includes(effort[d]) : effort[d] === 'none'));
 };
-const planValid = (p) => obj(p) && Array.isArray(p.weeks) && p.weeks.every((w) => obj(w) && weekRunsValid(w)) && Array.isArray(p.notes) && validDate(p.start);
+const planValid = (p) => obj(p) && Array.isArray(p.weeks) && p.weeks.every((w) => obj(w) && weekRunsValid(w)) && Array.isArray(p.notes) && validDate(p.start) && (p.availableFrom === undefined || (validDate(p.availableFrom) && p.availableFrom >= p.start && p.availableFrom <= addDays(p.start,6) && p.weeks[0]?.sessions.every(s=>s.date>=p.availableFrom)));
 // Anything that doesn't make sense is refused rather than guessed at. A record from before holds and history is brought up to date,
 // with nothing in it changed or dropped.
 export function readYouth(text) {
@@ -161,11 +163,21 @@ export const learningOpen = (record, today) => !headClosed(record, today) && rec
 /* ---------------- making and keeping a plan ---------------- */
 // The only way a plan is made in the app: every stop clear, every rule checked, or no plan. With the saved record, its head-knock
 // hold stops a new plan too, whatever the new answers say.
-export function makePlan(raw, start, today, record = null) {
+// The current week previews only dates that remain; a fully elapsed first week falls forward.
+// The whole weekly plan is created first, so nothing is compressed into fewer days.
+export function previewYouthPlan(raw, today, {id} = {}) {
+  const monday=mondayOf(today), whole=createYouthPlan(raw,monday,{id});
+  const first=whole.weeks[0], sessions=first.sessions.filter(s=>s.date>=today);
+  if(!sessions.length) return createYouthPlan(raw,addDays(monday,7),{id});
+  const partial={...whole,availableFrom:today,weeks:[{...first,...totals(first,sessions),off:first.off.filter(d=>addDays(monday,WEEKDAYS.indexOf(d))>=today)},...whole.weeks.slice(1)]};
+  // Never use a shortened first week if the verified resulting plan does not pass.
+  return checkYouthPlan(partial,partial.profile).length ? createYouthPlan(raw,addDays(monday,7),{id}) : partial;
+}
+export function makePlan(raw, start, today, record = null, currentWeek = false) {
   const stops = youthStops(raw, today), hold = headClosed(record, today);
   if (hold && !stops.some((s) => s.id === 'head')) stops.unshift({ id: 'head', text: headReturn(record, today) ? HEAD_BACK : HEAD_STOP });
   if (stops.length) return { plan: null, stops };
-  const id = 'yp' + ((record?.planNo || 0) + 1), plan = createYouthPlan(raw, start, { id }), faults = checkYouthPlan(plan, plan.profile);
+  const id = 'yp' + ((record?.planNo || 0) + 1), plan = currentWeek ? previewYouthPlan(raw,today,{id}) : createYouthPlan(raw, start, { id }), faults = checkYouthPlan(plan, plan.profile);
   if (faults.length) return { plan: null, stops: [{ id: 'check', text: 'The safety check stopped this plan. Change your days or times and try again.' }], faults };
   return { plan: { ...plan, version: YOUTH_PLAN_VERSION }, stops: [] };
 }
@@ -182,8 +194,19 @@ export function logSession(record, session, entry) {
   if (entry.done && validDate(s.date) && headClosed(record, s.date)) throw Error(HEAD_STOP);
   if (entry.done && dayStopped(record, s.date)) throw Error(DAY_STOP);
   if (entry.done && record.plan && validDate(s.date) && youthStops({ ...record.answers, screenedOn: record.screenedOn }, s.date).length) throw Error(DAY_STOP);
-  const { replace, ...rest } = entry;
+  const { replace, reportedBlocks, whole, ...rest } = entry;
   const was = s.title ? { date: s.date, title: s.title, minutes: s.minutes, stress: s.stress, did: (s.blocks || []).map((b) => ({ name: b.name, target: b.target })) } : {};
+  if(reportedBlocks !== undefined){
+    const blocks=s.blocks||[], seen=new Set();
+    if(!Array.isArray(reportedBlocks)||!s.title||typeof whole!=='boolean'||(whole&&reportedBlocks.length))throw Error('Check what you completed.');
+    const actual=whole?was.did:reportedBlocks.map(({index,name,target})=>{
+      const b=blocks[index];if(!Number.isInteger(index)||!b||seen.has(index)||target!==b.target||![b.name,...(b.swaps||[]).map(x=>x.name)].includes(name))throw Error('Check what you completed.');
+      seen.add(index);return {name,target};
+    });
+    if(entry.done!==((whole||actual.length===blocks.length)&&blocks.length>0&&!entry.pain))throw Error('Check what you completed.');
+    Object.assign(was,{plannedMinutes:s.minutes,planned:was.did,minutes:null,did:actual,reported:entry.done?'all':actual.length?'partial':'none'});
+    if(rest.check&&!actual.some(b=>blocks.some(x=>x.check&&[x.name,...(x.swaps||[]).map(y=>y.name)].includes(b.name))))delete rest.check;
+  }
   const next = { ...record, log: { ...record.log, [s.id]: { ...was, ...rest } } };
   return entry.pain && validDate(s.date) ? stopDay(next, s.date, 'pain') : next;      // pain in a session closes learning for the day too
 }
@@ -203,7 +226,7 @@ export const GAP_DAYS = 14;
 export function longGap(record, today) {
   const plan = record?.plan; if (!plan) return false;
   const past = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < today), done = Object.values(record.log).filter((e) => e.done && validDate(e.date)).map((e) => e.date).concat(past.filter((s) => record.log[s.id]?.done).map((s) => s.date));
-  const last = done.filter((d) => d < today).sort().at(-1) || '', from = last > plan.start ? last : plan.start, missed = past.filter((s) => s.date > last && !record.log[s.id]?.done);
+  const last = done.filter((d) => d < today).sort().at(-1) || '', from = last > (plan.availableFrom||plan.start) ? last : (plan.availableFrom||plan.start), missed = past.filter((s) => s.date > last && !record.log[s.id]?.done);
   return missed.length >= 2 && daysBetween(from, today) >= GAP_DAYS && today <= addDays(plan.start, plan.weeks.length * 7 - 1);
 }
 
@@ -263,13 +286,14 @@ export function setWeekDays(record, weekNo, combat, today, runs = {}) {
   const at = 'week ' + weekNo;
   // Only this week is replaced; all other weeks, previous sessions, logs and holds stay as they were.
   const candidate = (sessions) => {
-    const w = { ...made, ...days, settled: week.settled, ...totals(made, sessions), off: offFor(days, sessions) };
+    const w = { ...made, ...days, settled: week.settled, ...totals(made, sessions), off: offFor(days, sessions).filter(d=>weekNo!==1||!plan.availableFrom||addDays(week.monday,WEEKDAYS.indexOf(d))>=plan.availableFrom) };
     return { ...plan, weeks: plan.weeks.map((x) => (x.week === weekNo ? w : x)) };
   };
   const safe = (next) => !checkYouthPlan(next, next.profile).some((f) =>
     (f.where === at || f.where.startsWith(at + ' ') || f.where === 'plan' || f.where === 'notes') &&
     !kept.some((s) => f.where === at + ' ' + s.day));
-  let fresh = made.sessions.filter((s) => s.date >= today && !kept.some((k) => k.day === s.day));
+  const earliest = weekNo===1 && plan.availableFrom && plan.availableFrom>today ? plan.availableFrom : today;
+  let fresh = made.sessions.filter((s) => s.date >= earliest && !kept.some((k) => k.day === s.day));
   // Drop new work until the actual combined schedule passes. Historical work is not erased or rewritten even if it conflicts.
   for (;;) {
     const all = [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)), next = candidate(all);

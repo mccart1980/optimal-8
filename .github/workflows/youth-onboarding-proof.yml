@@ -1,0 +1,34 @@
+name: Youth onboarding native browser proof
+on:
+  push:
+    branches: [fighter-beta15-youth-onboarding-jan2, fighter-iphone-beta-onboarding-logging-jan2]
+permissions:
+  contents: read
+jobs:
+  youth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Youth screens, intake and schedule regression
+        run: npx vitest run src/youth-pathway/youth-screens.test.jsx src/youth-pathway/youth-week-schedule.test.js src/youth-pathway/youth-store.test.js --maxWorkers=2
+      - name: Build exact native personal and beta bundles
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm run build:native
+          mv dist-native "$RUNNER_TEMP/personal"
+          VITE_FIGHTER_PRODUCT_VARIANT=beta npm run build:native
+          mv dist-native "$RUNNER_TEMP/beta"
+      - name: Install browser driver
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-save playwright@1.56.1
+          command -v google-chrome >/dev/null || node "$RUNNER_TEMP/tools/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Fresh youth route, selection, duration and record evidence
+        run: PLAYWRIGHT_FROM="$RUNNER_TEMP/tools" CHROME="$(command -v google-chrome || true)" node scripts/youth-onboarding-proof.mjs "$RUNNER_TEMP/beta" "$RUNNER_TEMP/personal" "$RUNNER_TEMP/youth-onboarding"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: youth-onboarding-proof, path: "${{ runner.temp }}/youth-onboarding/", retention-days: 7}

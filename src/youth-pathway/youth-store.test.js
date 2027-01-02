@@ -4,7 +4,7 @@ import { createYouthPlan } from './youth-plan.js';
 import { HEALTH, CHECK_PRESETS, checkSeconds, addDays, cleanIntake } from './youth-intake.js';
 import { WEEKDAYS, movesFor } from './youth-kit.js';
 import { todayFor, DAY_QUESTIONS } from './youth-day.js';
-import { readYouth, makePlan, savedYouth, emptyYouth, logPractice, logSession, historyOf, longGap, headReturn, headClosed, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, okDay, stopDay, learningOpen, headHold, holdHead, canClear, clearHead, settleWeek, weekNeedsDays, setWeekDays, youthBackup, restoredYouth } from './youth-store.js';
+import { readYouth, makePlan, previewYouthPlan, savedYouth, emptyYouth, logPractice, logSession, historyOf, longGap, headReturn, headClosed, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, okDay, stopDay, learningOpen, headHold, holdHead, canClear, clearHead, settleWeek, weekNeedsDays, setWeekDays, youthBackup, restoredYouth } from './youth-store.js';
 import { parseFighterBackup } from '../backup-check.js';
 
 /* Every athlete here is made up. START is a Monday. */
@@ -140,4 +140,33 @@ describe('the fitness check is a choice', () => {
 describe('the checker works on its own', () => {
   it('stops anything over 85% of the week the stated limit allows', () => { const p = JSON.parse(JSON.stringify(start().plan)); p.weeks[0].sessions[0].minutes += 600; expect(checkYouthPlan(p, cleanIntake(athlete())).map((f) => f.rule)).toContain('weekly-hours'); });
   it('counts a day as hard whatever the plan calls it', () => { const p = JSON.parse(JSON.stringify(start().plan)), s = p.weeks[4].sessions.find((x) => x.blocks.some((b) => b.kind === 'hard')); s.stress = 'easy'; expect(checkYouthPlan(p, cleanIntake(athlete())).map((f) => f.rule)).toContain('hard-day-named'); });
+});
+
+describe('a real first week and evidence-only youth logs',()=>{
+  it('every start day keeps only remaining sessions, later weeks unchanged, and a complete remaining week advances',()=>{
+    for(let i=0;i<7;i++){
+      const today=addDays(START,i),a=athlete(),base=createYouthPlan(a,START,{id:'yp1'}),r=makePlan(a,START,today,emptyYouth(),true);expect(r.plan).not.toBeNull();
+      const p=r.plan,keep=base.weeks[0].sessions.filter(s=>s.date>=today);
+      expect(checkYouthPlan(p,p.profile)).toEqual([]);expect(p.weeks[0].sessions.every(s=>s.date>=today)).toBe(true);
+      if(p.start===START){expect(p.weeks[0].sessions).toEqual(keep);expect(p.weeks.slice(1)).toEqual(base.weeks.slice(1));expect(p.weeks[0].addedMinutes).toBe(keep.reduce((n,s)=>n+s.minutes,0));}
+      else expect(p.start).toBe(addDays(START,7));
+      let record=savedYouth(emptyYouth(),a,p,today);record=p.weeks[0].sessions.reduce((x,s)=>logSession(x,s,{done:true,effort:5,pain:false,reportedBlocks:[],whole:true}),record);
+      expect(settleWeek(record,p.weeks[1].monday).plan.weeks[1].stage).toBe(2);expect(again(record)).toEqual(record);
+      if(p.availableFrom>p.start){const revised=setWeekDays(record,1,a.combat,p.start);expect(revised.record.plan.weeks[0].sessions.every(s=>s.date>=today)).toBe(true);expect(revised.record.log).toEqual(record.log);expect(revised.record.plan.weeks.slice(1)).toEqual(p.weeks.slice(1));}
+    }
+  });
+  it('if all chosen days elapsed start next Monday, never mark them missed',()=>{
+    const a=athlete({extra:mins({mon:45})}),p=previewYouthPlan(a,addDays(START,6),{id:'yp1'});expect(p.start).toBe(addDays(START,7));expect(p.availableFrom).toBeUndefined();
+  });
+  it('new partial/none/all records preserve plan and unknown time; old backup remains identical',()=>{
+    const record=start(),s=all(record.plan).find(x=>x.blocks.length>1),b=s.blocks[0],legacy=logSession(record,s,{done:true,pain:false,effort:5});
+    for(const [done,whole,reportedBlocks,reported] of [[false,false,[],'none'],[false,false,[{index:0,name:b.name,target:b.target}],'partial'],[true,true,[],'all']]){
+      const next=logSession(record,s,{done,whole,reportedBlocks,effort:done?5:null,pain:false}),e=next.log[s.id];expect(e).toMatchObject({done,reported,minutes:null,plannedMinutes:s.minutes});expect(e.planned).toHaveLength(s.blocks.length);expect(e.did).toHaveLength(whole?s.blocks.length:reportedBlocks.length);
+      expect(next.plan).toEqual(record.plan);expect(again(next)).toEqual(next);
+      const back=parseFighterBackup(JSON.stringify({st:{},done:{},log:{},youth:youthBackup(JSON.stringify(next))}));expect(restoredYouth(null,back.youth,s.date).log).toEqual(next.log);
+    }
+    expect(again(legacy).log).toEqual(legacy.log);
+    expect(()=>logSession(record,s,{done:true,whole:false,reportedBlocks:[],effort:5,pain:false})).toThrow();
+    expect(()=>logSession(record,s,{done:false,whole:false,reportedBlocks:[{index:0,name:'unreported',target:b.target}],effort:null,pain:false})).toThrow();
+  });
 });

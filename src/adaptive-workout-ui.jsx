@@ -41,29 +41,31 @@ const small={fontSize:FS.meta,color:C.ash,lineHeight:1.4,margin:0};
 const cell={...field,padding:'0 6px',textAlign:'center',fontSize:FS.body,fontWeight:700,marginTop:4,minWidth:0};
 const quiet={...button,border:'none',background:'transparent',color:C.accent,fontWeight:700,fontSize:FS.meta,width:'auto',padding:'0 8px'};
 const gapFor=b=>b.alternateWith?Math.max(120,b.restSeconds):b.restSeconds;
-const shown=x=>[x?.weight?x.weight+' kg':null,x?.reps!=null?x.reps+' reps':x?.seconds!=null?x.seconds+' s':x?.distanceM!=null?x.distanceM+' m':null].filter(Boolean).join(' × ')||'Done';
+const shown=x=>[Number.isFinite(x?.weight)?x.weight+' kg':null,x?.reps!=null?x.reps+' reps':x?.seconds!=null?x.seconds+' s':x?.distanceM!=null?x.distanceM+' m':null].filter(Boolean).join(' × ')||'Done';
 // One set is one row: what you lifted, how many, how many were left in you, and LOG. A weight already logged on the set before
 // is offered for the next one; nothing is saved until LOG is pressed.
-function SetEntry({block:b,index,actual,carry=null,onSave,onUndo,onRest,readOnly,restDue=false,pairedRest=null,paired=false,partner=null,tempoAllowed=false}){
+function SetEntry({block:b,index,actual,carry=null,onSave,onUndo,onRest,readOnly,restDue=false,pairedRest=null,paired=false,partner=null,tempoAllowed=false,pending=false}){
  const [weight,setWeight]=useState(actual?.weight??''),[touched,setTouched]=useState(false),[value,setValue]=useState(actual?.reps??actual?.seconds??actual?.distanceM??''),[rir,setRir]=useState(actual?.rir??'');
  const target=b.reps?'Reps':b.holdSeconds?'Seconds held':'Metres carried',unit=b.reps?'Reps':b.holdSeconds?'Seconds':'Metres';
  const prefix=`${exerciseTitle(b)}, set ${index+1}`,done=actual?.completed===true,loaded=!b.unloaded&&!!b.reps,kg=touched||done||weight!==''?weight:carry??'';
+ const clearedWeight=loaded&&touched&&String(kg).trim()==='';
  const aim=b.reps?(b.reps[0]===b.reps[1]?b.reps[0]:b.reps.join('–')):b.holdSeconds||b.distanceM,side=b.side==='four-directions'?' each way':b.unilateral||b.side==='each'?' each side':'';
  const cells=[loaded,true,b.effort?.method==='rir'].filter(Boolean).length,rest=paired?pairedRest:gapFor(b);
  return <fieldset data-set-done={done?'1':undefined} style={{border:'1px solid '+(done?C.doneEdge:C.line),borderRadius:RAD.s,padding:'10px 10px 12px'}}><legend style={{fontSize:FS.meta}}>Set {index+1} · {aim} {unit.toLowerCase()}{side}{done?' ✓':''}</legend>
   {readOnly?<p>{done?shown(actual):'Not done'}</p>:<div style={{display:'grid',gap:SP.x2}}>
+   {clearedWeight?<p role="status">Enter the actual weight (0 kg or more).</p>:null}
    <div className="o8-set-row" style={{display:'grid',gridTemplateColumns:`repeat(${cells},minmax(0,1fr)) minmax(68px,auto)`,gap:6,alignItems:'end'}}>
     {loaded?<label style={{fontSize:FS.micro}}>kg<input style={cell} type="number" inputMode="decimal" min="0" step="0.1" placeholder="0" aria-label={prefix+' weight kg'} value={kg} onChange={e=>{setTouched(true);setWeight(e.target.value)}}/></label>:null}
     <label style={{fontSize:FS.micro}}>{unit}<input style={cell} type="number" inputMode="numeric" min="1" placeholder={String(aim)} aria-label={prefix+' '+target} value={value} onChange={e=>setValue(e.target.value)}/></label>
     {b.effort?.method==='rir'?<label style={{fontSize:FS.micro}}>Reps left<input style={cell} type="number" inputMode="numeric" min="0" max="10" placeholder="–" aria-label={prefix+' reps left in you, RIR'} value={rir} onChange={e=>setRir(e.target.value)}/></label>:null}
-    <button type="button" aria-label={done?'UPDATE LOGGED SET':'LOG SET'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.meta,padding:'0 8px',fontWeight:800}} onClick={()=>{cancelActiveLiftTempo();setWeight(kg);onSave({exerciseId:b.id,index,kg:loaded?num(String(kg)):null,reps:b.reps?num(value):null,rir:num(rir),seconds:b.holdSeconds?num(value):null,distanceM:b.distanceM?num(value):null,completed:true})}}>{done?'UPDATE':'LOG'}</button>
+    <button type="button" aria-label={done?'UPDATE LOGGED SET':'LOG SET'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.meta,padding:'0 8px',fontWeight:800}} disabled={pending||clearedWeight} onClick={async()=>{cancelActiveLiftTempo();if(await onSave({exerciseId:b.id,index,kg:loaded?num(String(kg)):null,reps:b.reps?num(value):null,rir:num(rir),seconds:b.holdSeconds?num(value):null,distanceM:b.distanceM?num(value):null,completed:true}))setWeight(kg)}}>{done?'UPDATE':'LOG'}</button>
    </div>
    {tempoAllowed&&!done&&b.reps&&b.tempo?<LiftTempoControls allowed reps={b.reps} tempo={b.tempo} unilateral={b.unilateral}/>:null}
    {done&&(onUndo||onRest&&restDue&&rest)?<div style={{display:'flex',gap:SP.x2,justifyContent:'flex-end'}}>
-    {onRest&&restDue&&rest?<button style={{...primary,display:'flex',alignItems:'center',justifyContent:'center',gap:8,flex:1,width:'auto'}} type="button" onClick={()=>{cancelActiveLiftTempo();onRest(rest,paired&&rest===60)}}><Icon n="timer" size={20}/>START REST · {clock(rest)}{paired&&rest===60&&partner?', THEN '+partner.toUpperCase():''}</button>:null}
-    {onUndo?<button type="button" aria-label="UNDO THIS SET" style={quiet} onClick={async()=>{if(await onUndo({exerciseId:b.id,index})){setWeight('');setTouched(false);setValue('');setRir('');}}}>Undo</button>:null}
+    {onRest&&restDue&&rest?<button style={{...primary,display:'flex',alignItems:'center',justifyContent:'center',gap:8,flex:1,width:'auto'}} type="button" disabled={pending} onClick={()=>{cancelActiveLiftTempo();onRest(rest,paired&&rest===60)}}><Icon n="timer" size={20}/>START REST · {clock(rest)}{paired&&rest===60&&partner?', THEN '+partner.toUpperCase():''}</button>:null}
+    {onUndo?<button type="button" disabled={pending} aria-label="UNDO THIS SET" style={quiet} onClick={async()=>{if(await onUndo({exerciseId:b.id,index})){setWeight('');setTouched(false);setValue('');setRir('');}}}>Undo</button>:null}
    </div>:null}
-   {onRest&&restDue&&paired&&rest===60?<button style={quiet} type="button" onClick={()=>{cancelActiveLiftTempo();onRest(120)}}>STAYING ON THIS LIFT? REST 2:00</button>:null}
+   {onRest&&restDue&&paired&&rest===60?<button style={quiet} type="button" disabled={pending} onClick={()=>{cancelActiveLiftTempo();onRest(120)}}>STAYING ON THIS LIFT? REST 2:00</button>:null}
   </div>}</fieldset>;
 }
 // Today's weight in a few words. The full reasoning stays one tap away, word for word.
@@ -72,7 +74,7 @@ const todayShort=x=>({increase:`try ${x.kg} kg`,'trial-increase':`try ${x.kg} kg
  'fixed-repeat':`${x.kg} kg again`,'fixed-reps':`stay at ${x.kg} kg, up to ${x.targetReps} reps`,'fixed-review':`stay at ${x.kg} kg`,'review-step':`stay at ${x.kg} kg`,'confirm-step':`${x.kg} kg. You may be ready for more`,hold:`${x.kg} kg again, or go easier`}[x.kind]||(x.kg?`${x.kg} kg again`:'same again'));
 const startShort={'stand-in':'Stand-in for today. Start light and find today’s weight.','first-bodyweight':'First time. Start with a few easy reps.','first-record':'First time. Start light and build up in small steps.','stopped-symptoms':'Last time you stopped for pain or illness. Start from light.','current-set-below-target':'That set fell short. Don’t go up. Use less if you need to.','reduced-or-incomplete':'Last time was a lighter or shorter session. Find a manageable weight.'};
 const dayOf=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
-const setsLine=sets=>{const w=[...new Set(sets.map(s=>s.weight??null))],n=sets.map(s=>s.reps??(s.seconds!=null?s.seconds+' s':s.distanceM+' m'));return w.length===1?(w[0]?w[0]+' kg × ':'')+n.join(', '):sets.map((s,i)=>(s.weight?s.weight+' kg × ':'')+n[i]).join(' · ');};
+const setsLine=sets=>{const w=[...new Set(sets.map(s=>s.weight??null))],n=sets.map(s=>s.reps??(s.seconds!=null?s.seconds+' s':s.distanceM+' m'));return w.length===1?(Number.isFinite(w[0])?w[0]+' kg × ':'')+n.join(', '):sets.map((s,i)=>(Number.isFinite(s.weight)?s.weight+' kg × ':'')+n[i]).join(' · ');};
 function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onClear,standIn=false}){
  const key=loadStepKey(block.id),saved=key?ledger.loadSteps?.[key]:undefined;
  const [draft,setDraft]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
@@ -168,13 +170,14 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   </div></details></div>;
 }
 // Cardio and other timed work: one tap when it went as planned, or the minutes you really did.
-function TimedEntry({block:b,actual,onSave,readOnly}){
- const [minutes,setMinutes]=useState(actual?.seconds?String(Math.round(actual.seconds/6)/10):'');
+function TimedEntry({block:b,actual,onSave,readOnly,pending}){
+ const [minutes,setMinutes]=useState(actual?.seconds!=null?String(actual.seconds/60):'');
+ useEffect(()=>{setMinutes(actual?.seconds!=null?String(actual.seconds/60):'')},[actual?.seconds]);
  if(readOnly)return <p>{actual?.completed?`Logged ${Math.round(actual.seconds/6)/10} min`:'Not done'}</p>;
- return <div style={stack}>{actual?.completed?<p role="status" style={{color:C.chalk}}><strong>✓ {Math.round(actual.seconds/6)/10} min logged</strong></p>:<button type="button" style={primary} onClick={()=>onSave({exerciseId:b.id,seconds:Math.round(b.minutes*60),completed:true})}>DONE · {b.minutes} MIN AS PLANNED</button>}
-  <details><summary style={{minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta}}>{actual?.completed?'Change it':'Did a different time?'}</summary><div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:SP.x2,alignItems:'end'}}><label style={{fontSize:FS.micro}}>Minutes you did<input aria-label={exerciseTitle(b)+' minutes done'} type="number" inputMode="decimal" style={cell} min="1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label><button type="button" style={{...button,width:'auto',padding:'0 16px'}} disabled={!(Number(minutes)>0)} onClick={()=>onSave({exerciseId:b.id,seconds:Math.round(Number(minutes)*60),completed:true})}>{actual?.completed?'UPDATE LOGGED BLOCK':'LOG BLOCK'}</button></div></details></div>;
+ return <div style={stack}>{actual?.completed?<p role="status" style={{color:C.chalk}}><strong>✓ {Math.round(actual.seconds/6)/10} min logged</strong></p>:<button type="button" style={primary} disabled={pending} onClick={()=>onSave({exerciseId:b.id,seconds:Math.round(b.minutes*60),completed:true})}>DONE · {b.minutes} MIN AS PLANNED</button>}
+  <details><summary style={{minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta}}>{actual?.completed?'Change it':'Did a different time?'}</summary><div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:SP.x2,alignItems:'end'}}><label style={{fontSize:FS.micro}}>Minutes you did<input aria-label={exerciseTitle(b)+' minutes done'} type="number" inputMode="decimal" style={cell} min="1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label><button type="button" style={{...button,width:'auto',padding:'0 16px'}} disabled={pending||!(Number(minutes)>0)||!Number.isFinite(Number(minutes))||Math.round(Number(minutes)*60)>7200} onClick={()=>onSave({exerciseId:b.id,seconds:Math.round(Number(minutes)*60),completed:true})}>{actual?.completed?'UPDATE LOGGED BLOCK':'LOG BLOCK'}</button></div></details></div>;
 }
-function IntervalRow({block:b,index,actual,onSave,readOnly}){
+function IntervalRow({block:b,index,actual,onSave,readOnly,pending}){
  const [work,setWork]=useState(actual?.workSeconds??''),[recovery,setRecovery]=useState(actual?.recoverySeconds??'');
  useEffect(()=>{setWork(actual?.workSeconds??'');setRecovery(actual?.recoverySeconds??'');},[actual?.workSeconds,actual?.recoverySeconds]);
  const last=index===b.intervals.count-1,prefix=exerciseTitle(b)+' interval '+(index+1),done=actual?.completed===true;
@@ -182,17 +185,17 @@ function IntervalRow({block:b,index,actual,onSave,readOnly}){
  {readOnly?<p>{done?actual.workSeconds+' s work'+(last?'':' · '+actual.recoverySeconds+' s easy'):'Not logged'}</p>:<div style={{display:'grid',gridTemplateColumns:`repeat(${last?1:2},minmax(0,1fr)) minmax(72px,auto)`,gap:6,alignItems:'end'}}>
   <label style={{fontSize:FS.micro}}>Work, seconds<input type="number" inputMode="numeric" min="1" step="1" placeholder={String(b.intervals.workSeconds)} aria-label={prefix+' work seconds'} style={cell} value={work} onChange={e=>setWork(e.target.value)}/></label>
   {last?null:<label style={{fontSize:FS.micro}}>Easy, seconds<input type="number" inputMode="numeric" min="0" step="1" placeholder={String(b.intervals.restSeconds)} aria-label={prefix+' recovery seconds'} style={cell} value={recovery} onChange={e=>setRecovery(e.target.value)}/></label>}
-  <button type="button" aria-label={done?'UPDATE INTERVAL':'LOG INTERVAL'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.meta,padding:'0 8px',fontWeight:800}} onClick={()=>onSave({exerciseId:b.id,index,workSeconds:num(work),recoverySeconds:last?0:num(recovery),completed:true})}>{done?'UPDATE':'LOG'}</button>
+  <button type="button" disabled={pending} aria-label={done?'UPDATE INTERVAL':'LOG INTERVAL'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.meta,padding:'0 8px',fontWeight:800}} onClick={()=>onSave({exerciseId:b.id,index,workSeconds:num(work),recoverySeconds:last?0:num(recovery),completed:true})}>{done?'UPDATE':'LOG'}</button>
  </div>}
  </fieldset>;
 }
-function IntervalEntry({block,actual,onSave,onSaveAll,readOnly}){
+function IntervalEntry({block,actual,onSave,onSaveAll,readOnly,pending}){
  const n=block.intervals.count,done=Object.values(actual?.intervals||{}).filter(x=>x.completed).length;
  return <div style={stack}>{actual&&(!actual.intervals||actual.legacyElapsed)?<p>Earlier elapsed-time log ({actual.legacyElapsed?.seconds??actual.seconds}s) is kept separately and does not count as individual intervals.</p>:null}
- {!readOnly&&onSaveAll&&done===0?<button type="button" style={primary} onClick={onSaveAll}>DONE · ALL {n} AS PLANNED</button>:null}
+ {!readOnly&&onSaveAll&&done===0?<button type="button" style={primary} disabled={pending} onClick={onSaveAll}>DONE · ALL {n} AS PLANNED</button>:null}
  {done?<p role="status" style={{color:C.chalk}}><strong>{done} of {n} logged.</strong>{actual.completed&&!actual.metPrescription?' Different from the plan. Your real numbers are kept.':''}</p>:null}
  <details open={readOnly||done>0||undefined}><summary style={{minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta}}>{done?'Each interval':'Something different? Log each one'}</summary><div style={{display:'grid',gap:SP.x2}}>
- {Array.from({length:n},(_,i)=><IntervalRow key={i} block={block} index={i} actual={actual?.intervals?.[i]} onSave={onSave} readOnly={readOnly}/>)}</div></details>
+ {Array.from({length:n},(_,i)=><IntervalRow key={i} block={block} index={i} actual={actual?.intervals?.[i]} onSave={onSave} readOnly={readOnly} pending={pending}/>)}</div></details>
  </div>;
 }
 // The saved dose is authoritative. Group only reciprocal upper-lift pairs,
@@ -220,7 +223,7 @@ export function adaptiveWorkoutNextAction(groups,actual){
 // An exercise opened while the workout is on hold: what was logged, to read. No steps, no lead-in sets, no weights to use.
 function HeldDetails({block:b,actual}){
  const w=actual.blocks?.[b.id],done=w?.intervals?Object.values(w.intervals).filter(x=>x.completed).length:0;
- const lines=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets?.[b.id+':'+i]).map((x,i)=>x?.completed?'Set '+(i+1)+': '+(x.weight?x.weight+' kg × ':'')+(x.reps!=null?x.reps+' reps':x.seconds!=null?x.seconds+'s':x.distanceM!=null?x.distanceM+' m':'done'):null).filter(Boolean):done?[done+' of '+b.intervals.count+' intervals']:w?.completed&&w.seconds?[Math.round(w.seconds/60*10)/10+' min']:[];
+ const lines=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets?.[b.id+':'+i]).map((x,i)=>x?.completed?'Set '+(i+1)+': '+(Number.isFinite(x.weight)?x.weight+' kg × ':'')+(x.reps!=null?x.reps+' reps':x.seconds!=null?x.seconds+'s':x.distanceM!=null?x.distanceM+' m':'done'):null).filter(Boolean):done?[done+' of '+b.intervals.count+' intervals']:w?.completed&&w.seconds?[Math.round(w.seconds/60*10)/10+' min']:[];
  return <div data-testid="held-details" style={{...stack,marginTop:SP.x3}}>{practisedIn(actual,b.id)?<p>You practised this one.</p>:lines.length?lines.map(t=><p key={t} style={{color:C.chalk}}>{t}</p>):<p>Nothing logged.</p>}</div>;
 }
 // The short session's time, said for what it covers: the estimate is the warm-up and the exercises. Changing kit and
@@ -250,7 +253,8 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const finishSensors=(completed=false,endMs=Date.now())=>{const valid=validAdaptiveClockPair(observedStart,endMs);if(real)stopNativeSensorsForWorkout(session.id,{completed,startMs:valid?observedStart:null,endMs:valid?endMs:null}).then(result=>{if(!result.stopped)setNotice("Workout record saved. A sensor capture could not stop; open Measurements to stop it manually.");}).catch(()=>setNotice("Workout record saved. Check the sensor capture in Measurements."));};
  useEffect(()=>{if(real&&!allowed){onCancelClock?.(session.id);if(actual?.status==="started")finishSensors();}},[real,allowed,session.id,actual?.status]);
  const startClock=b=>{if(writable&&onClock?.(b,session.id)===false)setNotice('An existing timer is open. Finish or close it before starting another.');};
- const localBusy=React.useRef(false);const operate=async fn=>{if(localBusy.current||saveBusy)return false;localBusy.current=true;try{const next=fn(ledger);await onChange(next);setNotice('');return true;}catch(e){setNotice(e.message);return false;}finally{localBusy.current=false;}};
+ const localBusy=React.useRef(false),[writePending,setWritePending]=useState(false);const pending=writePending||saveBusy;
+ const operate=async fn=>{if(localBusy.current||saveBusy){setNotice('Previous change is still saving. Please try again.');return false;}localBusy.current=true;setWritePending(true);try{const next=fn(ledger);if(await onChange(next)===false)throw Error('Change was not saved. Please try again.');setNotice('');return true;}catch(e){setNotice(e.message);return false;}finally{localBusy.current=false;setWritePending(false);}};
  const start=async()=>{if(real&&!allowed)return;const started=Date.now(),first=!actual;let origin=null;
   if(await operate(l=>{const next=beginAdaptiveSession(l,session.date,real?{today,readiness:athleteGate.level,cleared:athleteGate.cleared,medicalHold:!athleteGate.cleared,returningAfterBreak:athleteGate.returning===true}:{today:session.date,readiness,cleared});
    if(!real||!first)return next;
@@ -294,7 +298,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const exercise=(g,b)=>{
   const on=isOpen(b),learning=!!learningNow(ledger,b.id),practised=practisedIn(actual,b.id),done=blockDone(b),clipId=exerciseClip(b),clip=clipId&&STUDIO_UNIFORM[clipId]?clipId:null,title=exerciseTitle(b),std=catalogue.get(b.id)?.cue||adaptiveCoachingCue({id:b.id,kind:b.kind},{}),steps=exerciseSteps(b),ask=exerciseAsk(b),today=dayNote(b,std),n=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets?.[b.id+':'+i]?.completed===true).filter(Boolean).length:0,effort=effortShort(b);
   const pair=g.sequence,other=pair?g.blocks.find(x=>x.id!==b.id):null,shut=b.sets&&(practised||!closed&&learning);
-  const setsOf=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets[b.id+':'+i]):[],lastKg=setsOf.reduce((w,x)=>x?.completed&&x.weight?x.weight:w,null);
+  const setsOf=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets[b.id+':'+i]):[],carryFor=i=>{const previous=setsOf.slice(0,i).reverse().find(x=>x?.completed);return Number.isFinite(previous?.weight)?previous.weight:null;};
   return <article key={b.id} data-exercise={b.id} data-done={done?'1':undefined} ref={el=>{if(el)nextRefs.current[b.id]=el;else delete nextRefs.current[b.id];}} style={card}>
    <div className="o8-adaptive-exercise-head" style={{display:'flex',alignItems:'center',gap:SP.x3,position:'relative'}}>
     {clip?(open===b.id&&!closed&&writable&&!shut&&!onHold&&!done?<div className="o8-adaptive-active-film" style={{flexShrink:0}}><StudioInline key={clip} fig={{id:clip,flip:false}} size={56} fallback={hasThumb(clip)?<Still fig={{id:clip}} size={56}/>:null}/></div>:hasThumb(clip)?<Still fig={{id:clip}} size={on?56:48}/>:null):null}
@@ -322,9 +326,9 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
      {b.sets?<PreviousExercise key={b.id+session.date} ledger={ledger} block={b} date={session.date} readiness={actual.readiness} readOnly={closed||!writable} standIn={!!standInFor(b)} onRemember={step=>operate(l=>rememberAdaptiveLoadStep(l,b.id,step))} onClear={()=>operate(l=>clearAdaptiveLoadStep(l,b.id))}/>:null}
      {b.sets&&!n&&!closed?<RampGuide block={b}/>:null}
      {!b.sets&&onClock&&!closed?<button type="button" style={{...(done?button:primary),display:'flex',alignItems:'center',justifyContent:'center',gap:8}} disabled={!writable||saveBusy} onClick={()=>startClock(b)}><Icon n="timer" size={20}/>{b.intervals?'START INTERVAL CLOCK':'START WORK CLOCK'}</button>:null}
-     {b.sets?<div style={{display:'grid',gap:SP.x2}}>{setsOf.map((x,i)=><SetEntry key={b.id+':'+i} block={b} index={i} actual={x} carry={lastKg} onSave={entry=>operate(l=>logAdaptiveSet(l,session.id,entry))} onUndo={entry=>operate(l=>undoAdaptiveSet(l,session.id,entry))} onRest={onRest?(seconds,moving)=>swap(seconds,moving?other:null):null} restDue={x?.completed===true&&(pair?restDueInPair(g,b,i):i<b.sets-1&&!setsOf[i+1]?.completed)} paired={!!pair} partner={other?exerciseTitle(other):null} pairedRest={pairedRestFor(g,b,i)} tempoAllowed={real&&writable&&!closed&&!saveBusy&&['G','Y'].includes(actual.readiness)&&['G','Y'].includes(athleteGate.level)&&(!pair||nextAction?.block.id===b.id&&nextAction.index===i)&&!Array.from({length:i},(_,j)=>actual.sets[b.id+':'+j]?.completed===true).includes(false)} readOnly={closed||!writable}/>)}</div>
-      :b.intervals?<IntervalEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveInterval(l,session.id,entry))} onSaveAll={()=>operate(l=>Array.from({length:b.intervals.count},(_,i)=>i).reduce((acc,i)=>logAdaptiveInterval(acc,session.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true}),l))} readOnly={closed||!writable}/>
-      :<TimedEntry key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveBlock(l,session.id,entry))} readOnly={closed||!writable}/>}
+     {b.sets?<div style={{display:'grid',gap:SP.x2}}>{setsOf.map((x,i)=><SetEntry key={b.id+':'+i} block={b} index={i} actual={x} carry={carryFor(i)} pending={pending} onSave={entry=>operate(l=>logAdaptiveSet(l,session.id,entry))} onUndo={entry=>operate(l=>undoAdaptiveSet(l,session.id,entry))} onRest={onRest?(seconds,moving)=>swap(seconds,moving?other:null):null} restDue={x?.completed===true&&(pair?restDueInPair(g,b,i):i<b.sets-1&&!setsOf[i+1]?.completed)} paired={!!pair} partner={other?exerciseTitle(other):null} pairedRest={pairedRestFor(g,b,i)} tempoAllowed={real&&writable&&!closed&&!saveBusy&&['G','Y'].includes(actual.readiness)&&['G','Y'].includes(athleteGate.level)&&(!pair||nextAction?.block.id===b.id&&nextAction.index===i)&&!Array.from({length:i},(_,j)=>actual.sets[b.id+':'+j]?.completed===true).includes(false)} readOnly={closed||!writable}/>)}</div>
+      :b.intervals?<IntervalEntry pending={pending} key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveInterval(l,session.id,entry))} onSaveAll={()=>operate(l=>Array.from({length:b.intervals.count},(_,i)=>i).reduce((acc,i)=>logAdaptiveInterval(acc,session.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true}),l))} readOnly={closed||!writable}/>
+      :<TimedEntry pending={pending} key={b.id} block={b} actual={actual.blocks[b.id]} onSave={entry=>operate(l=>logAdaptiveBlock(l,session.id,entry))} readOnly={closed||!writable}/>}
      {real&&!closed&&writable&&!b.sets&&(b.intervals||b.kind==='aerobic'||b.kind==='conditioning')?<WorkoutHeartRateSummary workoutId={session.id} blockId={b.id} monitored={monitoredWorkoutHR}/>:null}
      {!closed&&writable&&done&&nextBlock&&nextBlock.id!==b.id&&!g.blocks.some(x=>x.id===nextBlock.id)?<button type="button" style={primary} onClick={openNext}>NEXT EXERCISE · {exerciseTitle(nextBlock).toUpperCase()}</button>:null}
     </>}
@@ -333,6 +337,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
 
  return <section style={stack} aria-label={real?"Adaptive workout":"Synthetic adaptive workout"}>
   {real?null:<><h3>Workout test · {date}</h3><p>Fictional training data only. This is not a clearance or a workout for a real athlete.</p></>}
+  {pending?<p role="status">Saving your workout change…</p>:null}
   {onClose?<button type="button" style={button} onClick={onClose}>BACK TO PLAN</button>:null}
   {real&&!closed&&(!actual||!writable)?<div style={stack}>{allowed?null:<p role={athleteGate.held||actual?"alert":undefined} style={{color:C.chalk}}>{resume.reason}{!actual?"":resume.unanswered?" What you’ve logged is kept.":" Stop here. What you’ve logged is kept, and you can look at it below."}</p>}{!actual&&shortOffer?<label data-testid="short-choice" style={{display:'flex',alignItems:'flex-start',gap:SP.x3,minHeight:48,padding:SP.x2,border:'1px solid '+C.line,borderRadius:RAD.s,color:C.chalk}}><input type="checkbox" checked={wantShort} onChange={e=>setWantShort(e.target.checked)} style={{width:24,height:24,flexShrink:0,marginTop:2}}/><span><strong>Short on time? Do the short session.</strong> Your warm-up, then {shortOffer.names}. {shortTime(shortOffer.minutes,shortOffer.after)} The rest is left for another day.</span></label>:null}{onHold?null:<button type="button" style={{...primary,minHeight:60,fontSize:FS.lead}} disabled={!allowed||saveBusy} onClick={start}>{actual?"RESUME WORKOUT":wantShort&&shortOffer?"START SHORT SESSION":"START WORKOUT"}</button>}</div>:null}
   {!real&&!closed&&(!actual||!resumed)?<div style={stack}><label>Simulated readiness<select style={field} value={readiness} onChange={e=>setReadiness(e.target.value)}><option value="">Choose readiness</option>{Object.entries(readLabel).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select></label><label><input type="checkbox" checked={cleared} onChange={e=>setCleared(e.target.checked)}/>Simulate clearance from the app safety pathway</label><button type="button" style={primary} disabled={!readiness||!cleared||saveBusy} onClick={start}>{actual?'RESUME TEST WORKOUT':'START TEST WORKOUT'}</button>{actual&&<p>Previous dose: {actual.dose.actualDose}. A worse readiness selection cannot resume the earlier dose.</p>}</div>:null}

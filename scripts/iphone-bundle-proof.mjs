@@ -44,14 +44,43 @@ async function pastAge(page,age=30){
 const b2=(page,n)=>page.getByRole('button',{name:n,exact:true}).waitFor();
 async function firstOpening(page,a){
  const w=page.getByTestId('welcome');await pastAge(page,a.age);
- await w.getByRole('button',{name:'GET STARTED'}).click();
- await page.getByLabel('Age (years)').fill(String(a.age));await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
- await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).click();
- // the one page that teaches; the build before this one didn't have it
- await page.getByTestId('first-lessons').or(region(page,'Flexible training setup')).first().waitFor();if(await page.getByTestId('first-lessons').count())await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
+ const start=w.getByRole('button',{name:'GET STARTED'});if(await start.count())await start.click();
+ await page.getByLabel('Age (years)').fill(String(a.age));const discipline=w.getByText('Optional: discipline',{exact:true});if(await discipline.count())await discipline.click();await w.getByRole('button',{name:a.sport,exact:true}).click();await w.getByRole('button',{name:a.level,exact:true}).click();await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
+ const planner=region(page,'Flexible training setup'),oldBuilder=w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'});await planner.or(oldBuilder).first().waitFor();if(await oldBuilder.count())await oldBuilder.click();
+ await page.getByTestId('first-lessons').or(planner).first().waitFor();if(await page.getByTestId('first-lessons').count())await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
 }
 async function planSetup(page,a,{guided,healthHold=false}){
  const s=region(page,'Flexible training setup');await s.waitFor();const b=n=>s.getByRole('button',{name:n,exact:true});
+const modern=guided&&await s.getByRole('button',{name:'Get stronger',exact:true}).count()>0;
+ if(modern){
+  // Same exact fixture, only the new guided controls. No extra capabilities implied.
+  const goal={balanced:'A bit of everything',strength:'Get stronger',power:'More explosive',engine:'Fitter for longer',physique:'Build muscle'}[a.priority];assert.ok(goal,'unknown fixture priority');await b(goal).click();
+  if(a.priority==='power'){
+   assert.ok(a.extra?.includes('Medicine ball')&&a.extra?.includes('Suitable throwing wall'),'power fixture must actually have the confirmed prerequisites');
+   await b('I have a medicine ball and suitable throwing wall').click();
+  }
+  await b('CONTINUE').click();
+  await b(a.combat?.length?'Fight sport':'Nothing right now').click();
+  for(const [d,v] of a.combat||[]){await b(d).click();await s.getByRole('group',{name:d+' effort'}).getByRole('button',{name:({light:'Easy',moderate:'Medium',hard:'Hard'})[v],exact:true}).click();}
+  if(a.combat?.length){
+   const lengths=new Set(a.combat.map(x=>x[2]));
+   if(lengths.size===1&&[45,60,90,120].includes(a.combat[0][2]))await b(a.combat[0][2]===120?'2 hours':a.combat[0][2]+' min').click();
+   else{await b('Different on some days').click();for(const [d,v,m] of a.combat)await s.getByLabel(d+' minutes').selectOption(m==null?'':String(m));}
+  }
+  await b('CONTINUE').click();
+  for(const d of DAY){const on=(await b(d).getAttribute('aria-pressed'))==='true';if(on!==a.days.includes(d))await b(d).click();}
+  await b(a.minutes+' min').click();await b('CONTINUE').click();
+  const kind=({'BODYWEIGHT ONLY':'Home, no kit','DUMBBELLS + ADJUSTABLE BENCH':'Home, dumbbells','DUMBBELLS + FLAT BENCH':'Home, dumbbells','FULL GYM — REVIEW EQUIPMENT':'Full gym'})[a.kit];assert.ok(kind,'unknown fixture kit');await b(kind).click();
+  if(kind!=='Full gym')await b('No').click(); // Old fixture did not include outdoor-route.
+  if(kind==='Home, dumbbells')await b(a.kit.includes('ADJUSTABLE')?'Adjustable':'Flat').click();
+  if(a.extra?.length){await s.getByText('More kit or preferences',{exact:true}).click();for(const x of a.extra)await s.getByLabel(x,{exact:true}).check();}
+  // Default is the same available week. Explicit same-week test retains its explicit selection.
+  if(a.thisWeek)await s.getByRole('button',{name:/^This week ·/}).click();
+  await b('PREVIEW MY PLAN').click();await region(page,'Your training preview').waitFor();await b('USE THIS PLAN').click();
+  for(let i=1;i<=5;i++)await b('Health question '+i+' — '+(healthHold&&i===1?'Yes':'No')).click();
+  if(healthHold){const concern=b('RECORD HEALTH CONCERN');if(await concern.count())await concern.click();else await b('SAVE PRIVATE HEALTH CHECK').click();await s.getByText(/A concern was reported/).waitFor();const save=b('SAVE MY PLAN');assert.ok(await save.count()===0||await save.isDisabled(),'a health answer of yes allowed plan confirmation');return;}
+  const oldSave=b('SAVE PRIVATE HEALTH CHECK');if(await oldSave.count()){await oldSave.click();await s.getByText(/No concerns reported/).waitFor();}await b('SAVE MY PLAN').click();await region(page,'Your flexible training day').waitFor();return;
+ }
  for(const d of DAY){const on=(await b(d).getAttribute('aria-pressed'))==='true';if(on!==a.days.includes(d))await b(d).click();}
  await s.getByLabel(/^Time (per gym visit|for each session)/).selectOption(String(a.minutes));if(guided)await b('CONTINUE').click();
  await s.getByLabel('Main training priority').selectOption(a.priority);await b(a.kit).click();
@@ -315,6 +344,7 @@ if(testApp)await journey('the separate test app states the age-appropriate pilot
  await gate.getByLabel('Your age').fill('101');assert.equal(await gate.getByRole('button',{name:'CONTINUE'}).isDisabled(),true);
  await gate.getByLabel('Your age').fill(String(novice.age));assert.equal(await gate.getByTestId('test-app').innerText(),'TEST APP','typing an age is not confirming it');
  await pastAge(page,novice.age);const w=page.getByTestId('welcome');await w.getByText(mark,{exact:true}).waitFor();
+ const testInfo=w.getByText('Test app information',{exact:true});if(await testInfo.count())await testInfo.click();
  await w.getByText(/enter your real age, health and readiness answers/).waitFor();assert.match(await w.innerText(),/kept on this phone/);assert.match(await w.innerText(),/Never reset your separate personal app/);assert.match(await w.innerText(),/New testers do not need to reset/);
  await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
  for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark,{exact:true}).count(),1,t);}await p.shot('marked');
@@ -454,7 +484,7 @@ await journey('fresh native 375px welcome permits largest text and readable opti
  const panel=info().getByRole('region',{name:'Privacy information'});await panel.waitFor();assert.match(await panel.innerText(),/Apple Watch workout to Apple Fitness/);await noOverflow('privacy');await p.shot('privacy',true);
  const terms=info().getByRole('button',{name:'Terms & Conditions',exact:true});await terms.click();await info().getByTestId('terms-page').waitFor();assert.equal(await panel.count(),0);assert.match(await info().getByTestId('terms-page').innerText(),/test version/);await noOverflow('terms');await p.shot('terms',true);
  await terms.click();assert.equal(JSON.stringify(p.disk),before,'reading privacy and terms changed local records');
- page=await p.reopen();assert.equal(await info().getByLabel('Welcome text size').inputValue(),'xl');assert.equal(await confirm().getByRole('button',{name:'GET STARTED'}).isEnabled(),true);
+ page=await p.reopen();assert.equal(await info().getByLabel('Welcome text size').inputValue(),'xl');const proceed=confirm().getByRole('button',{name:'GET STARTED'}).or(confirm().getByTestId('athlete-profile-editor').getByRole('button',{name:'CONTINUE',exact:true})).first();assert.equal(await proceed.isEnabled(),true);
  await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(p.record('o8s-settings').textSize,'xl');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await p.shot('first-plan-largest');Object.assign(facts,{viewport:'375 x 667',textSize:'largest',disclosures:'optional and read-only',persisted:true});
 });
@@ -527,10 +557,13 @@ await journey('a recorded workout shows its average and highest heart rate and a
 // The under-18 questions, answered by an athlete with no club, no kit and two twenty-minute windows.
 async function youthAnswers(page){
  const b=n=>page.getByRole('button',{name:n,exact:true}),pick=(g,o)=>page.getByRole('group',{name:g,exact:true}).getByRole('button',{name:o,exact:true}).click();
- await pick('Sport','No club or sport right now');await page.getByLabel('A parent or carer knows').check();for(const g of await page.getByRole('group').all())if(!['Sport',null].includes(await g.getAttribute('aria-label')))await g.getByRole('button',{name:'No',exact:true}).click();await b('NEXT').click();
- await pick('Fitness check','No check');await b('NEXT').click();await pick('Tuesday extra time','20 min');await pick('Saturday extra time','20 min');await pick('Mornings','No');await pick('Focus','A bit of everything');await b('NEXT').click();
- await page.getByRole('group',{name:'Space',exact:true}).getByRole('button').first().click();await pick('Safe place to run','Yes');await page.getByLabel('That’s everything').check();await b('NEXT').click();await pick('Keep my own runs','No');await pick('Running','I do this well');await pick('Recent run','No');await b('NEXT').click();
- for(const g of await page.getByRole('group').all()){const o=g.getByRole('button',{name:'Teach me',exact:true});if(await o.count())await o.click();}await page.getByLabel('Good push-ups').fill('4');await b('SEE MY PLAN').click();
+ await pick('Sport','No club or sport right now');await b('NEXT').click();
+ await pick('Keep my own runs','No');await b('NEXT').click();
+ await pick('Focus','A bit of everything');await pick('Extra training days','Tuesday');await pick('Extra training days','Saturday');await pick('Usual extra duration','20 min');await b('NEXT').click();
+ await page.getByRole('group',{name:'Space',exact:true}).getByRole('button').first().click();await pick('Safe place to run','Yes');await b('No equipment').click();await b('NEXT').click();
+ await pick('Running','I do this well');for(const g of await page.getByRole('group').all()){const o=g.getByRole('button',{name:'Teach me',exact:true});if(await o.count())await o.click();}
+ await page.getByText('Other training details (optional)',{exact:true}).click();await page.getByLabel('Good push-ups in a row, from your toes').fill('4');await b('NEXT').click();
+ for(const g of await page.getByRole('group').all()){const no=g.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}await b('SEE MY PLAN').click();
 }
 await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
  const p=phone();let page=await p.open();await pastAge(page,16);await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText(/physique|calorie|photo/i).count(),0);await p.shot('youth-first');
@@ -555,8 +588,8 @@ await journey('17: feeling ill closes the day and the practice and stays closed;
   }else{
    for(const g of groups){const no=g.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
    await page.getByText('Good to go.').first().waitFor();await p.shot('youth-session');const words=await page.locator('.o8-root').innerText();facts.session=words.replace(/\s+/g,' ').slice(0,600);assert.doesNotMatch(words,/calorie|physique|weigh yourself|your weight|\d ?kg\b/i);
-   await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:'No',exact:true}).click();await b('FINISH').click();await page.getByText('Done for today').first().waitFor();
-   const log=Object.values(p.record('o8s-youth-pathway').log);assert.equal(log.length,1);assert.equal(log[0].done,true);page=await p.reopen();await page.getByText('Done for today').first().waitFor();assert.deepEqual(Object.values(p.record('o8s-youth-pathway').log),log);facts.well='one session, kept';
+   await page.getByLabel(/I completed the whole session as written/).check();await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:'No',exact:true}).click();await b('FINISH').click();await page.getByText('Done for today').first().waitFor();
+   const log=Object.values(p.record('o8s-youth-pathway').log);assert.equal(log.length,1);assert.equal(log[0].done,true);assert.equal(log[0].reported,'all');assert.equal(log[0].minutes,null);assert.equal(log[0].did.length,log[0].planned.length);page=await p.reopen();await page.getByText('Done for today').first().waitFor();assert.deepEqual(Object.values(p.record('o8s-youth-pathway').log),log);facts.well='one session, kept';
   }
   assert.equal(await page.locator('nav').count(),0,'an under-18 reached the adult pages');
  }

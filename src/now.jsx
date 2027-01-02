@@ -148,11 +148,13 @@ export function BigBtn({ children, on, c, fill, dis, label, s, pressed, main }) 
    bar-speed field sits under the sets of the first work set only.
    `prev(i)`: what set i was last time, or nothing. `next`: the row the
    LOG SET button will log. */
-export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending }) {
+export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, prev, next, bests, branded, editRow, bulkEdit, bulkWeight, bulkUnit, nextPending, onEditChange, bulkWeightValid, bulkCountValid }) {
   const [open, setOpen] = useState(false), [editing,setEditing]=useState(null), [bulkOpen,setBulkOpen]=useState(false);
   const [bw,setBw]=useState(""),[br,setBr]=useState("");
   const bulkValid=value=>String(value).trim()!==""&&Number.isFinite(Number(value))&&Number(value)>=0;
-  const applyBulk=()=>{const patch={};if(bulkWeight&&bulkValid(bw))patch.w=bw;if(bulkValid(br))patch.r=br;
+  const weightGood=bulkWeightValid||bulkValid,countGood=bulkCountValid||bulkValid;
+  const bulkBad=!!(bulkWeight&&bw.trim()&&!weightGood(bw)||br.trim()&&!countGood(br));
+  const applyBulk=()=>{if(bulkBad)return;const patch={};if(bulkWeight&&weightGood(bw))patch.w=bw;if(countGood(br))patch.r=br;
     if(Object.keys(patch).length){bulkEdit(patch);setBw("");setBr("");setBulkOpen(false);}};
 
   return (
@@ -163,15 +165,15 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, p
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
           if(branded)return <div key={i} style={{minWidth:0}}>
             <div data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 44px",gap:2,alignItems:"stretch",width:"100%",minHeight:58,borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),padding:"2px 4px"}}>
-              <button type="button" data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} disabled={!editRow} onClick={()=>{setEditing(editing===i?null:i);setBulkOpen(false)}} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr)",gap:5,alignItems:"center",minWidth:0,minHeight:52,textAlign:"left",border:"none",borderRadius:RAD.s,background:editing===i?soft(C.accent):"transparent",color:C.chalk,padding:"5px 4px",cursor:editRow?"pointer":"default"}}>
+              <button type="button" data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} disabled={!editRow} onClick={()=>{onEditChange?.();setEditing(editing===i?null:i);setBulkOpen(false)}} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr)",gap:5,alignItems:"center",minWidth:0,minHeight:52,textAlign:"left",border:"none",borderRadius:RAD.s,background:editing===i?soft(C.accent):"transparent",color:C.chalk,padding:"5px 4px",cursor:editRow?"pointer":"default"}}>
                 <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
                 <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"normal"}}>{was||"—"}</span>
                 <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"normal"}}>{label(i)}</span>
-                  {ok&&editRow?<span style={{display:"block",...mno,fontSize:FS.meta,color:C.accent,fontWeight:700,marginTop:3}}>{editing===i?"Done editing":"Correct set"}</span>:null}
+                  {ok&&editRow?<span style={{display:"block",...mno,fontSize:FS.meta,color:C.accent,fontWeight:700,marginTop:3}}>{editing===i?"Close editor":"Correct set"}</span>:null}
                   {ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}
                 </span>
               </button>
-              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{onTap(i);setEditing(null)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
+              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{if(onTap(i)!==false){onEditChange?.();setEditing(null)}else setEditing(i)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
             </div>
             {editing===i&&editRow?editRow(i):null}
           </div>;
@@ -190,12 +192,13 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, p
             </button>); })}
       </div>
       {branded&&bulkEdit?<div style={{marginTop:8}}>
-        <button data-testid="bulk-adjust" aria-expanded={bulkOpen} onClick={()=>{setBulkOpen(!bulkOpen);setEditing(null)}} style={{...dsp,minHeight:48,width:"100%",padding:8,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{bulkOpen?"Close":"Edit all sets"}</button>
+        <button data-testid="bulk-adjust" aria-expanded={bulkOpen} onClick={()=>{onEditChange?.();setBulkOpen(!bulkOpen);setEditing(null)}} style={{...dsp,minHeight:48,width:"100%",padding:8,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.card2,color:C.chalk,fontSize:FS.meta,fontWeight:800,cursor:"pointer"}}>{bulkOpen?"Close":"Edit all sets"}</button>
         {bulkOpen?<div style={{padding:8}}>
           <div style={{...bdy,fontSize:FS.meta,color:C.chalk}}>Only unlogged sets change. Leave a field blank to keep its value.</div>
           {bulkWeight?<Input label="All remaining weights (kg)" v={bw} on={setBw} ph="Keep current"/>:null}
           <Input label={"All remaining "+bulkUnit.toLowerCase()} v={br} on={setBr} ph="Keep current"/>
-          <BigBtn fill c={C.accent} dis={!(bulkWeight&&bulkValid(bw))&&!bulkValid(br)} on={applyBulk} s={{marginTop:10}}>Apply to unlogged sets</BigBtn>
+          {bulkBad?<p role="status">Enter valid weights (0 or more) and counts above zero.</p>:null}
+          <BigBtn fill c={C.accent} dis={bulkBad||(!(bulkWeight&&weightGood(bw))&&!countGood(br))} on={applyBulk} s={{marginTop:10}}>Apply to unlogged sets</BigBtn>
         </div>:null}
       </div>:null}
       {adjust ? (
