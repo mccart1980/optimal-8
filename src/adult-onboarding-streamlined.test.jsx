@@ -70,3 +70,8 @@ it('power prerequisites are asked before the rest of the form and strength first
 });
 
 it('guided stage zero exposes one Back when parent supplies the cancellation callback',()=>{const cancel=vi.fn();render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today={today} blocked={false} guided onCommit={vi.fn()} onCancel={cancel}/>);expect(screen.getAllByRole('button',{name:'BACK',exact:true})).toHaveLength(1);tap('BACK');expect(cancel).toHaveBeenCalledTimes(1);tap('Get stronger');tap('CONTINUE');expect(screen.getAllByRole('button',{name:'BACK',exact:true})).toHaveLength(1);tap('BACK');expect(screen.getByRole('button',{name:'Get stronger'})).toHaveAttribute('aria-pressed','true');});
+
+it('midweek first-use review shows real later full-week dates, named choices and a plain limited-plan summary',()=>{
+ setup();expect(screen.getByRole('group',{name:'What do you already do?'})).toBeTruthy();tap('Nothing right now');tap('CONTINUE');expect(screen.getByRole('group',{name:'Extra training days'})).toBeTruthy();tap('Monday');tap('Saturday');tap('30 min');tap('CONTINUE');expect(screen.getByRole('group',{name:'Where will you train?'})).toBeTruthy();finishKit();
+ expect(screen.getByText(/From Mon,? 4 Jan:/)).toBeTruthy();expect(screen.getByText('What your plan delivers and why')).toBeTruthy();expect(screen.queryByText('Review the limits below before accepting.')).toBeNull();
+});

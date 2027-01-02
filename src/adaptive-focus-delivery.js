@@ -145,3 +145,64 @@ export function focusOverview(plan,delivery=focusDelivery(plan)){
  else summary='Your chosen priority has scheduled work.';
  return summary+' '+recommendation;
 }
+
+// The first thing a new athlete reads about their plan (2 January 2027): plain lines, each one read off the finished plan.
+// What every normal week gives, then whatever is held back, why, and what would change it. It is never a warning box and
+// never silent: a plan focusDelivery calls limited always gets at least one line of why, because USE THIS PLAN sits under
+// these lines and pressing it accepts them. It changes nothing in the plan. The full account stays in focusDelivery().text.
+const listed=xs=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' and '+xs.at(-1);
+const PATTERN_WORD={squat:'squatting',hinge:'hip-hinge',push:'pushing',pull:'pulling'};
+const dayWord=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+export function firstPlanLines(plan,today=null){
+ const delivery=focusDelivery(plan);if(!delivery)return [];
+ const kind=plan.profile.priority,isNew=plan.profile.experience==='new',gear=plan.equipment||[],has=x=>gear.includes(x),hardSport=Object.values(plan.profile.combat||{}).includes('hard'),sport=Object.values(plan.profile.combat||{}).some(v=>v!=='none');
+ const week=['mon','tue','wed','thu','fri','sat','sun'],isHard=i=>plan.profile.combat?.[week[(i+7)%7]]==='hard',besideHard=hardSport&&(plan.profile.days||[]).every(d=>{const i=week.indexOf(d);return isHard(i-1)||isHard(i)||isHard(i+1);});
+ const weeks=loadingWeeks(plan).map(blocksFor),n=f=>weeks.filter(bs=>bs.some(f)).length,all=f=>n(f)===weeks.length,none=f=>n(f)===0;
+ const explosive=b=>b.kind==='power'&&!b.techniqueOnly,practice=b=>b.kind==='power'&&b.techniqueOnly,easy=b=>b.kind==='aerobic',hard=b=>b.kind==='interval',cardio=b=>easy(b)||hard(b);
+ const every=[[gymStrength,'strength'],[explosive,'explosive work'],[easy,'easy cardio'],[hard,'harder intervals']],gives=every.filter(([f])=>all(f)).map(([,w])=>w),some=every.filter(([f])=>!all(f)&&!none(f)).map(([,w])=>w);
+ const out=[],say=(id,text)=>out.push({id,text}),squeeze=hardSport?'Your hard sport days come first.':kind==='balanced'?'Your time goes to strength first.':'Longer sessions or another day may change that.';
+ const starts=gives.length?'Every normal week: '+listed(gives)+'.':'';
+ say('gives',(starts+(some.length?(starts?' Some weeks also have ':'Some weeks have ')+listed(some)+'.':''))||'Recovery and movement work only.');
+ // A week with nowhere to recover comes before everything else.
+ if(plan.warnings?.some(w=>w.startsWith('There is no genuinely low-stress day')))say('rest','Your week has no easy day in it. Move or drop one session if you can.');
+ if(!all(gymStrength))say('strength',(none(gymStrength)?'No strength work.':'Some weeks have no strength work.')+(besideHard?' Your training days sit on or next to hard sport days, so they are for recovery. Another day may change that.':' Another day or more time may add it.'));
+ // Explosive work, when the goal asks for it.
+ if(['power','balanced'].includes(kind)&&!all(explosive)){
+  const ball=has('medball')&&has('wall'),land=has('space')&&has('landing-ready'),press=!isNew&&['barbell','rack','barbell-technique-ready','push-press-ready'].every(has);
+  if(!none(explosive))say('power','Explosive work fits in some weeks, not all. '+squeeze);
+  else if(ball||(land&&!isNew)||press)say('power','No jumps or throws: there is no good day for them. '+squeeze);
+  else if(land&&isNew)say('power','No jumps while this training is new to you. A medicine ball and a wall would add throws.');
+  else say('power','No jumps or throws yet. They need a medicine ball and a wall, or clear space and soft, pain-free landings.');
+  if(none(explosive)&&!none(practice))say('practice','You do practise moving fast, with light work only.');
+ }
+ if(kind==='power'&&all(explosive)&&delivery.limited)say('small','The explosive dose is small on purpose. A few reps, every one fast.');
+ // Cardio, when the goal asks for it.
+ if(['engine','balanced'].includes(kind)&&!all(cardio)){
+  if(has('own-cardio'))say('cardio','No cardio added, because you do your own.');
+  else if(!['outdoor-route','bike','treadmill','skierg','battle-ropes'].some(has))say('cardio',(none(cardio)?'No cardio yet.':'Some weeks have no cardio.')+' It needs a safe place to walk or run, a bike or a treadmill.');
+  else say('cardio',(none(cardio)?'No cardio added. ':'Some weeks have no cardio. ')+squeeze);
+ }
+ if(kind==='engine'&&all(cardio)){
+  if(none(hard))say('intervals',isNew?'Cardio is easy-paced. That is the right start when this is new.':'Cardio is easy-paced only. '+(sport?'Harder intervals don’t fit round your sport and your days.':'Harder intervals need more days or longer sessions.'));
+  else if(!all(hard))say('intervals','Harder intervals fit in some weeks, not all. '+squeeze);
+  else if(delivery.limited)say('small','This is a starting amount of cardio, not the most you could do.');
+ }
+ // A movement the plan can't train, and the kit that would let it. Not said twice when there is no strength work at all.
+ if(!none(gymStrength)){
+  const gone=foundational.filter(p=>!all(b=>gymStrength(b)&&b.pattern===p));
+  if(gone.length){const never=gone.every(p=>none(b=>gymStrength(b)&&b.pattern===p)),pullKit=['dumbbells','kettlebells','barbell','cable','rings','pullup'].some(has);
+   say('movements',(never?'No ':'Some weeks have no ')+listed(gone.map(p=>PATTERN_WORD[p]))+' exercise.'+(gone.length===1&&gone[0]==='pull'&&!pullKit?' That needs dumbbells, a cable machine or a bar.':all(gymStrength)?' More time or another day may add '+(gone.length>1?'them.':'it.'):''));}
+ }
+ if(out.length===1&&delivery.limited){
+  if(!all(b=>b.pattern==='trunk'))say('core','Some weeks have no core exercise. It didn’t fit the time.');
+  else if(weeks.some(bs=>bs.some(gymStrength)&&bs.filter(gymStrength).every(b=>b.unloaded)))say('weights','No weights in this plan, so it builds control and good shapes first.');
+  else if(kind==='strength'){const v=Math.min(...loadingWeeks(plan).map(w=>w.sessions.filter(s=>s.blocks.some(b=>gymStrength(b)&&!b.unloaded)).length));say('days','Full lifting fits on '+(v===1?'one day':v===2?'two days':v+' days')+' a week here. The other days are lighter.');}
+  else say('limit',sport?'Your sport, time and kit set how far this goal can go for now.':'Your time and kit set how far this goal can go for now.');
+ }
+ if(today&&!none(explosive)&&['power','balanced'].includes(kind)){
+  const first=plan.weeks.flatMap(w=>w.sessions).filter(s=>s.date>=today&&s.blocks.some(explosive)).map(s=>s.date).sort()[0];
+  const next=plan.weeks.flatMap(w=>w.sessions).filter(s=>s.date>=today).map(s=>s.date).sort()[0];
+  if(first&&first!==next)say('first','Your first explosive work: '+dayWord(first)+'.');
+ }
+ return out;
+}

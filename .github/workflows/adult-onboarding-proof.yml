@@ -15,7 +15,7 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci --no-audit --no-fund
       - name: Actual UI and safety boundary tests
-        run: npx vitest run src/adult-onboarding-streamlined.test.jsx src/adaptive-welcome-ui.test.jsx src/adaptive-athlete-setup-ui.test.jsx src/welcome-information-native.test.jsx src/adaptive-health-screen-ui.test.jsx --maxWorkers=2
+        run: npx vitest run src/adult-onboarding-streamlined.test.jsx src/adaptive-welcome-ui.test.jsx src/adaptive-athlete-setup-ui.test.jsx src/welcome-information-native.test.jsx src/adaptive-health-screen-ui.test.jsx src/adaptive-first-plan-lines.test.js --maxWorkers=2
       - name: Build exact native test app
         run: VITE_FIGHTER_PRODUCT_VARIANT=beta npm run build:native
       - name: Install browser harness
