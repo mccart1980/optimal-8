@@ -17,10 +17,8 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  fireEvent.change(w.getByLabelText('Age (years)'),{target:{value:'31'}});fireEvent.click(w.getByRole('button',{name:'Boxing'}));fireEvent.click(w.getByRole('button',{name:'New to this training'}));fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
  expect(w.queryByRole('button',{name:/12 weeks, then round again/})).toBeNull();
  fireEvent.click(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}));
- /* the one page that teaches, with the choice of what to measure with; a reading is only explained to someone who'll have one */
- expect(w.getByTestId('first-lessons').textContent).toMatch(/Readiness.*Training targets.*Progression.*Recovery/s);expect(w.queryByTestId('first-lessons-sensor')).toBeNull();
- fireEvent.click(w.getByRole('button',{name:'Heart-rate monitor'}));expect(w.getByTestId('first-lessons-sensor').textContent).toMatch(/HRV/);fireEvent.click(w.getByRole('button',{name:'Apple Watch / Apple Health'}));
- fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
+ // Personalised setup now proceeds directly to the actual training choices. Lessons and measurements remain in Help/Settings.
+ expect(w.queryByTestId('first-lessons')).toBeNull();
  const setup=within(await w.findByRole('region',{name:'Flexible training setup'}));
  expect(setup.getByRole('button',{name:'CONTINUE'})).toBeDisabled();
  fireEvent.click(setup.getByRole('button',{name:'Monday'}));fireEvent.click(setup.getByRole('button',{name:'Thursday'}));
@@ -68,7 +66,7 @@ it('offers a real personalised plan before fixed programmes, asks for actual ava
  await waitFor(()=>expect(screen.queryByTestId('welcome')).toBeNull());
  const plan=JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.plans[0];expect(plan.profile).toMatchObject({days:['mon','thu'],minutes:{mon:30,thu:60},priority:'power',experience:'new',combat:{tue:'hard'}});
  expect(plan.weeks).toHaveLength(12);expect(plan.weeks.flatMap(w=>w.sessions.flatMap(s=>s.blocks)).filter(b=>b.kind==='power').length).toBeGreaterThan(0);expect(plan.weeks[0].sessions.find(s=>s.day==='thu').blocks.some(b=>b.kind==='power')).toBe(true);expect(plan.weeks[0].sessions.find(x=>x.day==='mon').stress).not.toBe('hard');
- await waitFor(()=>expect(JSON.parse(disk['o8s-settings']).measurementMode).toBe('both'));
+ expect(JSON.parse(disk['o8s-settings']).measurementMode).not.toBe('both'); // no wearable selection inferred at onboarding
  expect(await screen.findByRole('region',{name:'Your flexible training day'})).toHaveTextContent('Gym training');
  cleanup();boot();expect(await screen.findByRole('region',{name:'Your flexible training day'})).toHaveTextContent('Gym training');
  expect(JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger.plans).toHaveLength(1);

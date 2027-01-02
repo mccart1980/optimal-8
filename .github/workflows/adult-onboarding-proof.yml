@@ -1,0 +1,29 @@
+name: Adult onboarding first-open proof
+# Development-only branch, invented adults, no signing, no release.
+on:
+  push:
+    branches: ['fighter-beta15-adult-onboarding-jan2']
+permissions:
+  contents: read
+jobs:
+  onboarding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Actual UI and safety boundary tests
+        run: npx vitest run src/adult-onboarding-streamlined.test.jsx src/adaptive-welcome-ui.test.jsx src/adaptive-athlete-setup-ui.test.jsx src/welcome-information-native.test.jsx src/adaptive-health-screen-ui.test.jsx --maxWorkers=2
+      - name: Build exact native test app
+        run: VITE_FIGHTER_PRODUCT_VARIANT=beta npm run build:native
+      - name: Install browser harness
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-save playwright@1.56.1
+          command -v google-chrome >/dev/null || node "$RUNNER_TEMP/tools/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual novice and fighter first-open journeys at phone widths
+        run: PLAYWRIGHT_FROM="$RUNNER_TEMP/tools" CHROME="$(command -v google-chrome || true)" node scripts/adult-onboarding-phone-proof.mjs dist-native "$RUNNER_TEMP/adult-onboarding"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: adult-onboarding-proof, path: "${{ runner.temp }}/adult-onboarding/", retention-days: 7}

@@ -1,3 +1,4 @@
+import {ADULT_SETUP_SELECTION} from "./adult-setup-look.js";
 import {TestAppMark,testAppAgeLabel} from "./test-app-mark.jsx";
 import {isTestApp} from "./beta-report.js";
 import React, { useRef, useState, useEffect } from "react";
@@ -81,10 +82,11 @@ function WelcomeInformation({textSize,onTextSize,age}){
  </section>;
 }
 export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
-  const native=import.meta.env.MODE==="native",total=native?7:4;
+  const native=import.meta.env.MODE==="native";
   const [step, setStep] = useState(0);
   /* `learn`: the one page that teaches, between the goal and the plan. Everything on it stays in More → Information & Help */
   const [learn,setLearn]=useState(false),at=native&&(learn||step>=3)?(learn?3:step+1):step;
+  const intro=native&&!!adaptiveSetup&&step<=2&&!learn,total=intro?3:native?7:4;
   const [flexible,setFlexible]=useState(false),[showFixed,setShowFixed]=useState(false);
   const [profile,setProfile]=useState({start:st.start||currentMonday(),breaks:st.breaks||["09:00","12:30"],boxDays:st.boxDays||{},gymStartTime:st.gymStartTime||"",measurementMode:measurementMode(st)||"none"});
   const [accountOpen,setAccountOpen]=useState(false);
@@ -96,7 +98,8 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
   const fileRef = useRef(null);
   const scrollRef = useRef(null);
   useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},[step,learn]);
-  const physiqueRef=useRef(null);
+  const physiqueRef=useRef(null),goalDetails=useRef(null);
+  const commitGoal=()=>{if(!physiqueRef.current||physiqueRef.current.commit())return true;if(goalDetails.current)goalDetails.current.open=true;return false;};
   const next = () => {setMsg("");setStep(step + 1);};
   const setLearnBack = () => {setMsg("");setStep(2);setLearn(true);};
   const setMeasurement=mode=>{setProfile(p=>({...p,measurementMode:mode}));upd({measurementMode:mode});};
@@ -106,12 +109,13 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
   const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = native&&maxMode==="guided" ? Math.max(2.5,Math.round(n*1.08/2.5)*2.5) : n; });
     if (Object.keys(out).length) onMaxes(Object.assign({}, maxes || {}, out)); next(); };
   return (
-    <div data-testid="welcome" className={native ? undefined : "fade"} style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflow: "hidden" }}>
+    <div data-testid="welcome" className={native ? "adult-setup-selection" : "fade"} style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflow: "hidden" }}>
+      {native?<style>{ADULT_SETUP_SELECTION}</style>:null}
       <div ref={scrollRef} data-testid="welcome-scroll" style={{position:"absolute",top:"env(safe-area-inset-top, 0px)",bottom:"env(safe-area-inset-bottom, 0px)",left:0,right:0,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
       <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", boxSizing:"border-box", padding: "18px 22px 22px" }}>
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
           {step > 0 && !(flexible&&step===3) ? <button onClick={() => { if(learn)setLearn(false); else if(native&&step===3)setLearnBack(); else setStep(step - 1); }} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
-          <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native&&flexible&&step===3?"Your personalised plan":native?["Welcome","About you","Your goal","How it works","Your week","Your starting weights","Look and sound"][at]:""}</div>
+          <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native&&flexible&&step===3?"Your personalised plan":native?["Welcome","About you","Choose training","How it works","Your week","Your starting weights","Look and sound"][at]:""}</div>
           {!(flexible&&step===3)&&<div data-testid="welcome-dots" aria-label={"Step " + (at + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
             {Array.from({length:total},(_,i)=>i).map((i) => <span key={i} style={{ width: i === at ? 22 : 8, height: 8, borderRadius: 999, background: i === at ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
           </div>}
@@ -120,13 +124,15 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
         <TestAppMark center age={age}/>
         {step === 0 ? (
           <div key="s0" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "10px 0 22px" }}>
-              <Mark size={132} />
-              <div style={Object.assign({}, dsp, { fontSize: 40, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 4 })}>OPTIMAL FIGHTER</div>
-              <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>Build strength, explosive power, a better engine and the physique you want. Your training, your way.</div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: native?"6px 0 12px":"10px 0 22px" }}>
+              <Mark size={native?86:132} />
+              <div style={Object.assign({}, dsp, { fontSize: native?30:40, fontWeight: 800, letterSpacing: .4, color: C.chalk, marginTop: 4 })}>OPTIMAL FIGHTER</div>
+              <div style={Object.assign({}, bdy, { fontSize: 18, lineHeight: 1.4, color: C.ash, marginTop: 6, maxWidth: 320 })}>{native?"A plan for your week, not someone else’s. Build strength, fitness and confidence at a level that suits you.":"Build strength, explosive power, a better engine and the physique you want. Your training, your way."}</div>
             </div>
-            <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: "6px 16px", marginBottom: 20 }}>
-              {(native ? [["body","Your physique, your goal","Pick what you want to build. Your plan follows."],...POINTS] : POINTS).map((p, i) => (
+            {native&&adaptiveSetup?<div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6,margin:"0 0 10px"}}>{[["calendar","Your week"],["body","Your goal"],["flag","Your sport"]].map(([icon,label])=><div key={label} style={{background:C.card2,border:"1px solid "+C.line,borderRadius:RAD.s,padding:"8px 3px",minWidth:0,textAlign:"center",fontWeight:700,fontSize:14,color:C.chalk}}><Icon n={icon} size={22}/><div style={{overflowWrap:"anywhere"}}>{label}</div></div>)}</div>:null}
+            <div style={{ background: C.card, border: "1px solid " + C.line, borderRadius: RAD.l, boxShadow: C.shadow, padding: "6px 16px", marginBottom: 12 }}>
+              {native?<details><summary style={{minHeight:44,cursor:"pointer",padding:"12px 0",boxSizing:"border-box",fontWeight:700}}>What the app does</summary>{[["body","Your physique, your goal","Pick what you want to build. Your plan follows."],...POINTS].map(p=><p key={p[0]} style={{margin:"8px 0",lineHeight:1.4}}><strong>{p[1]}</strong> · {p[2]}</p>)}</details>:null}
+              {(!native ? POINTS : []).map((p, i) => (
                 <div key={p[0]} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "13px 0", borderTop: i ? "1px solid " + C.line : "none" }}>
                   <span style={{ width: 40, height: 40, borderRadius: RAD.s, background: soft(C.brass), color: C.brass, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon n={p[0]} size={22} w={2.2} /></span>
                   <span style={{ flex: 1, minWidth: 0 }}>
@@ -148,7 +154,7 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
             {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
           </div>) : null}
 
-        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile||(Number.isInteger(st.ageGiven)?{age:st.ageGiven}:undefined)} setup onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
+        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile||(Number.isInteger(st.ageGiven)?{age:st.ageGiven}:undefined)} setup compact={!!adaptiveSetup} onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
         {native && learn ? (
           <div key="learn" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>How it works</H>
@@ -161,10 +167,10 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
           </div>) : null}
         {step === (native?2:1) && !learn ? (
           <div key="s1" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-            <H>{native?"Your goal and programme":"What do you want to run?"}</H>
-            <P>{native?"What do you want to work towards?":"Pick one. You can change it whenever you like."}</P>
-            {native?<PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/>:null}
-            {native&&adaptiveSetup?<><Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={()=>{if(physiqueRef.current&&!physiqueRef.current.commit())return;setFlexible(true);setLearn(true);}}>BUILD MY PERSONALISED PLAN</Btn><Note>Fits your days, time and equipment. No test lifts needed.</Note><Btn c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>setShowFixed(v=>!v)}>{showFixed?"HIDE FIXED PROGRAMMES":"SEE THE FIXED PROGRAMMES"}</Btn></>:null}
+            <H>{native?"Choose your training":"What do you want to run?"}</H>
+            <P>{native?"Start with a plan around your actual week. Optional preferences are available later in More.":"Pick one. You can change it whenever you like."}</P>
+            {native?<details ref={goalDetails} style={{border:"1px solid "+C.line,borderRadius:RAD.m,padding:"0 12px",marginBottom:12}}><summary style={{minHeight:48,padding:"12px 0",boxSizing:"border-box",cursor:"pointer",fontWeight:700}}>Optional: physique goal and food targets</summary><PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/></details>:null}
+            {native&&adaptiveSetup?<><Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={()=>{if(!commitGoal())return;setFlexible(true);setLearn(false);setStep(3);}}>BUILD MY PERSONALISED PLAN</Btn><Note>Fits your days, time and equipment. No test lifts needed. Guidance, measurements and preferences are in More → Information &amp; Help and Settings.</Note><Btn c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>setShowFixed(v=>!v)}>{showFixed?"HIDE FIXED PROGRAMMES":"SEE THE FIXED PROGRAMMES"}</Btn></>:null}
             {(!native||!adaptiveSetup||showFixed)&&RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
@@ -177,7 +183,7 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
               </button>); })}
             {(!native||!adaptiveSetup||showFixed)&&<><Note s={{ marginTop: 4 }}>A fight booked? Put the date in More → Settings once you're in, and the app builds the camp back from it.</Note>
             <div style={{ flex: 1, minHeight: 18 }} />
-            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&physiqueRef.current&&!physiqueRef.current.commit())return; if(!native)onRun(run); setFlexible(false); if(native)setLearn(true); else next(); }}>CONTINUE</Btn></>}
+            <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&!commitGoal())return; if(!native)onRun(run); setFlexible(false); if(native)setLearn(true); else next(); }}>CONTINUE</Btn></>}
           </div>) : null}
 
         {native&&step===3&&flexible&&adaptiveSetup?adaptiveSetup({onStageChange:()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},onCancel:()=>{setFlexible(false);setStep(2);}}):null}
