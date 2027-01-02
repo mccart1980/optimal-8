@@ -142,9 +142,9 @@ async function bounds(page,row){
 }
 for(const [width,height,textSize] of [[320,568,'xl'],[390,844,'n']])await journey('adaptive glance '+width+' '+textSize+' actual prior, zero, correction and partial',async({phone,facts})=>{
  const p=phone({width,height});let page=await p.open();await pastAge(page,novice.age);if(textSize==='xl')await page.getByLabel('Welcome text size').selectOption('xl');await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
- const d=await toWorkout(page);await d.getByRole('button',{name:'START WORKOUT'}).click();let w=region(page,'Adaptive workout');
+ const d=await toWorkout(page);await d.getByRole('button',{name:'START WORKOUT'}).click();let w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
  const first=Object.values(ledger(p).sessions).find(s=>s.status==='started');const b=first.dose.blocks.find(b=>b.sets&&b.reps&&!b.unloaded&&b.effort?.method==='rir');assert.ok(b);
- let art=cardOf(page,w,b);await openCard(art);let row=art.locator('fieldset').first();
+ let art=cardOf(page,w,b);await openCard(art);let row=art.locator('fieldset').first();await art.getByRole('button',{name:'HIDE DETAILS'}).waitFor();console.log('first open '+await art.innerText());await row.waitFor();
  await art.getByTestId('adaptive-prior-record').waitFor();assert.match(await art.getByTestId('adaptive-prior-record').innerText(),/No previous record for this exercise/);
  assert.equal(await row.getByLabel(/weight kg/).inputValue(),'');
  await row.scrollIntoViewIfNeeded();facts.first=await bounds(page,row);await p.shot('first-target');
@@ -156,7 +156,7 @@ for(const [width,height,textSize] of [[320,568,'xl'],[390,844,'n']])await journe
  await row.getByRole('button',{name:'UNDO THIS SET'}).click();await row.getByRole('button',{name:'LOG SET'}).waitFor();assert.equal(ledger(p).sessions[first.id].sets[b.id+':0'],undefined);
  const done=await train(p,{kg:6,prescribedReserve:true});await finishAll(p);assert.equal(ledger(p).sessions[first.id].status,'completed');const old=structuredClone(ledger(p).sessions[first.id]);
  const later=ledger(p).plans[0].weeks.flatMap(x=>x.sessions).find(s=>s.date>first.date&&s.blocks.some(x=>x.id===b.id));assert.ok(later,'matching scheduled exercise needed');
- page=await p.reopen(later.date+'T09:00:00');await checks(page);await (await toWorkout(page)).getByRole('button',{name:'START WORKOUT'}).click();w=region(page,'Adaptive workout');const next=Object.values(ledger(p).sessions).find(s=>s.status==='started');const match=next.dose.blocks.find(x=>x.id===b.id);assert.ok(match);art=cardOf(page,w,match);await openCard(art);row=art.locator('fieldset').first();
+ page=await p.reopen(later.date+'T09:00:00');await checks(page);await (await toWorkout(page)).getByRole('button',{name:'START WORKOUT'}).click();w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();const next=Object.values(ledger(p).sessions).find(s=>s.status==='started');const match=next.dose.blocks.find(x=>x.id===b.id);assert.ok(match);art=cardOf(page,w,match);await openCard(art);row=art.locator('fieldset').first();
  const previous=art.getByTestId('adaptive-prior-record');assert.match(await previous.innerText(),/6 kg|3 kg/);assert.match(await previous.innerText(),/Last time/);
  await previous.scrollIntoViewIfNeeded();await p.shot('matching-prior-guidance');await row.scrollIntoViewIfNeeded();facts.ongoing=await bounds(page,row);await p.shot('ongoing-target');
  await log(0,1,b.effort.min);assert.equal(await row.getByTestId('adaptive-recorded-set').innerText(),'0 kg × 1 reps');facts.recorded=await bounds(page,row);await p.shot('recorded-low-zero');
