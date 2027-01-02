@@ -9,7 +9,7 @@ import { HOW_TO_PROGRESS, minutesText, onlyExplains, createYouthPlan, YOUTH_PLAN
 import { checkYouthPlan } from './youth-check.js';
 import { TeachMe, LearnCheck, KnockConfirm, KNOCK_SAY } from './teach-ui.jsx';
 import { DAY_SAY, DAY_QUESTIONS, todayFor, weekReview } from './youth-day.js';
-import { YOUTH_KEY, readYouth, makePlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, effectiveWeekDays, historyOf, longGap, headReturn, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, stopDay, okDay, dayStopped, learningOpen } from './youth-store.js';
+import { YOUTH_KEY, readYouth, makePlan, previewYouthPlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, effectiveWeekDays, historyOf, longGap, headReturn, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, stopDay, okDay, dayStopped, learningOpen } from './youth-store.js';
 
 export const youthPathwayOn = (env = import.meta.env) => env.VITE_FIGHTER_YOUTH_PATHWAY === 'true' && (env.MODE === 'native' || env.DEV === true);
 const stack = { display: 'grid', gap: SP.x3, fontSize: FS.body, lineHeight: 1.5, color: C.chalk };
@@ -28,7 +28,7 @@ const quiet = { color: C.ash, margin: 0 };
 const H = ({ children }) => <h3 style={{ margin: 0, fontSize: FS.lead, lineHeight: 1.25 }}>{children}</h3>;
 const P = ({ children, soft: s }) => <p style={s ? quiet : { margin: 0 }}>{children}</p>;
 // Long answers sit two by two, so four choices take two rows and not four.
-const Pick = ({ name, value, options, on }) => <div role="group" aria-label={name} style={options.length >= 4 ? { display: 'grid', gridTemplateColumns: options.every(([,l]) => String(l).length <= 9) ? 'repeat(auto-fit, minmax(min(100%, 64px), 1fr))' : 'repeat(auto-fit, minmax(min(100%, 122px), 1fr))', gap: SP.x2 } : row}>{options.map(([v, label]) => <button type="button" key={String(v)} aria-pressed={value === v} onClick={() => on(v)} style={{ ...btn, ...selected(value === v), minWidth: 0, overflowWrap: 'break-word' }}>{value === v ? <span aria-hidden="true">✓ </span> : null}{label}</button>)}</div>;
+const Pick = ({ name, value, options, on }) => <div role="group" aria-label={name} style={options.length >= 4 ? { display: 'grid', gridTemplateColumns: options.length===4 ? 'repeat(2,minmax(0,1fr))' : options.every(([,l]) => String(l).length <= 9) ? 'repeat(auto-fit, minmax(min(100%, 64px), 1fr))' : 'repeat(auto-fit, minmax(min(100%, 122px), 1fr))', gap: SP.x2 } : row}>{options.map(([v, label]) => <button type="button" key={String(v)} aria-pressed={value === v} onClick={() => on(v)} style={{ ...btn, ...selected(value === v), minWidth: 0, overflowWrap: 'break-word' }}>{value === v ? <span aria-hidden="true">✓ </span> : null}{label}</button>)}</div>;
 const Num = ({ label, value, on, step = 1, min = 0, max, invalid = false }) => <label style={{ display: 'grid', gap: 4 }}>{label}<input style={field} type="number" inputMode="decimal" min={min} max={max} step={step} aria-invalid={invalid || undefined} value={value ?? ''} onChange={(e) => on(e.target.value === '' ? null : Number(e.target.value))} /></label>;
 const YESNO = [['no', 'No'], ['yes', 'Yes']];
 const day = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -65,9 +65,9 @@ const roundShape = (x) => numberOK(x.rounds,1,5) && numberOK(x.roundSeconds,60,1
 export function YouthSetup({ age, today, saved, record = null, onSave, onCancel, onKnock = null, busy }) {
   const [a, setA] = useState(() => ({ ...EMPTY_INTAKE, ...(saved || {}), age, health: {}, schedule: saved ? (saved.schedule || 'fixed') : null, split: saved?.split ?? false, keepsRuns: saved ? WEEKDAYS.some((d) => saved.ownRuns?.[d] > 0) : null, run: saved && WEEKDAYS.some((d) => saved.ownRuns?.[d] > 0) ? {known:false} : (saved?.run || {known:false}), kitConfirmed: !!saved, moves: {...(saved?.moves||{})} }));
   const [step,setStep]=useState(0),[say,setSay]=useState(''),[plan,setPlan]=useState(null),[ask,setAsk]=useState(false),[parentRead,setParentRead]=useState(false),[coachRead,setCoachRead]=useState(false);
-  const [kitOpen,setKitOpen]=useState(!!saved?.kit?.length),[sportEdit,setSportEdit]=useState(false),[sportOther,setSportOther]=useState(false),[extraEdit,setExtraEdit]=useState(false),[moveOpen,setMoveOpen]=useState(false),[advanced,setAdvanced]=useState(false),[fightOther,setFightOther]=useState(false);
+  const [kitOpen,setKitOpen]=useState(!!saved?.kit?.length),[sportEdit,setSportEdit]=useState(false),[sportOther,setSportOther]=useState(false),[extraEdit,setExtraEdit]=useState(false),[advanced,setAdvanced]=useState(false),[fightOther,setFightOther]=useState(false);
   const put=(o)=>{setA((x)=>({...x,...o}));setPlan(null);setSay('');};
-  const kitList=a.kit||[], asks=movesFor(kitList), start=mondayOf(addDays(today,6)), sport=a.sport??(saved?'combat':null), coach=a.coach??(saved?'yes':null), word=SPORT_WORD[sport]||'sport', coached=sport!=='none'&&coach==='yes';
+  const kitList=a.kit||[], asks=movesFor(kitList), start=mondayOf(today), sport=a.sport??(saved?'combat':null), coach=a.coach??(saved?'yes':null), word=SPORT_WORD[sport]||'sport', coached=sport!=='none'&&coach==='yes';
   const sportDays=WEEKDAYS.filter(d=>a.combat[d].effort!=='none'), own=WEEKDAYS.some(d=>a.ownRuns?.[d]>0), extraDays=WEEKDAYS.filter(d=>a.extra[d]!==0), overlaps=extraDays.some(d=>sportDays.includes(d)||a.ownRuns[d]>0);
   const weightKit=kitList.some(k=>['dumbbells','kettlebells','medball','barbell'].includes(k));
   const [sportLength,setSportLength]=useState(()=>common(WEEKDAYS.filter(d=>saved?.combat?.[d]?.effort&&saved.combat[d].effort!=='none').map(d=>saved.combat[d].minutes)));
@@ -77,20 +77,21 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
   useEffect(()=>{if(say)alert.current?.focus?.({preventScroll:false});},[say]);
   const knock=a.headKnock&&a.headKnock!=='none'&&a.headKnock<=today&&!(a.headClearedOn&&a.headBack===true)?a.headKnock:null;
   const pickSport=(v)=>{setSportLength(null);setSportEdit(false);put({sport:v,coachAgrees:false,...(v==='none'?{coach:'no',combat:noDays(),schedule:'fixed'}:{schedule:v===sport?a.schedule:null,coach:v==='combat'?'yes':coach==='no'&&sport==='none'?null:coach}),...(v!=='combat'?{fight:{...a.fight,rounds:null,roundSeconds:null,restSeconds:null}}:{})});};
-  const toggleSport=(d)=>put({combat:{...a.combat,[d]:sportDays.includes(d)?{effort:'none',minutes:0}:{effort:'unsure',minutes:sportMinutesValid(sportLength)?sportLength:null}}});
+  const toggleSport=(d)=>put({combat:{...a.combat,[d]:sportDays.includes(d)?{effort:'none',minutes:0}:{effort:null,minutes:sportMinutesValid(sportLength)?sportLength:null}}});
   const applySportLength=(m)=>{setSportOther(m==='other');const value=m==='other'?null:m;setSportLength(value);put({combat:Object.fromEntries(WEEKDAYS.map(d=>[d,sportDays.includes(d)?{...a.combat[d],minutes:value}:a.combat[d]]))});};
   const sportDay=(d,patch)=>put({combat:{...a.combat,[d]:{...a.combat[d],...patch}}});
   const changeRun=(d,m)=>{const minutes=m??0;put({ownRuns:{...a.ownRuns,[d]:minutes},ownRunEffort:{...a.ownRunEffort,[d]:minutes>0?(a.ownRuns[d]>0?a.ownRunEffort[d]||'unsure':'unsure'):'none'},...(minutes>0?{run:{known:false}}:{})});};
   const chooseRuns=(v)=>put({keepsRuns:v,...(v?{run:{known:false}}:{ownRuns:Object.fromEntries(WEEKDAYS.map(d=>[d,0])),ownRunEffort:{}})});
   const toggleExtra=(d)=>put({extra:{...a.extra,[d]:extraDays.includes(d)?0:(extraLength||null)}});
   const setAllExtra=(m)=>{setExtraLength(m);put({extra:Object.fromEntries(WEEKDAYS.map(d=>[d,extraDays.includes(d)?m:0]))});};
-  const useSimple=()=>{put({moves:{...a.moves,...Object.fromEntries(asks.filter(m=>!a.moves[m]).map(m=>[m,'other']))},...(own?{run:{known:false}}:{})});setMoveOpen(false);};
-  const visibleMoves=asks.filter(m=>['running','pushup','lunge','landing'].includes(m)&&!(m==='running'&&own));
+  const useSimple=()=>{put({moves:{...a.moves,...Object.fromEntries(asks.filter(m=>!a.moves[m]).map(m=>[m,'other']))},...(own?{run:{known:false}}:{})});};
+  const visibleMoves=asks.filter(m=>['running','pushup','lunge','landing'].includes(m));
   const advancedMoves=asks.filter(m=>!['running','pushup','lunge','landing'].includes(m));
   const oldLeftOut=asks.filter(m=>saved?.moves?.[m]==='no'&&a.moves[m]==='no');
   const stepIssue=()=>{
     if(step===0){if(!sport)return 'Choose your sport or No club or sport right now.';if(sport==='other'&&!['yes','no'].includes(coach))return 'Say whether you have a coach.';}
     if(step===1){
+      if(sport!=='none'&&sportDays.some(d=>!EFFORTS[a.combat[d].effort]))return 'Choose how hard each sport session is, or Not sure.';
       if(sport!=='none'&&unfinishedSportMinutes(a.combat))return 'Enter 15 to 240 whole minutes for each sport session.';
       if(sport!=='none'&&!['fixed','moves'].includes(a.schedule))return 'Do your sport days stay the same or change?';
       if(sport==='combat'&&!sportDays.length)return 'Choose the days you train with your coach.';
@@ -104,7 +105,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     if(step===3){if(!['small','room'].includes(a.space))return 'Choose your space.';if(typeof a.route!=='boolean')return 'Say if you have a safe place to run.';if(!a.kitConfirmed&&!kitList.length)return 'Choose No equipment or select the equipment you can use.';}
     if(step===4){
       if(asks.some(m=>!CHOICES[a.moves[m]]))return 'Choose what you can do, or use simpler options for unanswered movements.';
-      if(!numberOK(a.pushups??0,0,100)||!numberOK(a.pullups??0,0,50))return 'Check your push-up and pull-up numbers. Zero is fine.';
+      if(!numberOK(a.pushups,0,100)||!numberOK(a.pullups??0,0,50))return 'Check your push-up and pull-up numbers. Zero is fine.';
       if(a.check&&!roundShape(a.check))return 'Check the optional fitness check, or choose No check.';
       const r=a.run;if(!own&&a.moves.running==='yes'&&r.known===true){
         if(!decimalOK(r.km,1,15)||!decimalOK(r.minutes,4,120)||!FELT[r.felt])return 'Add the distance, time and effort of your recent run, or choose No recent run.';
@@ -122,7 +123,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     try{
       // Read-only preview: no parent/coach affirmation is invented. Actual consent and all normal gates are rechecked by makePlan before saving.
       cleanIntake(a);
-      const p=createYouthPlan(a,start,{id:'yp'+((record?.planNo||0)+1)});
+      const p=previewYouthPlan(a,today,{id:'yp'+((record?.planNo||0)+1)});
       if(checkYouthPlan(p,p.profile).length){setSay('The safety check stopped this plan. Change your days or times.');return;}
       setPlan({...p,version:YOUTH_PLAN_VERSION});setParentRead(false);setCoachRead(false);setSay('');
     }catch(e){setSay(e.message);}
@@ -131,7 +132,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     if(!parentRead||coached&&!coachRead)return;
     const raw={...a,parentKnows:parentRead,coachAgrees:coached&&coachRead};
     try{
-      const result=makePlan(raw,start,today,record);
+      const result=makePlan(raw,start,today,record,true);
       if(!result.plan){setSay(result.stops.map(x=>x.text).join('\n'));return;}
       if(JSON.stringify(result.plan.weeks)!==JSON.stringify(plan.weeks)){setSay('Your answers changed. Review the plan again.');setPlan(result.plan);setParentRead(false);setCoachRead(false);return;}
       onSave(raw,{...result.plan,agreedOn:today});
@@ -147,11 +148,11 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
     const week=plan.weeks[0],sessions=week?.sessions||[],keptSport=sportDays.map(d=>DAY_NAME[d]),keptRun=WEEKDAYS.filter(d=>a.ownRuns[d]>0).map(d=>DAY_NAME[d]);
     const nextLine=sessions.length?'Extra training: '+sessions.map(x=>DAY_NAME[x.day]+' '+x.minutes+' min').join(' · '):'No extra sessions fit safely in week 1. Your existing sport and recovery come first.';
     return <section style={compact} aria-label="Your plan, before you save it">
-      <div ref={head} tabIndex={-1} style={{outline:'none'}}><H>Your first week</H><P soft>Starts {day(plan.start)}</P></div>
+      <div ref={head} tabIndex={-1} style={{outline:'none'}}><H>Your first week</H><P soft>Starts {day(plan.availableFrom||plan.start)}{plan.availableFrom&&plan.availableFrom>plan.start?' · remaining days this week':''}</P></div>
       <div style={{...card,border:'2px solid '+PICK_BLUE,gap:SP.x2}}><H>{sessions.length} extra sessions · {week?.addedMinutes||0} min</H>{keptSport.length?<P>{word.charAt(0).toUpperCase()+word.slice(1)} stays first: {keptSport.join(', ')}.</P>:null}{keptRun.length?<P>Your runs: {keptRun.join(', ')}.</P>:null}<P>{nextLine}</P></div>
       {week?<section style={compact} aria-label="Week 1">{sessions.map((x)=><div key={x.id} style={card}><strong>{DAY_NAME[x.day]} · {x.minutes} min · {x.title}</strong><P>{x.blocks.map(b=>b.name).join(' · ')}</P><details><summary>Workout details</summary><div style={compact}>{x.blocks.map((b,i)=><P key={b.id||i}>{b.name} · {b.target}</P>)}</div></details></div>)}</section>:null}
       {!sessions.length?<P soft>Change your extra days, time or available kit if something is inaccurate. Don’t remove real sport or runs to make a session fit.</P>:null}
-      {plan.notes.some(n=>!onlyExplains(plan,n))?<details style={card} data-testid="youth-rules"><summary style={{fontWeight:700,minHeight:44}}>Read the training rules with your adult</summary><ul style={{margin:0,paddingLeft:20}}>{plan.notes.filter(n=>!onlyExplains(plan,n)).map(n=><li key={n}>{n}</li>)}</ul></details>:null}
+      {plan.notes.some(n=>!onlyExplains(plan,n))?<details open style={card} data-testid="youth-rules"><summary style={{fontWeight:700,minHeight:44}}>Read the training rules with your adult</summary><ul style={{margin:0,paddingLeft:20}}>{plan.notes.filter(n=>!onlyExplains(plan,n)).map(n=><li key={n}>{n}</li>)}</ul></details>:null}
       {plan.notes.some(n=>onlyExplains(plan,n))?<details style={card} data-testid="youth-why"><summary style={{minHeight:44}}>Why this plan looks like this</summary>{plan.notes.filter(n=>onlyExplains(plan,n)).map(n=><P key={n}>{n}</P>)}</details>:null}
       <div style={{...card,background:soft(C.warn)}}><strong>Before you use it</strong><P>A youth training specialist hasn’t checked these plans yet. Read the plan and rules with your parent or carer{coached?' and coach':''}.</P>
         <label style={selectedTick(parentRead)}><input type="checkbox" style={box} checked={parentRead} onChange={e=>setParentRead(e.target.checked)}/> A parent or carer has read this plan and agrees to it</label>
@@ -171,7 +172,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
       {sportDays.length?<><P>Usual session length (minutes)</P><Pick name="Usual sport duration" value={sportOther?'other':common(sportDays.map(d=>a.combat[d].minutes))} options={sportDurations} on={applySportLength}/>{sportOther?<Num label="Usual sport minutes" value={sportLength} min={15} max={240} invalid={!sportMinutesValid(sportLength)} on={m=>{setSportLength(m);put({combat:Object.fromEntries(WEEKDAYS.map(d=>[d,sportDays.includes(d)?{...a.combat[d],minutes:m}:a.combat[d]]))});}}/>:null}
         <button type="button" style={wide} aria-expanded={sportEdit} onClick={()=>setSportEdit(x=>!x)}>Different on some days</button>{sportEdit||common(sportDays.map(d=>a.combat[d].minutes))===null&&sportDays.some(d=>sportMinutesValid(a.combat[d].minutes))?<>{sportDays.map(d=><Num key={d} label={DAY_NAME[d]+' sport minutes'} value={a.combat[d].minutes} min={15} max={240} invalid={!sportMinutesValid(a.combat[d].minutes)} on={minutes=>sportDay(d,{minutes})}/>)}</>:null}</>:null}
       <P>Same days every week?</P><Pick name="Schedule" value={a.schedule} options={[['fixed','Same days'],['moves','They change']]} on={schedule=>put({schedule})}/>
-      {sport==='combat'?<><P>Your actual fight rounds</P><Pick name="Fight round format" value={fightOther?'other':a.fight.rounds===3&&a.fight.roundSeconds===180&&a.fight.restSeconds===60?'3x3':a.fight.rounds===3&&a.fight.roundSeconds===120&&a.fight.restSeconds===60?'3x2':null} options={[[ '3x2','3 × 2 min' ],['3x3','3 × 3 min'],['other','Other']]} on={v=>{setFightOther(v==='other');if(v!=='other')put({fight:{...a.fight,rounds:3,roundSeconds:v==='3x3'?180:120,restSeconds:60}});}}/><P soft>Both presets have 1 minute rest.</P>
+      {sport==='combat'?<><P>Your actual fight rounds</P><Pick name="Fight round format" value={fightOther?'other':a.fight.rounds===3&&a.fight.roundSeconds===180&&a.fight.restSeconds===60?'3x3':a.fight.rounds===3&&a.fight.roundSeconds===120&&a.fight.restSeconds===60?'3x2':null} options={[[ '3x2','3 × 2 min' ],['3x3','3 × 3 min'],['other','Other']]} on={v=>{setFightOther(v==='other');if(v!=='other')put({fight:{...a.fight,rounds:3,roundSeconds:v==='3x3'?180:120,restSeconds:60}});else put({fight:{...a.fight,rounds:null,roundSeconds:null,restSeconds:null}});}}/><P soft>Both presets have 1 minute rest.</P>
         {fightOther||a.fight.rounds!=null&&!(a.fight.rounds===3&&[120,180].includes(a.fight.roundSeconds)&&a.fight.restSeconds===60)?<><Num label="Rounds in your fights" value={a.fight.rounds} min={1} max={5} on={rounds=>put({fight:{...a.fight,rounds}})}/><Pick name="Round length" value={a.fight.roundSeconds} options={[60,90,120,180].map(x=>[x,minutesText(x)])} on={roundSeconds=>put({fight:{...a.fight,roundSeconds}})}/><Pick name="Rest between rounds" value={a.fight.restSeconds} options={[30,60,120].map(x=>[x,minutesText(x)])} on={restSeconds=>put({fight:{...a.fight,restSeconds}})}/></>:null}</>:null}
     </>:null}
       <P>Do you also run on your own?</P><Pick name="Keep my own runs" value={own||a.keepsRuns} options={[[false,'No'],[true,'Yes']]} on={chooseRuns}/>
@@ -190,13 +191,12 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
       {weightKit?<><P>On which days is a coach or qualified adult there?</P><DayButtons name="Supervised days" chosen={a.supervised} on={d=>put({supervised:a.supervised.includes(d)?a.supervised.filter(x=>x!==d):[...a.supervised,d]})}/></>:null}
     </>:null}
     {step===4?<><P>Use movements you already know. Unsure? We can start with simpler options.</P>
-      {asks.some(m=>!a.moves[m])?<button type="button" style={{...main,background:PICK_BLUE,color:PICK_INK}} onClick={useSimple}>Use simpler options for unanswered movements</button>:<P soft>Movement choices ready. Review or change them below.</P>}
-      <button type="button" style={wide} aria-expanded={moveOpen} onClick={()=>setMoveOpen(x=>!x)}>Review movement choices</button>
-      {moveOpen?<>{visibleMoves.filter(m=>!oldLeftOut.includes(m)).map(m=><div key={m} style={compact}><strong>{MOVES[m].name}</strong><Pick name={MOVES[m].name} value={a.moves[m]} options={Object.entries(CHOICES)} on={v=>put({moves:{...a.moves,[m]:v}})}/></div>)}
+      {asks.some(m=>!a.moves[m])?<button type="button" style={wide} onClick={useSimple}>Use simpler options for unanswered movements</button>:<P soft>Movement choices ready. Review or change them below.</P>}
+      <>{visibleMoves.filter(m=>!oldLeftOut.includes(m)).map(m=><div key={m} style={compact}><strong>{MOVES[m].name}</strong><Pick name={MOVES[m].name} value={a.moves[m]} options={Object.entries(CHOICES)} on={v=>put({moves:{...a.moves,[m]:v}})}/></div>)}
       {own?<button type="button" style={wide} onClick={()=>put({moves:{...a.moves,running:'other'},run:{known:false}})}>Use my existing runs only</button>:null}
       {advancedMoves.length&&a.supervised.length?<><button type="button" style={wide} aria-expanded={advanced} onClick={()=>setAdvanced(x=>!x)}>More movements (optional)</button>{advanced?advancedMoves.filter(m=>!oldLeftOut.includes(m)).map(m=><div key={m}><strong>{MOVES[m].name}</strong><Pick name={MOVES[m].name} value={a.moves[m]} options={Object.entries(CHOICES)} on={v=>put({moves:{...a.moves,[m]:v}})}/></div>):null}</>:null}
-      {oldLeftOut.length?<details><summary>Left out ({oldLeftOut.length})</summary>{oldLeftOut.map(m=><P key={m}>{MOVES[m].name} <button type="button" style={btn} onClick={()=>put({moves:{...a.moves,[m]:'learning'}})}>Teach me after all</button></P>)}</details>:null}</>:null}
-      <P>Good push-ups from your toes (optional)</P><Pick name="Good push-ups" value={a.pushups??0} options={[[0,'0'],[5,'5'],[10,'10'],[15,'15'],[20,'20+']]} on={pushups=>put({pushups})}/>
+      {oldLeftOut.length?<details><summary>Left out ({oldLeftOut.length})</summary>{oldLeftOut.map(m=><P key={m}>{MOVES[m].name} <button type="button" style={btn} onClick={()=>put({moves:{...a.moves,[m]:'learning'}})}>Teach me after all</button></P>)}</details>:null}</>
+      <P>Good push-ups from your toes (0 is fine)</P><Pick name="Good push-ups" value={a.pushups} options={[[0,'0'],[5,'5'],[10,'10'],[15,'15'],[20,'20+']]} on={pushups=>put({pushups})}/>
       <details><summary>Other training details (optional)</summary><Num label="Good push-ups in a row, from your toes" value={a.pushups} max={100} on={pushups=>put({pushups})}/>{kitList.includes('pullupbar')?<Num label="Good pull-ups in a row" value={a.pullups} max={50} on={pullups=>put({pullups})}/>:null}
       <P>Fitness check in lighter weeks</P><Pick name="Fitness check" value={a.check==null?'none':String(CHECK_PRESETS.findIndex(x=>x.rounds===a.check.rounds&&x.roundSeconds===a.check.roundSeconds&&x.restSeconds===a.check.restSeconds))} options={[[ 'none','No check' ],...CHECK_PRESETS.map((x,i)=>[String(i),x.rounds+' × '+minutesText(x.roundSeconds)+', '+minutesText(x.restSeconds)+' rest']),['-1','My own']]} on={v=>put({check:v==='none'?null:v==='-1'?{rounds:3,roundSeconds:90,restSeconds:60}:{...CHECK_PRESETS[Number(v)]}})}/>
       {a.check&&!CHECK_PRESETS.some(x=>x.rounds===a.check.rounds&&x.roundSeconds===a.check.roundSeconds&&x.restSeconds===a.check.restSeconds)?<><Num label="Rounds in the check" value={a.check.rounds} min={1} max={5} on={rounds=>put({check:{...a.check,rounds}})}/><Pick name="Check round length" value={a.check.roundSeconds} options={[60,90,120,180].map(x=>[x,minutesText(x)])} on={roundSeconds=>put({check:{...a.check,roundSeconds}})}/><Pick name="Check rest" value={a.check.restSeconds} options={[30,60,90,120].map(x=>[x,minutesText(x)+' rest'])} on={restSeconds=>put({check:{...a.check,restSeconds}})}/></>:null}
@@ -230,8 +230,8 @@ function Exercise({ b, n, done, onDone, onShow, onLearn, onClock }) {
     <div style={row}>{b.kind === 'practice' ? <button type="button" style={btn} onClick={() => onLearn(b.move)}>OPEN TEACH ME</button> : null}
       {!x && b.show ? <button type="button" style={btn} onClick={() => onShow(b.show)}>SHOW ME</button> : null}
       {b.kind === 'hard' && onClock ? <button type="button" style={btn} onClick={() => onClock(b)}>START THE CLOCK</button> : null}
-      {b.swaps.length ? <button type="button" style={btn} onClick={() => setSwap(swap == null ? 0 : swap + 1 < b.swaps.length ? swap + 1 : null)}>{swap == null ? 'SOMETHING ELSE' : swap + 1 < b.swaps.length ? 'ANOTHER ONE' : 'BACK TO THE FIRST'}</button> : null}
-      <button type="button" aria-pressed={done} style={{ ...btn, background: done ? soft(C.accent) : C.raise, fontWeight: 700 }} onClick={onDone}>{done ? 'DONE ✓' : 'DONE'}</button></div>
+      {b.swaps.length ? <button type="button" style={btn} onClick={() => {if(done)onDone(null);setSwap(swap == null ? 0 : swap + 1 < b.swaps.length ? swap + 1 : null);}}>{swap == null ? 'SOMETHING ELSE' : swap + 1 < b.swaps.length ? 'ANOTHER ONE' : 'BACK TO THE FIRST'}</button> : null}
+      <button type="button" aria-pressed={done} style={{ ...btn, background: done ? soft(C.accent) : C.raise, fontWeight: 700 }} onClick={()=>onDone(done?null:{name:x?x.name:b.name,target:b.target})}>{done ? 'DONE ✓' : 'DONE'}</button></div>
   </article>;
 }
 
@@ -282,7 +282,7 @@ function KnockButton({ busy, onKnock }) {
 }
 function History({ record }) {
   const list = historyOf(record); if (!list.length) return null;
-  return <details style={card}><summary style={{ minHeight: 44, cursor: 'pointer' }}>What you’ve done ({list.filter((x) => x.done).length})</summary><div style={stack}>{list.slice(0, 60).map((x) => <div key={x.id} style={{ borderTop: '1px solid ' + C.line, paddingTop: SP.x2 }}><strong>{day(x.date)}: {x.title}</strong><P soft>{x.done ? x.minutes + ' min · effort ' + x.effort + (x.check ? ' · ' + x.check : '') : 'left out'}</P></div>)}</div></details>;
+  return <details style={card}><summary style={{ minHeight: 44, cursor: 'pointer' }}>What you’ve done ({list.filter((x) => x.done).length})</summary><div style={stack}>{list.slice(0, 60).map((x) => <div key={x.id} style={{ borderTop: '1px solid ' + C.line, paddingTop: SP.x2 }}><strong>{day(x.date)}: {x.title}</strong><P soft>{x.reported!==undefined ? (x.reported==='all'?'Completed':x.reported==='partial'?'Partly completed':'Not done')+' · '+x.did.length+' exercises · time not recorded'+(x.effort!=null?' · effort '+x.effort:'')+(x.pain?' · pain reported':'') : x.done ? x.minutes + ' min · effort ' + x.effort + (x.check ? ' · ' + x.check : '') : 'left out'}</P></div>)}</div></details>;
 }
 function ThisWeek({ record, week, today, busy, onSave }) {
   const [days, setDays] = useState(() => effectiveWeekDays(record, week)), [say, setSay] = useState(''), word = SPORT_WORD[record.answers.sport ?? 'combat'], hasSport = record.answers.sport !== 'none';
@@ -306,11 +306,12 @@ export function YouthToday(props) {
 }
 function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }) {
   const plan = record.plan, week = plan.weeks.find((w) => today >= w.monday && today <= addDays(w.monday, 6)), session = week?.sessions.find((s) => s.date === today) || null, entry = session && record.log[session.id];
-  const [ans, setAns] = useState({}), [ticks, setTicks] = useState({}), [show, setShow] = useState(null), [learn, setLearn] = useState(null), [effort, setEffort] = useState(null), [pain, setPain] = useState(null), [weekAt, setWeekAt] = useState(null), [moved, setMoved] = useState(false), [got, setGot] = useState('');
+  const [ans, setAns] = useState({}), [ticks, setTicks] = useState({}), [show, setShow] = useState(null), [learn, setLearn] = useState(null), [effort, setEffort] = useState(null), [pain, setPain] = useState(null), [weekAt, setWeekAt] = useState(null), [moved, setMoved] = useState(false), [got, setGot] = useState(''), [whole,setWhole]=useState(false);
   const shut = headShut(record, today), stopped = dayStopped(record, today), word = SPORT_WORD[record.answers.sport ?? 'combat'];
   const effective = effectiveWeekDays(record, week), weekday = WEEKDAYS[(new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7], clubToday = effective.combat[weekday].effort !== 'none', runToday = effective.ownRuns[weekday] > 0;
   const noExtra = clubToday && runToday ? 'Your ' + word + ' and your own run are today’s work.' : clubToday ? 'Your ' + word + ' is today’s work.' : runToday ? 'Your own run is today’s work.' : 'Rest is part of the plan.';
   const stops = youthStops({ ...record.answers, screenedOn: record.screenedOn }, today), r = todayFor(session, ans, shut || null, stopped), need = session ? DAY_QUESTIONS.filter((q) => q.id !== 'adult' || session.blocks.some((b) => b.loaded || b.adult)) : [];
+  const completed=r.session?.blocks.flatMap((b,i)=>ticks[i]?[{index:i,...ticks[i]}]:[])||[], allDone=!!r.session&&((whole&&completed.length===0)||completed.length===r.session.blocks.length);
   const last = week && week.week > 1 ? weekReview(plan.weeks[week.week - 2], record.log) : null, learning = teachingNow(record.answers.moves).now.filter((m) => LEARN[m]), at = weekAt ?? (week ? week.week : 1);
   // A head knock closes everything here, learning included, and it's saved the moment it's reported.
   if (shut) return <HeadGate record={record} today={today} busy={busy} onSave={onSave} />;
@@ -326,18 +327,18 @@ function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }
     {last && last.signs.length + (last.pain ? 1 : 0) ? <div role="status" style={{ ...card, background: soft(C.warn) }}><strong>Last week</strong><P>{last.say}</P></div> : null}
     {!week ? <div style={card}><P>{today < plan.start ? 'Your plan starts on ' + day(plan.start) + '.' : 'Your twelve weeks are done. Take one or two easy weeks, then make a new plan.'}</P></div>
       : !session ? <div style={card}><H>Nothing extra today</H><P>{noExtra}</P></div>
-      : entry ? <div style={card}><H>{entry.done ? 'Done for today' : 'Left out today'}</H><P>{entry.done ? 'Logged. Eat, drink and get to bed on time.' : 'That’s fine. Don’t make it up.'}</P><P>{week.sessions.filter((s) => record.log[s.id]?.done).length} of {week.sessions.length} extra sessions completed this week.</P>{(()=>{const next=plan.weeks.flatMap((w)=>w.sessions).find((s)=>s.date>today&&!record.log[s.id]);return <P>{next?'Next: '+day(next.date)+' · '+next.minutes+' min.':'No further extra sessions planned.'}</P>;})()}</div>
+      : entry ? <div style={card}><H>{entry.done ? 'Done for today' : entry.reported==='partial'?'Partly completed today':'Left out today'}</H><P>{entry.done ? 'Logged. Eat, drink and get to bed on time.' : entry.pain?'Pain recorded. Stop today and tell a parent or carer and your coach.':'That’s fine. Don’t make it up.'}</P><P>{week.sessions.filter((s) => record.log[s.id]?.done).length} of {week.sessions.length} extra sessions completed this week.</P>{(()=>{const next=plan.weeks.flatMap((w)=>w.sessions).find((s)=>s.date>today&&!record.log[s.id]);return <P>{next?'Next: '+day(next.date)+' · '+next.minutes+' min.':'No further extra sessions planned.'}</P>;})()}</div>
       : <><H>{session.title}</H><P soft>{session.minutes} min · {session.when}</P>
-        <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { setAns({ ...ans, [q.id]: v }); if (v === 'yes' && ['ill', 'pain'].includes(q.id)) onSave(stopDay(record, today, q.id)); }} /></div>)}</div>
+        <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { if(ans[q.id]!==v){setTicks({});setWhole(false);setEffort(null);setPain(null);setGot('');} setAns({ ...ans, [q.id]: v }); if (v === 'yes' && ['ill', 'pain'].includes(q.id)) onSave(stopDay(record, today, q.id)); }} /></div>)}</div>
         {ans.head === 'yes' ? <KnockConfirm busy={busy} onYes={reportKnock} onNo={() => setAns({ ...ans, head: undefined })} /> : null}
         {r.state === 'ask' ? null : <div role="status" style={{ ...card, background: r.state === 'go' ? soft(C.accent) : soft(C.warn) }}><P>{r.say}</P></div>}
         {r.session ? <><div style={card}><strong>{r.session.warm.name} · {r.session.warm.minutes} min</strong><P>{r.session.warm.how}</P></div>
-          {r.session.blocks.map((b, i) => <Exercise key={b.id || b.name} b={b} n={(i + 1) + ' of ' + r.session.blocks.length} done={!!ticks[i]} onDone={() => setTicks({ ...ticks, [i]: !ticks[i] })} onShow={setShow} onLearn={openLearn} onClock={onClock ? (x) => onClock({ id: 'youth-rounds', library: x.name, kind: 'interval', intervals: { count: x.reps, workSeconds: x.work, restSeconds: x.rest } }, session.id) : null} />)}
+          {r.session.blocks.map((b, i) => <Exercise key={JSON.stringify([b.id||b.name,b.target,b.swaps])} b={b} n={(i + 1) + ' of ' + r.session.blocks.length} done={!!ticks[i]} onDone={did => {setWhole(false);setTicks({ ...ticks, [i]:did });}} onShow={setShow} onLearn={openLearn} onClock={onClock ? (x) => onClock({ id: 'youth-rounds', library: x.name, kind: 'interval', intervals: { count: x.reps, workSeconds: x.work, restSeconds: x.rest } }, session.id) : null} />)}
           <div style={card}><strong>{r.session.cool.name} · {r.session.cool.minutes} min</strong><P>{r.session.cool.how}</P></div>
-          <div style={card}><strong>How hard was the whole session? 1 is resting, 10 is flat out.</strong><Pick name="Effort" value={effort} options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)])} on={setEffort} /><P>Any pain?</P><Pick name="Pain" value={pain} options={YESNO} on={setPain} />
+          <div style={card}><strong>What did you actually do?</strong><P>{completed.length} of {r.session.blocks.length} exercises ticked.</P>{!completed.length?<label style={selectedTick(whole)}><input type="checkbox" style={box} checked={whole} onChange={e=>setWhole(e.target.checked)}/> I completed the whole session as written, including warm-up and cool-down, but didn’t tick the exercises.</label>:null}<P soft>Only log what you did. It’s fine to stop early or skip today.</P><strong>How hard was the training you did? 1 is resting, 10 is flat out.</strong><Pick name="Effort" value={effort} options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)])} on={setEffort} /><P>Any pain?</P><Pick name="Pain" value={pain} options={YESNO} on={setPain} />
             {r.session.blocks.some((b) => b.check) ? <label style={{ display: 'grid', gap: 4 }}>Your fitness check, round by round<input style={field} value={got} maxLength={80} placeholder="620, 610, 600 m" onChange={(e) => setGot(e.target.value)} /></label> : null}
-            <button type="button" style={main} disabled={busy || effort == null || !pain} onClick={() => onSave(logSession(record, r.session, { done: true, effort, pain: pain === 'yes', eased: r.state === 'easier', ...(got.trim() ? { check: got.trim() } : {}) }))}>FINISH</button></div></> : null}
-        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => onSave(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' || stopped === 'pain' }))}>OK, NOT TODAY</button> : null}</>}
+            <button type="button" style={main} disabled={busy || !pain || pain==='no'&&allDone&&effort==null} onClick={() => onSave(logSession(record, r.session, { done: allDone&&pain==='no', effort: completed.length||whole?effort:null, pain: pain === 'yes', eased: r.state === 'easier', reportedBlocks:completed, whole, ...(got.trim() ? { check: got.trim() } : {}) }))}>{pain==='yes'?'SAVE AND STOP':allDone?'FINISH':completed.length?'SAVE PARTIAL':'SAVE NOT DONE'}</button></div></> : null}
+        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => onSave(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' || stopped === 'pain', reportedBlocks:[],whole:false }))}>OK, NOT TODAY</button> : null}</>}
     {learning.length && stopped ? <div style={card}><strong>No practice today</strong><P>{entry || !session ? DAY_SAY[stopped] : 'Learning is closed until you’re right again.'} The app asks again tomorrow.</P></div> : null}
     {learning.length && !stopped ? <div style={card}><strong>Learning now</strong>{learning.map((m) => { const s = learnState(m, record.practices[m], { age }); return <button type="button" key={m} style={wide} onClick={() => openLearn(m)}>{MOVES[m].name} · {s.done ? 'ready' : 'step ' + s.step + ' of ' + s.of}</button>; })}</div> : null}
     {plan.weeks.length ? <><div style={row}><button type="button" style={btn} disabled={at <= 1} onClick={() => setWeekAt(at - 1)}>EARLIER WEEK</button><button type="button" style={btn} disabled={at >= plan.weeks.length} onClick={() => setWeekAt(at + 1)}>LATER WEEK</button></div><WeekView week={plan.weeks[at - 1]} title={'Week ' + at} today={today} /></> : null}

@@ -23,8 +23,19 @@ describe('the youth screens', () => {
   it('today: the questions come first, then the session, and finishing it is kept', async () => {
     const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-07" storage={s} />);
     await screen.findByText('Before you start'); expect(screen.queryByText('FINISH')).not.toBeInTheDocument(); allNo(); expect(screen.getByText('Good to go.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'FINISH' })).toBeDisabled(); fireEvent.click(within(screen.getByRole('group', { name: 'Effort' })).getByRole('button', { name: '5' })); fireEvent.click(within(screen.getByRole('group', { name: 'Pain' })).getByRole('button', { name: 'No' })); press('FINISH');
+    expect(screen.getByRole('button', { name: 'SAVE NOT DONE' })).toBeDisabled();fireEvent.click(screen.getByLabelText(/I completed the whole session as written/)); fireEvent.click(within(screen.getByRole('group', { name: 'Effort' })).getByRole('button', { name: '5' })); fireEvent.click(within(screen.getByRole('group', { name: 'Pain' })).getByRole('button', { name: 'No' })); press('FINISH');
     await screen.findByText('Done for today'); expect(Object.values(JSON.parse(s.box[YOUTH_KEY]).log)[0]).toMatchObject({ done: true, effort: 5, pain: false });
+  });
+  it.each([['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['all',-1,'FINISH',true]])('logs only %s reported exercises; unknown duration and backup reopen',async(mode,ticks,button,done)=>{
+    const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();
+    const buttons=screen.getAllByRole('button',{name:'DONE',exact:true});expect(buttons.length).toBeGreaterThan(1);
+    for(const b of ticks===-1?buttons:buttons.slice(0,ticks))fireEvent.click(b);
+    pick('Pain','No');if(done)pick('Effort','5');press(button);await waitFor(()=>expect(Object.keys(JSON.parse(d.box[YOUTH_KEY]).log)).toHaveLength(1));
+    const entry=Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0];expect(entry).toMatchObject({done,reported:mode,minutes:null});expect(entry.did).toHaveLength(ticks===-1?buttons.length:ticks);expect(entry.planned).toHaveLength(buttons.length);expect(entry.plannedMinutes).toBeGreaterThan(0);
+    cleanup();render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);expect(await screen.findByText(done?'Done for today':mode==='partial'?'Partly completed today':'Left out today')).toBeInTheDocument();
+  });
+  it('a pain stop is saved without effort or whole completion',async()=>{
+    const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();press('DONE');pick('Pain','Yes');press('SAVE AND STOP');await waitFor(()=>expect(JSON.parse(d.box[YOUTH_KEY]).dayCheck?.stop).toBe('pain'));expect(Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0]).toMatchObject({done:false,reported:'partial',pain:true,effort:null,minutes:null});
   });
   it('does not carry yesterday’s answers or practice into a different day or plan', () => {
     const r=record(), onSave=vi.fn();
@@ -74,7 +85,7 @@ describe('the youth screens', () => {
   const chooseNoKit=()=>{fireEvent.click(within(screen.getByRole('group',{name:'Space'})).getAllByRole('button')[0]);pick('Safe place to run','No');press('No equipment');press('NEXT');};
   const toHealth=()=>{toKit();chooseNoKit();press('Use simpler options for unanswered movements');pick('Good push-ups','0');press('NEXT');};
   it('a new plan: left out is not asked again but can be put back, and other choices remain available',()=>{
-    render(<YouthSetup age={16} today="2027-01-06" saved={record().answers} onSave={()=>{}}/>);for(let i=0;i<4;i++)press('NEXT');press('Review movement choices');
+    render(<YouthSetup age={16} today="2027-01-06" saved={record().answers} onSave={()=>{}}/>);for(let i=0;i<4;i++)press('NEXT');
     expect(screen.queryByRole('group',{name:'Pull-ups'})).not.toBeInTheDocument();expect(screen.getByText('Left out (1)')).toBeInTheDocument();
     const g=within(screen.getByRole('group',{name:'Lunges and split squats'}));for(const name of ['I do this well','Teach me','Use another for now','Leave it out'])expect(g.getByRole('button',{name,exact:true})).toBeInTheDocument();
     expect(g.getByRole('button',{name:'Teach me'})).toHaveAttribute('aria-pressed','true');
@@ -101,11 +112,11 @@ describe('the youth screens', () => {
   it('a kit choice is explicit, no-kit zero and simpler movement route are honest',()=>{
     const save=vi.fn();render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={save}/>);toKit();
     fireEvent.click(within(screen.getByRole('group',{name:'Space'})).getAllByRole('button')[0]);pick('Safe place to run','No');press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/choose no equipment/i);expect(screen.getByText('4 of 6')).toBeInTheDocument();
-    press('Choose equipment');fireEvent.click(screen.getByLabelText('Dumbbells'));press('NEXT');expect(screen.getByText('5 of 6')).toBeInTheDocument();press('BACK');press('No equipment');press('NEXT');press('Use simpler options for unanswered movements');pick('Good push-ups','0');press('NEXT');noHealth();press('SEE MY PLAN');
+    press('Choose equipment');fireEvent.click(screen.getByLabelText('Dumbbells'));press('NEXT');expect(screen.getByText('5 of 6')).toBeInTheDocument();press('BACK');press('No equipment');press('NEXT');expect(screen.getByRole('group',{name:'Running'})).toBeInTheDocument();expect(within(screen.getByRole('group',{name:'Good push-ups'})).getByRole('button',{name:'0',exact:true})).toHaveAttribute('aria-pressed','false');press('Use simpler options for unanswered movements');press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/push-up/);pick('Good push-ups','0');press('NEXT');noHealth();press('SEE MY PLAN');
     expect(screen.getByRole('heading',{name:'Your first week'})).toBeInTheDocument();expect(screen.getByRole('button',{name:'USE THIS PLAN'})).toBeDisabled();fireEvent.click(screen.getByLabelText(/A parent or carer has read this plan/));press('USE THIS PLAN');expect(save.mock.calls[0][0]).toMatchObject({kit:[],kitConfirmed:true,pushups:0,moves:{running:'other',pushup:'other',lunge:'other',landing:'other'}});
   });
   it('sport effort alone cannot fabricate minutes; per-day entry clears, types and retains 90',()=>{
-    render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={()=>{}}/>);pick('Sport','Boxing, kickboxing, Muay Thai, K1 or MMA');press('NEXT');pick('Sport days','Tuesday');pick('Tuesday fight training','Hard');press('Different on some days');const input=screen.getByLabelText('Tuesday sport minutes');expect(input).toHaveValue(null);press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/15 to 240/);
+    render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={()=>{}}/>);pick('Sport','Boxing, kickboxing, Muay Thai, K1 or MMA');press('NEXT');pick('Sport days','Tuesday');expect(within(screen.getByRole('group',{name:'Tuesday fight training'})).getByRole('button',{name:'Not sure'})).toHaveAttribute('aria-pressed','false');press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/how hard/);pick('Tuesday fight training','Hard');press('Different on some days');const input=screen.getByLabelText('Tuesday sport minutes');expect(input).toHaveValue(null);press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/15 to 240/);
     pick('Usual sport duration','60');expect(input).toHaveValue(60);fireEvent.change(input,{target:{value:'6'}});expect(input).toHaveValue(6);fireEvent.change(input,{target:{value:''}});expect(input).toHaveValue(null);press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/15 to 240/);
     fireEvent.change(input,{target:{value:'9'}});expect(input).toHaveValue(9);fireEvent.change(input,{target:{value:'90'}});expect(input).toHaveValue(90);expect(input).not.toHaveAttribute('aria-invalid');
     pick('Schedule','Same days');pick('Fight round format','3 × 3 min');pick('Keep my own runs','No');press('NEXT');expect(screen.getByText('3 of 6')).toBeInTheDocument();
