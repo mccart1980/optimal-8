@@ -23,11 +23,11 @@ export function keptHold(raw, today) {
   return headShut(r, today) ? r : null;
 }
 export async function readKept(storage) { try { return { text: (await storage?.get(YOUTH_KEY))?.value ?? null }; } catch { return { error: true }; } }
-export function KeptHold({ kept, today, onRead, onRestore }) {
+export function KeptHold({ age=null, kept, today, onRead, onRestore }) {
   const [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const save = async (next) => { setBusy(true); try { await window.storage.set(YOUTH_KEY, JSON.stringify(next)); await onRead(); } catch { setSay('That didn’t save. Try again.'); } finally { setBusy(false); } };
   const load = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { await onRestore(f); setSay('Loading that backup…'); } catch { setSay('That file isn’t a Fighter backup.'); } };
-  return <main style={page} data-testid="kept-hold"><TestAppMark />{kept === 'closed' ? <section style={{ display: 'grid', gap: SP.x3 }} aria-label="Closed for now"><h1 style={{ margin: 0, fontSize: FS.title }}>Closed for now</h1><p style={{ margin: 0 }}>A saved head-injury record can’t be read, so training stays shut until it can. Your other records are safe.</p>
+  return <main style={page} data-testid="kept-hold"><TestAppMark age={age} />{kept === 'closed' ? <section style={{ display: 'grid', gap: SP.x3 }} aria-label="Closed for now"><h1 style={{ margin: 0, fontSize: FS.title }}>Closed for now</h1><p style={{ margin: 0 }}>A saved head-injury record can’t be read, so training stays shut until it can. Your other records are safe.</p>
       <button type="button" style={main} onClick={() => onRead()}>TRY AGAIN</button><label style={{ ...btn, display: 'block' }}>LOAD A BACKUP<input type="file" accept="application/json,.json" onChange={load} style={{ display: 'block', marginTop: 8, fontSize: FS.meta }} /></label></section>
     : <HeadGate record={kept} today={today} busy={busy} onSave={save} />}{say ? <p role="alert" style={{ margin: 0 }}>{say}</p> : null}</main>;
 }
@@ -35,7 +35,7 @@ export function YouthShell({ age, open, today, onClock, onBackup, onRestore, onW
   const [say, setSay] = useState(''), [sure, setSure] = useState(false);
   const back = async () => { const r = await onBackup(); setSay(r === 'failed' ? 'The backup didn’t work. Try again.' : r === 'shared' || r === 'downloaded' ? 'Backup saved.' : ''); };
   const load = async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { await onRestore(f); setSay('Loading that backup…'); } catch { setSay('That file isn’t a Fighter backup.'); } };
-  return <main style={page} data-testid="youth-shell"><TestAppMark /><h1 style={{ margin: 0, fontSize: FS.title }}>Your training</h1>
+  return <main style={page} data-testid="youth-shell"><TestAppMark age={age} /><h1 style={{ margin: 0, fontSize: FS.title }}>Your training</h1>
     {open ? <YouthPathway age={age} today={today} onClock={onClock} /> : <UnderEighteen />}
     <details style={{ border: '1px solid ' + C.line, borderRadius: RAD.m, padding: SP.x4, background: C.card }}><summary style={{ minHeight: 44, cursor: 'pointer' }}>Backup and age</summary><div style={{ display: 'grid', gap: SP.x3 }}>
       <p style={{ margin: 0 }}>Your training records stay on this phone unless you choose to export a backup. A backup can contain private information, including a saved head-injury record. Ask a parent or carer to help you keep it somewhere secure. Exporting a backup does not connect you to a coach.</p>

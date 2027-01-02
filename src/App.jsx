@@ -53,7 +53,7 @@ import { NativeAccountPanel } from "./native-account-ui.jsx";
 import {useAdaptiveAthlete,AdaptiveAthleteSetup,AdaptiveAthleteToday,AdaptiveProgressPanel} from "./adaptive-athlete-ui.jsx";
 import {PLAN_CSS} from "./adaptive-look.js";
 import {openHeadHold,HeadHoldPanel} from "./adaptive-head-hold.jsx";
-import {betaName,faultReport} from "./beta-report.js";
+import {betaName,faultReport,isTestApp} from "./beta-report.js";
 import {TestAppMark} from "./test-app-mark.jsx";
 import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
@@ -4811,6 +4811,7 @@ function Settings({ st, setSt, current, L, exportData, importData, rangeWeek, ca
 
 
         <SetCard hidden={fighterSettings && category!=="reset"} id="reset" title="Reset">
+        {isTestApp()?<Note>Before starting real adult training, reset this Test App if it contains made-up records. Do not reset your separate personal app. New testers with no old records do not need to reset.</Note>:null}
         <Note c={C.chalk} s={{ marginTop: 0, marginBottom: 12 }}>{confirm ? "This wipes every tick, weight, number and photo on this phone, and it can't be undone." : "Wipes everything on this phone and starts the app from new. Export a backup first."}</Note>
         {!confirm ? <Btn c={C.oxide} s={{ width: "100%" }} on={() => setConfirm(true)}>RESET ALL DATA…</Btn>
           : <div data-testid="reset-confirm" style={{ display: "flex", gap: 8 }}>
@@ -5827,7 +5828,7 @@ export default function App() {
     <div className="o8-root" data-narrow={narrow ? "1" : undefined} style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + PLAN_CSS}</style>
       {T.t ? <TimerFull T={T} rounds={isRounds} fighter /> : null}
-      {keptHold ? <KeptHold kept={keptHold} today={dayIso} onRead={async()=>setYouthRaw(await readKept(window.storage))} onRestore={async(file)=>importData(await readTextFile(file))} /> : askAge ? <AgeGate onAge={(age)=>setSt(Object.assign({}, st, { ageGiven: age, askAge: false }, st.athleteProfile ? { athleteProfile: Object.assign({}, st.athleteProfile, { age }) } : {}))} />
+      {keptHold ? <KeptHold age={knownAge} kept={keptHold} today={dayIso} onRead={async()=>setYouthRaw(await readKept(window.storage))} onRestore={async(file)=>importData(await readTextFile(file))} /> : askAge ? <AgeGate onAge={(age)=>setSt(Object.assign({}, st, { ageGiven: age, askAge: false }, st.athleteProfile ? { athleteProfile: Object.assign({}, st.athleteProfile, { age }) } : {}))} />
         : <YouthShell age={knownAge} open={youthOpen} today={dayIso} onClock={openAdaptiveClock} onBackup={backUp} onRestore={async (file)=>importData(await readTextFile(file))}
             onWrongAge={()=>setSt(Object.assign({}, st, { askAge: true }))} />}
       <TimerDock T={T} rounds={isRounds} fighter bottom="env(safe-area-inset-bottom)" />
@@ -5838,7 +5839,7 @@ export default function App() {
     <div className="o8-root" data-narrow={narrow ? "1" : undefined} style={Object.assign({}, bdy, { background: C.ink, minHeight: "100vh", color: C.chalk, "--o8-zoom": zoom })}>
       <style>{FONTS + ACT_CSS + (adaptiveFlag ? PLAN_CSS : "")}</style>
       <span ref={probeRef} className="o8-probe" aria-hidden="true">A</span>
-      {loaded && st.welcome ? <Welcome st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
+      {loaded && st.welcome ? <Welcome age={knownAge} st={st} upd={(p) => setSt(Object.assign({}, st, p))} maxes={maxesKept} onMaxes={setMaxes} onRestore={importData}
           onRun={(k,profile) => { const from = profile?.start || defaultStart(), inputs = Object.assign({ booked: false }, FIGHT_DEFAULTS, { classic: false, spp: k === "spp" });
             setSt(Object.assign({}, st, profile ? {start:from,breaks:profile.breaks,boxDays:profile.boxDays,...(profile.gymStartTime!==undefined?{gymStartTime:profile.gymStartTime}:{}),...(profile.measurementMode?{measurementMode:profile.measurementMode}:{})} : {}, { season: inputs, plans: [{ from, made: from, inputs }] })); }}
           alertsControl={import.meta.env.MODE==="native"?<NativeTimerAlertSettings/>:null}
@@ -5867,7 +5868,7 @@ export default function App() {
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "10px 20px 12px", paddingLeft: "max(20px, env(safe-area-inset-left))", paddingRight: "max(20px, env(safe-area-inset-right))", display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
           {/* TODAY's line is the date; the programme and the week are in the week card under it, and said here for a screen reader */}
-          <TestAppMark/>
+          <TestAppMark age={loaded&&!askAge?knownAge:null}/>
           <div style={Object.assign(cap(), { lineHeight: 1.35, overflowWrap: "anywhere" })}>{tab === "today" ? (isToday || preHome ? longDate(dayIso) : "Looking at another day · " + longDate(shownIso)) : <span data-testid="app-title" aria-label={headerTitle}>{compactHeader}</span>}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
             {tab === "more" && moreSub !== "menu" ? (

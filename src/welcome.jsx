@@ -1,4 +1,5 @@
-import {TestAppMark} from "./test-app-mark.jsx";
+import {TestAppMark,testAppAgeLabel} from "./test-app-mark.jsx";
+import {isTestApp} from "./beta-report.js";
 import React, { useRef, useState, useEffect } from "react";
 import {BOXING_DAYS,currentMonday,profileSetup} from "./athlete-setup.js";
 import {AthleteIdentityEditor} from "./athlete-identity-ui.jsx";
@@ -66,11 +67,12 @@ export function QuickStartGuide({onNavigate,adaptive=false}){
 // Native first opening: the same information available later in More,
 // before the athlete enters a profile, connects anything or loads a backup.
 // Read-only disclosures are optional; viewing them grants no permission.
-function WelcomeInformation({textSize,onTextSize}){
+function WelcomeInformation({textSize,onTextSize,age}){
  const [open,setOpen]=useState(null);
  const control={display:"block",width:"100%",boxSizing:"border-box",minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.s,background:C.raise,color:C.chalk,padding:"10px 12px",font:"inherit",fontSize:16,textAlign:"left",overflowWrap:"anywhere"};
  return <section aria-label="Privacy, terms and text size" data-testid="welcome-information" style={{display:"grid",gap:8,margin:"0 0 16px",minWidth:0}}>
    <Note s={{marginTop:0}}>This is a test version. You can use it without an account. Your entries are kept on this phone unless you choose to export, share or connect a configured service. Health and wearable access is optional. Read how it works before adding your profile.</Note>
+   {isTestApp()&&testAppAgeLabel(age)==="TEST APP · invited adults only"?<Note s={{marginTop:0}}>Invited adults: enter your real age, health and readiness answers, and log only the training you actually do. If this Test App already contains made-up training records, reset this Test App in More → Settings → Reset before real training. Never reset your separate personal app. New testers do not need to reset.</Note>:null}
    <label style={{display:"grid",gap:4,fontSize:16,color:C.chalk}}>Text size<select aria-label="Welcome text size" style={control} value={textSize||"n"} onChange={e=>onTextSize(e.target.value)}>{TEXT_STEPS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
    <button type="button" style={control} aria-expanded={open==="privacy"} aria-controls={open==="privacy"?"welcome-privacy":undefined} onClick={()=>setOpen(open==="privacy"?null:"privacy")}>Privacy</button>
    {open==="privacy"?<section id="welcome-privacy" aria-label="Privacy information" style={{background:C.card,borderRadius:RAD.s,padding:12,overflowWrap:"anywhere"}}><NativePrivacyPanel/></section>:null}
@@ -78,7 +80,7 @@ function WelcomeInformation({textSize,onTextSize}){
    {open==="terms"?<section id="welcome-terms" aria-label="Terms and conditions information" style={{minWidth:0,overflowWrap:"anywhere"}}><TermsPage/></section>:null}
  </section>;
 }
-export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
+export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
   const native=import.meta.env.MODE==="native",total=native?7:4;
   const [step, setStep] = useState(0);
   /* `learn`: the one page that teaches, between the goal and the plan. Everything on it stays in More → Information & Help */
@@ -115,7 +117,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
           </div>}
         </div>
 
-        <TestAppMark center/>
+        <TestAppMark center age={age}/>
         {step === 0 ? (
           <div key="s0" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "10px 0 22px" }}>
@@ -133,7 +135,7 @@ export function Welcome({ st, upd, maxes, onMaxes, onRun, onRestore, onDone, ale
                   </span>
                 </div>))}
             </div>
-            {native?<WelcomeInformation textSize={st.textSize} onTextSize={textSize=>upd({textSize})}/>:null}
+            {native?<WelcomeInformation age={age} textSize={st.textSize} onTextSize={textSize=>upd({textSize})}/>:null}
             <div style={{ flex: 1 }} />
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={next}>GET STARTED</Btn>
             <Btn c={C.ash} s={{ width: "100%", marginTop: 10 }} on={() => { setMsg(""); if (fileRef.current) fileRef.current.click(); }}>I HAVE A BACKUP</Btn>

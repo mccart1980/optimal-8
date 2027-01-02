@@ -46,7 +46,7 @@ async function firstOpening(page,a){
  // the one page that teaches; the build before this one didn't have it
  await page.getByTestId('first-lessons').or(region(page,'Flexible training setup')).first().waitFor();if(await page.getByTestId('first-lessons').count())await w.getByRole('button',{name:'CONTINUE',exact:true}).click();
 }
-async function planSetup(page,a,{guided}){
+async function planSetup(page,a,{guided,healthHold=false}){
  const s=region(page,'Flexible training setup');await s.waitFor();const b=n=>s.getByRole('button',{name:n,exact:true});
  for(const d of DAY){const on=(await b(d).getAttribute('aria-pressed'))==='true';if(on!==a.days.includes(d))await b(d).click();}
  await s.getByLabel(/^Time (per gym visit|for each session)/).selectOption(String(a.minutes));if(guided)await b('CONTINUE').click();
@@ -57,9 +57,9 @@ async function planSetup(page,a,{guided}){
  for(const [d,v,m] of a.combat||[]){await s.locator('label').filter({hasText:new RegExp('^'+d)}).filter({has:page.locator('option[value=hard]')}).locator('select').selectOption(v);await s.getByLabel(new RegExp('^(Combat minutes|Minutes) on '+d)).selectOption(String(m));}
  if(a.thisWeek)await s.getByRole('button',{name:/^THIS WEEK/}).click();
  await b('PREVIEW MY PLAN').click();const preview=region(page,'Your training preview');await preview.waitFor();
- if(await s.getByLabel('Health question 1').count()){for(let i=1;i<=5;i++)await s.getByLabel('Health question '+i).selectOption('no');await b('SAVE PRIVATE HEALTH CHECK').click();}
+ if(await s.getByLabel('Health question 1').count()){for(let i=1;i<=5;i++)await s.getByLabel('Health question '+i).selectOption(healthHold&&i===1?'yes':'no');await b('SAVE PRIVATE HEALTH CHECK').click();}else if(healthHold)assert.fail('fresh pilot did not ask the health questions');
  const limit=s.getByRole('checkbox',{name:'Accept this limited training emphasis'});if(await limit.count())await limit.check();
- await s.getByRole('checkbox',{name:/Use this plan from/}).check();await b('CONFIRM PROGRAMME').click();
+ await s.getByRole('checkbox',{name:/Use this plan from/}).check();if(healthHold){assert.equal(await b('CONFIRM PROGRAMME').isDisabled(),true,'a health answer of yes allowed plan confirmation');return;}await b('CONFIRM PROGRAMME').click();
  await region(page,'Your flexible training day').waitFor();
 }
 // Readiness lives on Train, with the workout. Every answer is its own Yes or No, and one button says none of them apply.
@@ -305,11 +305,36 @@ if(previous)await journey('updating from TestFlight build 4 keeps what was logge
  for(const k of ['o8s-log','o8s-done','o8s-maxes','o8s-maxhist','o8s-morning','o8s-notes','o8s-photos','o8s-body'])assert.equal(p.disk[k],was[k],k+' changed on update');
  facts.title=await page.getByTestId('app-title').innerText();assert.doesNotMatch(facts.title,/My plan/);assert.equal(await page.getByTestId('welcome').count(),0);await more(page,'Flexible training');await region(page,'Flexible training setup').waitFor();
 });
-if(testApp)await journey('the separate test app says so on every screen, and the personal app never does',async({phone,facts})=>{
- const mark='TEST APP · made-up records only',p=phone({app:testApp,name:'test-app'});let page=await p.open();await page.getByTestId('welcome').or(page.getByTestId('age-gate')).first().getByText(mark).waitFor();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
- for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark).count(),1,t);}await p.shot('marked');
+if(testApp)await journey('the separate test app states the age-appropriate pilot status and the personal app never does',async({phone,facts})=>{
+ const mark='TEST APP · invited adults only',p=phone({app:testApp,name:'test-app'});let page=await p.open();
+ const gate=page.getByTestId('age-gate');await gate.getByTestId('test-app').waitFor();assert.equal(await gate.getByTestId('test-app').innerText(),'TEST APP');assert.equal(await page.locator('nav').count(),0);
+ await gate.getByLabel('Your age').fill('101');assert.equal(await gate.getByRole('button',{name:'CONTINUE'}).isDisabled(),true);
+ await gate.getByLabel('Your age').fill(String(novice.age));assert.equal(await gate.getByTestId('test-app').innerText(),'TEST APP','typing an age is not confirming it');
+ await pastAge(page,novice.age);const w=page.getByTestId('welcome');await w.getByText(mark,{exact:true}).waitFor();
+ await w.getByText(/enter your real age, health and readiness answers/).waitFor();assert.match(await w.innerText(),/kept on this phone/);assert.match(await w.innerText(),/Never reset your separate personal app/);assert.match(await w.innerText(),/New testers do not need to reset/);
+ await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ for(const t of ['Today','Train','Progress','Food','More']){await tab(page,t);assert.equal(await page.locator('header').getByText(mark,{exact:true}).count(),1,t);}await p.shot('marked');
  await more(page,'Settings');await page.getByRole('button',{name:/^App version/}).first().click();facts.version=await page.getByTestId('app-version').innerText();assert.match(facts.version,/^TEST APP/);checkSourceVersion(facts.version);
- const own=phone({name:'personal'});page=await own.open();assert.equal(await page.getByText('TEST APP').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByText('TEST APP').count(),0);
+ page=await p.reopen();await page.locator('header').getByText(mark,{exact:true}).waitFor();assert.equal(await page.getByTestId('age-gate').count(),0);facts.adultReopened=true;
+ const own=phone({name:'personal'});page=await own.open();await page.getByTestId('age-gate').waitFor();assert.equal(await page.getByTestId('test-app').count(),0);await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(await page.getByTestId('test-app').count(),0);assert.equal(await page.getByText(/Invited adults: enter your real age/).count(),0);facts.personalUnmarked=true;
+});
+if(testApp)await journey('beta adult pilot still blocks a positive health screen and a pain hold before and after reopening',async({phone,facts})=>{
+ const a=phone({app:testApp,name:'beta-health-hold'});let page=await a.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true,healthHold:true});assert.equal(ledger(a)?.plans?.length||0,0);facts.healthHeld=true;
+ const p=phone({app:testApp,name:'beta-pain-hold'});page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:6,stopAfter:1,prescribedReserve:true});const before=structuredClone(Object.values(ledger(p).sessions)[0]);
+ const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'REVIEW MY CHECKS'}).click();const q=d.getByRole('group',{name:'Readiness before training'});await q.getByRole('button',{name:/Any new, sharp or worsening.* Yes$/}).click();await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();
+ await d.getByText(/New, sharp or worsening pain reported/).first().waitFor();await tab(page,'Today');assert.equal(await d.getByRole('button',{name:'CARRY ON',exact:true}).count(),0);
+ page=await p.reopen();await page.locator('header').getByText('TEST APP · invited adults only',{exact:true}).waitFor();await tab(page,'Train');const workout=region(page,'Adaptive workout');const resume=workout.getByRole('button',{name:'RESUME WORKOUT',exact:true});if(await resume.count())assert.equal(await resume.isEnabled(),false);
+ for(const b of await workout.getByRole('button',{name:/^(LOG SET|UPDATE LOGGED SET|START REST|OPEN NEXT EXERCISE|I HAVE TIME FOR ALL OF IT)$/}).all())assert.equal(await b.isEnabled(),false);
+ assert.deepEqual(ledger(p).sessions[before.id],before);facts.painHeld=true;
+});
+if(testApp)await journey('beta under-18 remains made-up records only after reopening and when asked again',async({phone,facts})=>{
+ for(const age of [15,16,17]){
+ const p=phone({app:testApp,name:'beta-youth-'+age});let page=await p.open();await page.getByTestId('age-gate').getByText('TEST APP',{exact:true}).waitFor();await pastAge(page,age);
+ let shell=page.getByTestId('youth-shell');await shell.getByText('TEST APP · made-up records only',{exact:true}).waitFor();assert.equal(await page.locator('nav').count(),0);assert.equal(await page.getByText('TEST APP · invited adults only',{exact:true}).count(),0);
+ page=await p.reopen();shell=page.getByTestId('youth-shell');await shell.getByText('TEST APP · made-up records only',{exact:true}).waitFor();assert.equal(await page.locator('nav').count(),0);
+ if(age===16){await shell.getByText('Backup and age',{exact:true}).click();await shell.getByRole('button',{name:'THAT ISN’T MY AGE'}).click();await shell.getByRole('button',{name:'ASK ME AGAIN'}).click();await page.getByTestId('age-gate').getByText('TEST APP',{exact:true}).waitFor();await pastAge(page,16);await page.getByTestId('youth-shell').getByText('TEST APP · made-up records only',{exact:true}).waitFor();assert.equal(await page.locator('nav').count(),0);}
+ }
+ facts.ages=[15,16,17];facts.reopened=true;facts.correctedAgeNeutral=true;
 });
 await journey('everything made in the new app comes back from its own backup',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:22});
