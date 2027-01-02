@@ -29,7 +29,14 @@ normal session's. The seven-day rule and the recovery week's ceiling are unchang
 | Rule breaks | 0 | 0 |
 
 Asked the same question of the same history, the old rules and the new gave a different answer 33,360 times. Every one
-was "nothing" becoming this limit. Faulty and hostile histories: 155,483 lift sessions, 40 such answers, 0 rule breaks.
+was "nothing" becoming this limit.
+
+**Careless athletes** (three seed sets, going over what they were given, training through bad days): 463,585 lift
+sessions, 128 such answers, 0 rule breaks in 136,652 checks. Lifts ending lighter: 3,487 on average before, 3,486 after.
+
+**Faulty histories** (eight fresh seeds, 159 kinds of gap, pain, illness, missed and eased work): 181,151 histories
+built, 0 rule breaks.
+
 The review challenge matrix: 532 cases, 373 pass, 0 fail, 5 of this agent's own expectations changed on purpose and
 named in the script, 7 information, 147 not applicable. The review agent's fixed rows were not touched.
 
@@ -37,7 +44,17 @@ Figures: `limit-after-eased-and-rest.json`.
 
 ## Limits
 
-1. The target of 75% is not reached. What is left is mostly a first session of a lift, a lift with no weight step saved,
-   and breaks long enough that no number is right. Those are not filled.
+1. **The target of 75% is not reached.** 28.2% of lift sessions still have no weight. Of all lift sessions:
+
+   | Still no weight, because | Share |
+   |---|---|
+   | More eased or unfinished work on the lift than the limit allows | 8.8% |
+   | The first time the lift is done | 7.4% |
+   | Sessions missed for longer than the limit allows | 5.4% |
+   | The planned lighter week, with no clean weight to take it from | 3.8% |
+   | The last clean session was a different form or dose of the lift | 1.7% |
+   | A stop for pain or illness, a new phase, an old record, or an early finish | 1.2% |
+
+   In each of these the app shows what was lifted last and how to find a weight. Filling them would mean guessing.
 2. These are invented athletes. This shows the rule is safe and how often it speaks. It does not show that anyone gets
    stronger because of it.
