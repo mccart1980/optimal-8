@@ -1,0 +1,341 @@
+name: Release source Beta14 to15 exact youth and adult simulator upgrade / isolation (unsigned)
+on:
+  push:
+    branches: [fighter-beta15-release-record-upgrade-proof-jan2]
+    paths: ['.github/workflows/fighter-beta15-release-record-upgrade-proof.yml']
+permissions:
+  contents: read
+jobs:
+  beta-upgrade:
+    if: ${{ github.event_name == 'push' && github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-beta15-release-record-upgrade-proof-jan2' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 2a825e4a651608e99bb160bb6be49a66ebfb4775
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Exact source and product guards
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "2a825e4a651608e99bb160bb6be49a66ebfb4775"
+          node --test native-proof/product-identity.test.mjs
+          python3 native-proof/verify-product-test.py
+          npm ci --no-audit --no-fund
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          # Warm a disposable hosted simulator during the builds, not a user device.
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
+          xcrun simctl boot "$DEVICE" || true
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+      - name: Build exact prior Personal14 and Beta14 sources for disposable simulator
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/beta15-proof"
+          mkdir -p "$proof/evidence" "$proof/baseline"
+          for variant in personal beta; do
+            flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
+            if [[ "$variant" == beta ]]; then BASE=2097453463dce1993801a8d177cd6b624ab749a3; version=14; else BASE=264f46e472dd7da8612a8367bf67cf8a00c63dc9; version=14; fi
+            git fetch --depth=1 origin "$BASE"
+            git worktree add --detach "$proof/baseline/$variant-source" "$BASE"
+            pushd "$proof/baseline/$variant-source"
+            test "$(git rev-parse HEAD)" = "$BASE"
+            cmp package-lock.json "$GITHUB_WORKSPACE/package-lock.json"
+            npm ci --no-audit --no-fund
+            if [[ "$variant" == beta ]]; then
+              flags+=(-xcconfig "$PWD/ios/DevelopmentBeta.xcconfig")
+              # The prior source creates an invented valid youth record using its own engine/store, not handwritten persisted schema.
+              node --input-type=module - "$proof/youth-fixture.json" <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          import {HEALTH} from './src/youth-pathway/youth-intake.js';
+          import {WEEKDAYS,movesFor} from './src/youth-pathway/youth-kit.js';
+          import {emptyYouth,makePlan,savedYouth,setWeekDays,okDay,logSession,holdHead,readYouth,headClosed} from './src/youth-pathway/youth-store.js';
+          const start='2026-12-28',today='2026-12-27';
+          const days=o=>Object.fromEntries(WEEKDAYS.map(d=>[d,o[d]?{effort:o[d][0],minutes:o[d][1]}:{effort:'none',minutes:0}]));
+          const mins=o=>Object.fromEntries(WEEKDAYS.map(d=>[d,o[d]||0]));
+          const kit=[];
+          const a={age:16,sport:'combat',coach:'yes',schedule:'moves',coachAgrees:true,parentKnows:true,health:Object.fromEntries(HEALTH.map(q=>[q.id,'no'])),headKnock:'none',check:null,ownRuns:mins({}),
+            combat:days({tue:['hard',90],thu:['moderate',60]}),fight:{rounds:3,roundSeconds:180,restSeconds:60,date:null},run:{known:true,km:5,minutes:30,felt:'easy',perWeek:3,weekKm:14,longestKm:6,weeks:10},
+            extra:mins({mon:45,wed:45,fri:30,sun:60}),split:false,supervised:[],space:'room',route:true,kit,kitConfirmed:true,moves:Object.fromEntries(movesFor(kit).map(m=>[m,'yes'])),pushups:12,pullups:0,focus:'all'};
+          const made=makePlan(a,start,today,emptyYouth());
+          if(!made.plan)throw Error('Old youth fixture failed its own plan gate');
+          let record=savedYouth(emptyYouth(),a,made.plan,today);
+          const override=days({mon:['hard',90],fri:['unsure',90]});
+          const changed=setWeekDays(record,1,override,start);
+          if(!changed.record)throw Error('Old youth weekly schedule fixture refused');
+          record=changed.record;
+          const session=record.plan.weeks[0].sessions.find(s=>s.date<'2027-01-01');
+          if(!session)throw Error('Old youth fixture has no prior session to log');
+          record=logSession(okDay(record,session.date),session,{done:true,effort:5,pain:false});
+          record=holdHead(record,'2027-01-01');
+          const checked=readYouth(JSON.stringify(record));
+          if(!checked.log[session.id]?.done||!headClosed(checked,'2027-01-02')||checked.answers.schedule!=='moves'||checked.plan.weeks[0].combat.mon.effort!=='hard'||checked.plan.weeks[0].combat.fri.effort!=='unsure')throw Error('Old youth fixture is incomplete');
+          writeFileSync(process.argv[2],JSON.stringify(checked));
+          console.log('PASS prior source generated valid invented youth flexible schedule, logged session, and persistent head hold');
+          NODE
+              # Use the installed Vite/Vitest transform for real adult modules (including exercise-library.md?raw).
+              cat > src/beta15-upgrade-fixture-proof.test.js <<'NODE'
+          import {it} from 'vitest';
+          import {writeFileSync} from 'node:fs';
+          import {emptyAdaptiveLedger,appendAdaptivePlan,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval} from './adaptive-ledger.js';
+          import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
+          it('creates and validates prior adult partial record',()=>{
+          const start='2026-12-28';
+          const input={id:'upgrade-proof-adult',version:1,start,age:35,days:['mon','thu'],minutes:45,priority:'balanced',experience:'some',equipment:['dumbbells','bench-adjustable','space','bike','rings'],combat:{}};
+          let ledger=appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:start,confirmed:true});
+          const session=ledger.plans[0].weeks[0].sessions.find(x=>x.date===start);
+          if(!session)throw Error('Old adult fixture has no dated scheduled workout');
+          ledger=beginAdaptiveSession(ledger,start,{today:start,readiness:'G',cleared:true});
+          const block=ledger.sessions[session.id].dose.blocks.find(b=>b.sets>=2&&b.reps&&!b.unloaded);
+          if(!block)throw Error('Old adult fixture has no loaded two-set block');
+          ledger=logAdaptiveSet(ledger,session.id,{exerciseId:block.id,index:0,kg:0,reps:block.reps[0],rir:3,completed:true});
+          ledger=logAdaptiveSet(ledger,session.id,{exerciseId:block.id,index:1,kg:2.5,reps:block.reps[0],rir:3,completed:true});
+          const timed=ledger.sessions[session.id].dose.blocks.find(b=>!b.sets&&!b.intervals&&b.minutes);
+          if(timed)ledger=logAdaptiveBlock(ledger,session.id,{exerciseId:timed.id,seconds:137,completed:true});
+          const intervals=ledger.sessions[session.id].dose.blocks.find(b=>b.intervals);
+          if(intervals)ledger=logAdaptiveInterval(ledger,session.id,{exerciseId:intervals.id,index:0,workSeconds:70,recoverySeconds:0,completed:true});
+          const envelope=validateAdaptiveBackup({schema:1,revision:3,ledger});
+          if(ledger.sessions[session.id].status!=='started')throw Error('Old adult fixture is not a partial workout');
+          writeFileSync(process.env.FIGHTER_UPGRADE_FIXTURE_FILE,JSON.stringify(envelope));
+          console.log('PASS prior source produced validated adult partial workout, actual zero kg and decimal kg sets, optional timed/interval rows present:',!!timed,!!intervals);
+          });
+          NODE
+              FIGHTER_UPGRADE_FIXTURE_FILE="$proof/adult-fixture.json" ./node_modules/.bin/vitest run src/beta15-upgrade-fixture-proof.test.js
+              rm src/beta15-upgrade-fixture-proof.test.js
+            fi
+            VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
+            derive="$proof/baseline/$variant-derived"
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" build > "$proof/$variant-baseline.log" 2>&1 || { tail -n 100 "$proof/$variant-baseline.log"; exit 1; }
+            app="$derive/Build/Products/Debug-iphonesimulator/App.app"
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$BASE" --require-watch
+            mkdir -p "$proof/baseline/$variant"
+            mv "$app" "$proof/baseline/$variant/App.app"
+            popd
+          done
+      - name: Build exact Beta15 simulator
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "2a825e4a651608e99bb160bb6be49a66ebfb4775"
+          VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER=15 node native-proof/sync-beta.mjs beta
+          flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/beta15-proof/candidate-derived" "${flags[@]}" CURRENT_PROJECT_VERSION=15 build > "$RUNNER_TEMP/beta15-proof/beta15-simulator.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta15-proof/beta15-simulator.log"; exit 1; }
+          sim="$RUNNER_TEMP/beta15-proof/candidate-derived/Build/Products/Debug-iphonesimulator/App.app"
+          python3 native-proof/verify-product.py "$sim" beta 15 --commit "2a825e4a651608e99bb160bb6be49a66ebfb4775" --require-watch
+          mkdir -p "$RUNNER_TEMP/beta15-proof/candidate"
+          mv "$sim" "$RUNNER_TEMP/beta15-proof/candidate/App.app"
+          echo "PASS exact Beta15 unsigned simulator built. No device archive performed in this simulator-only proof; separate final archive gate required."
+      - name: In-place beta upgrade, independent Personal14 intact
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/beta15-proof"
+          test -n "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          PERSONAL=com.optimalfighter.training
+          BETA=com.optimalfighter.training.beta
+          # Hosted disposable simulator only, never the user's iPhone.
+          xcrun simctl uninstall "$DEVICE" "$PERSONAL" || true
+          xcrun simctl uninstall "$DEVICE" "$BETA" || true
+          for variant in personal beta; do
+            if [[ "$variant" == personal ]]; then bundle="$PERSONAL"; else bundle="$BETA"; fi
+            xcrun simctl install "$DEVICE" "$proof/baseline/$variant/App.app"
+            xcrun simctl launch "$DEVICE" "$bundle"
+            sleep 12
+            xcrun simctl terminate "$DEVICE" "$bundle"
+            data="$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)"
+            python3 native-proof/record-isolation.py "$data" empty "$variant"
+            python3 native-proof/record-isolation.py "$data" seed "$variant"
+            if [[ "$variant" == beta ]]; then
+              python3 - "$data" "$proof/youth-fixture.json" <<'PY'
+          import json,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          assert "CoreSimulator" in root.parts and "Devices" in root.parts
+          p=root/"Library/Application Support/FighterRecords/records-v1.json"
+          raw=json.loads(p.read_text())
+          y=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          assert y["answers"]["age"]==16 and y["holds"] and y["log"]
+          raw["values"]["o8s-youth-pathway"]=json.dumps(y)
+          st=json.loads(raw["values"]["o8s-settings"])
+          st["ageGiven"]=16; st["askAge"]=False
+          st["athleteProfile"]["age"]=16
+          raw["values"]["o8s-settings"]=json.dumps(st)
+          p.write_text(json.dumps(raw))
+          print("PASS seeded invented legacy beta history and valid youth record with under-18 age and active hold")
+          PY
+            fi
+            xcrun simctl launch "$DEVICE" "$bundle"
+            sleep 8
+            xcrun simctl terminate "$DEVICE" "$bundle"
+            python3 native-proof/record-isolation.py "$data" check "$variant"
+          done
+          PERSONAL_DATA="$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" data)"
+          BETA_DATA="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          test "$PERSONAL_DATA" != "$BETA_DATA"
+          # Compare the actual retained synthetic values, not a transient CoreSimulator directory UUID.
+          cat > "$proof/compare-records.py" <<'PY'
+          import json,pathlib,sys
+          data=pathlib.Path(sys.argv[1])
+          assert "CoreSimulator" in data.parts and "Devices" in data.parts
+          raw=json.loads((data/"Library/Application Support/FighterRecords/records-v1.json").read_text())
+          assert raw["version"]==1
+          value=lambda k:json.loads(raw["values"].get(k,"null"))
+          settings=value("o8s-settings")
+          assert settings and settings.get("welcome")==False
+          preserved={"log":value("o8s-log"),"notes":value("o8s-notes"),
+            "youth":value("o8s-youth-pathway"),"adaptive":value("o8s-adaptive-ledger"),
+            "settings":{k:settings.get(k) for k in ("athleteProfile","plans","season","measurementMode","sound","soundMode","start","welcome","ageGiven","askAge")}}
+          assert preserved["log"] and preserved["notes"] and preserved["settings"]["athleteProfile"] and preserved["settings"]["plans"]
+          expected=pathlib.Path(sys.argv[2])
+          if sys.argv[3]=="save":
+              expected.write_text(json.dumps(preserved,sort_keys=True))
+          else:
+              before=json.loads(expected.read_text())
+              changed=[k for k in before if before[k]!=preserved[k]]
+              assert not changed, "Stored invented record sections changed: "+str(changed)
+              print("PASS exact preserved workout log, notes, plan, athlete profile, and youth record (including saved schedule/history/head hold if present)")
+          PY
+          python3 "$proof/compare-records.py" "$PERSONAL_DATA" "$proof/personal-before.json" save
+          python3 "$proof/compare-records.py" "$BETA_DATA" "$proof/beta-before.json" save
+          python3 - "$proof/personal-before.json" "$proof/beta-before.json" "$proof/youth-fixture.json" <<'PY'
+          import json,sys,pathlib
+          personal,beta,fixture=[json.loads(pathlib.Path(p).read_text()) for p in sys.argv[1:]]
+          assert personal["youth"] is None and personal["adaptive"] is None
+          assert beta["youth"]==fixture and beta["settings"]["athleteProfile"]["age"]==16 and beta["settings"]["ageGiven"]==16
+          print("PASS old installed Beta14 retained the exact generated youth fixture; Personal14 has none")
+          PY
+          # Upgrade only Beta, overwrite installation but never uninstall it.
+          xcrun simctl install "$DEVICE" "$proof/candidate/App.app"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot "$proof/evidence/beta15-youth-retained.png"
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          beta_app="$(xcrun simctl get_app_container "$DEVICE" "$BETA" app)"
+          beta_version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$beta_app/Info.plist")"
+          beta_identity="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$beta_app/Info.plist")"
+          echo "Observed installed beta: $beta_identity version $beta_version"
+          test "$beta_version" = 15
+          test "$beta_identity" = "$BETA"
+          upgraded="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          if [[ "$BETA_DATA" != "$upgraded" ]]; then echo "Simulator beta data-container path changed during upgrade; checking actual migrated contents."; else echo "Simulator beta data-container path unchanged."; fi
+          python3 native-proof/record-isolation.py "$upgraded" check beta
+          python3 "$proof/compare-records.py" "$upgraded" "$proof/beta-before.json" check
+          node --input-type=module - "$upgraded" <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {readYouth,headClosed} from './src/youth-pathway/youth-store.js';
+          const raw=JSON.parse(readFileSync(join(process.argv[2],'Library/Application Support/FighterRecords/records-v1.json'),'utf8'));
+          const r=readYouth(raw.values['o8s-youth-pathway']);
+          if(r.answers.schedule!=='moves'||r.plan.weeks[0].combat.mon.effort!=='hard'||r.plan.weeks[0].combat.fri.effort!=='unsure'||!Object.values(r.log).some(x=>x.done)||!headClosed(r,'2027-01-02'))throw Error('Candidate did not accept retained youth schedule, history and head hold');
+          console.log('PASS exact candidate youth parser accepts migrated flexible schedule, history and active hold (no training allowed)');
+          NODE
+          # Independent adult upgrade scenario on the same disposable hosted simulator.
+          # Youth evidence above is already checked; no real data is present.
+          xcrun simctl uninstall "$DEVICE" "$BETA"
+          xcrun simctl install "$DEVICE" "$proof/baseline/beta/App.app"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 12
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          adult_data="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          python3 native-proof/record-isolation.py "$adult_data" empty beta
+          python3 native-proof/record-isolation.py "$adult_data" seed beta
+          python3 - "$adult_data" "$proof/adult-fixture.json" <<'PY'
+          import json,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          assert "CoreSimulator" in root.parts and "Devices" in root.parts
+          p=root/"Library/Application Support/FighterRecords/records-v1.json"
+          raw=json.loads(p.read_text())
+          a=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          raw["values"]["o8s-adaptive-ledger"]=json.dumps(a)
+          st=json.loads(raw["values"]["o8s-settings"])
+          st["ageGiven"]=35;st["askAge"]=False;st["athleteProfile"]["age"]=35
+          st["programmeView"]="adaptive"
+          raw["values"]["o8s-settings"]=json.dumps(st)
+          p.write_text(json.dumps(raw))
+          print("PASS seeded prior real-compatible invented adaptive partial workout in separate adult scenario")
+          PY
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 12
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          python3 native-proof/record-isolation.py "$adult_data" check beta
+          python3 "$proof/compare-records.py" "$adult_data" "$proof/adult-before.json" save
+          python3 - "$proof/adult-before.json" "$proof/adult-fixture.json" <<'PY'
+          import json,sys,pathlib
+          before,fixture=[json.loads(pathlib.Path(p).read_text()) for p in sys.argv[1:]]
+          assert before["youth"] is None
+          assert before["adaptive"]==fixture and before["settings"]["athleteProfile"]["age"]==35
+          print("PASS old installed Beta14 retained exact adult partial workout")
+          PY
+          # Upgrade adult Beta without uninstalling, same product identifier.
+          xcrun simctl install "$DEVICE" "$proof/candidate/App.app"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot "$proof/evidence/beta15-adult-retained.png"
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          beta_app="$(xcrun simctl get_app_container "$DEVICE" "$BETA" app)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$beta_app/Info.plist")" = 15
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$beta_app/Info.plist")" = "$BETA"
+          upgraded="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          python3 native-proof/record-isolation.py "$upgraded" check beta
+          python3 "$proof/compare-records.py" "$upgraded" "$proof/adult-before.json" check
+          cat > src/beta15-upgrade-parser-proof.test.js <<'NODE'
+          import {it} from 'vitest';
+          import {readFileSync} from 'node:fs';
+          import {join} from 'node:path';
+          import {validateAdaptiveBackup} from './adaptive-backup-schema.js';
+          it('accepts the actual migrated adult record using final source parser',()=>{
+          const raw=JSON.parse(readFileSync(join(process.env.FIGHTER_UPGRADE_DATA,'Library/Application Support/FighterRecords/records-v1.json'),'utf8'));
+          const a=validateAdaptiveBackup(JSON.parse(raw.values['o8s-adaptive-ledger']));
+          const r=Object.values(a.ledger.sessions)[0];
+          const weights=Object.values(r.sets).map(s=>s.weight);
+          if(r.status!=='started'||!weights.includes(0)||!weights.includes(2.5)||a.revision!==3)throw Error('Candidate did not accept retained prior adult partial workout with actual zero/decimal weights');
+          console.log('PASS exact candidate accepts adult partial record and actual 0/2.5 kg with unchanged revision');
+          });
+          NODE
+          FIGHTER_UPGRADE_DATA="$upgraded" ./node_modules/.bin/vitest run src/beta15-upgrade-parser-proof.test.js
+          rm src/beta15-upgrade-parser-proof.test.js
+          # Check Personal14 installed build and records remained exactly personal.
+          xcrun simctl launch "$DEVICE" "$PERSONAL"
+          sleep 8
+          xcrun simctl io "$DEVICE" screenshot "$proof/evidence/personal14-unchanged.png"
+          xcrun simctl terminate "$DEVICE" "$PERSONAL"
+          personal_app="$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" app)"
+          personal_version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$personal_app/Info.plist")"
+          personal_identity="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$personal_app/Info.plist")"
+          echo "Observed installed personal: $personal_identity version $personal_version"
+          test "$personal_version" = 14
+          test "$personal_identity" = "$PERSONAL"
+          personal_after="$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" data)"
+          test "$personal_after" != "$upgraded"
+          python3 native-proof/record-isolation.py "$personal_after" check personal
+          python3 "$proof/compare-records.py" "$personal_after" "$proof/personal-before.json" check
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 8
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          python3 native-proof/record-isolation.py "$upgraded" check beta
+          python3 "$proof/compare-records.py" "$upgraded" "$proof/adult-before.json" check
+          python3 native-proof/record-isolation.py "$personal_after" check personal
+          python3 "$proof/compare-records.py" "$personal_after" "$proof/personal-before.json" check
+          echo 'PASS exact prior Beta14 to Beta15 in-place upgrade, both independent invented youth and adult scenarios retained; installed Personal14 and its distinct invented records unchanged.'
+          printf '%s\n' 'personal-baseline=264f46e472dd7da8612a8367bf67cf8a00c63dc9' 'beta-baseline=2097453463dce1993801a8d177cd6b624ab749a3' 'candidate=2a825e4a651608e99bb160bb6be49a66ebfb4775' 'beta14-to15-youth=passed' 'beta14-to15-adult=passed' 'personal14-unchanged=passed' > "$proof/evidence/upgrade-result.txt"
+      - name: Retain concise unsigned proof logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/beta15-proof/evidence"
+          for log in personal-baseline beta-baseline beta15-simulator; do
+            if test -f "$RUNNER_TEMP/beta15-proof/$log.log"; then tail -n 100 "$RUNNER_TEMP/beta15-proof/$log.log" > "$RUNNER_TEMP/beta15-proof/evidence/$log.log"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: beta15-release-simulator-record-upgrade-isolation-evidence
+          path: ${{ runner.temp }}/beta15-proof/evidence/
+          retention-days: 7
+          if-no-files-found: error
