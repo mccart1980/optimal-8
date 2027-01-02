@@ -3495,10 +3495,13 @@ function Today(props) {
   useEffect(()=>{if(isToday&&(ill||rx.hold)&&log[actualStartKey]?.ts)stopNativeSensorsForWorkout(fixedSensorWorkoutId).catch(()=>{});},[isToday,ill,rx.hold,fixedSensorStarted,fixedSensorWorkoutId]);
   const sessionAwake=!!(fighterLook&&isToday&&page==="GYM"&&!ended&&sessList.length>0&&sessDone<sessNeed.length&&(focus||sessDone>0||gymCheckOpen));
   useEffect(()=>{holdScreen("gym-session",sessionAwake);return()=>holdScreen("gym-session",false)},[sessionAwake]);
-  const endWorkout = (completed=false) => { const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
+  const endSaving=useRef(false);
+  const endWorkout = (completed=false) => { if(endSaving.current)return;endSaving.current=true;const t = new Date(), at = hhmm(t.getHours() * 60 + t.getMinutes());
     /* after this tap's own writes are in: the card just ticked may have written the log too */
-    setTimeout(async () => { const n = Object.assign({}, logRef.current); n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) };
-      const saved=await setLog(n);
+    setTimeout(async () => { const n = Object.assign({}, logRef.current),previousEnd=n[endKey]; n[endKey] = { at, ts: Date.now(), ...(fighterLook?{workload:{plan:workloadPlan(sessPlan.map(x=>x.gym),rx,n,dk).map(({done,...x})=>x),cards:sessNeed.filter(x=>x.gym).map(x=>({key:x.gym.key,L:x.gym.L}))}}:{}) };
+      let saved=false;try{saved=await setLog(n);}catch{}
+      if(saved===true){setSumOpen(true);buzz([30,40,60]);}else{const rollback={...logRef.current};if(rollback[endKey]?.ts===n[endKey].ts||rollback[endKey]===previousEnd){if(previousEnd===undefined)delete rollback[endKey];else rollback[endKey]=previousEnd;logRef.current=rollback;setLog.applyState?.(rollback);}toast('Workout end was not saved. Try again.','bad');}
+      endSaving.current=false;
       if(isToday&&nativeSensorsAvailable()) {
         // The completion command follows a successful local workout-record save.
         // An early END ANYWAY, failed write, illness or hold can only discard.
@@ -3508,14 +3511,16 @@ function Today(props) {
         } catch {toast("Check the pending sensor capture in Settings.","bad");}
       }
     }, 0);
-    if (stopTimer) stopTimer(); setEndAsk(false); setSumOpen(true); buzz([30, 40, 60]); };
+    if (stopTimer) stopTimer(); setEndAsk(false); };
   const endHere = isToday && !ended && !noSess && !!cur && !cur.done && !lookOnly && sessList.indexOf(cur) >= 0 && sessNeed.every((x) => x === cur || x.done);
   const sessLeft = sessNeed.filter((x) => !x.done).length;
+  const nextFixed=(fighterLook&&(ended||sumOpen||!sessList.length))?props.nextFixedVisit?.(shownIso):null;
+  const nextFixedText=nextFixed?' Next planned gym visit: '+fmtDate(nextFixed.date)+', '+nextFixed.minutes+' min.':'';
   const hero = (() => {
     const over = isToday ? "Today's session" : fmtDate(shownIso);
     if (!sessList.length) { const it = sessItems[0], blank = !!it && it.id === "S:blank";
       if (it && it.id === "S:ill") return { state: "rest", over, title: "Ill — no training today", text: ILL_TODAY + " " + ILL_BACK };
-      return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: blank ? (it.desc || []).join(" ") : "Sleep. No alarm." }; }
+      return { state: "rest", over, title: blank ? titleCase(it.n) : "Rest day", text: (blank ? (it.desc || []).join(" ") : "Sleep. No alarm.")+nextFixedText }; }
     const src = sessFor(srcDay, rx) || own, line = dayLineOf(src, rx), cut = line.indexOf(" — ");
     const state = sessDone >= sessNeed.length ? "done" : sessDone ? "going" : "todo";
     return { state, over, title: cut > 0 ? titleCase(line.slice(0, cut)) : (line || titleCase(src.n)), text: cut > 0 ? line.charAt(cut + 3).toUpperCase() + line.slice(cut + 4) : "",
@@ -3532,7 +3537,7 @@ function Today(props) {
       },
       label: !isToday ? "OPEN THE SESSION" : state === "done" ? "LOOK BACK AT IT" : fighterLook&&checkOpen ? "COMPLETE READINESS CHECK" : state === "going" ? "CONTINUE" : "START SESSION" }; })();
   /* (brief 89) a workout ended: the session's own button opens its summary */
-  if (ended && hero.state !== "rest") { hero.label = "WORKOUT SUMMARY"; hero.go = () => { setSumOpen(true); buzz(20); }; }
+  if (ended && hero.state !== "rest") { hero.text=(hero.text||'')+nextFixedText;hero.label = "WORKOUT SUMMARY"; hero.go = () => { setSumOpen(true); buzz(20); }; }
 
   /* (brief 89) THE WORKOUT SUMMARY: worked out from the log each time it opens */
   const summaryEl = (() => {
@@ -3549,7 +3554,7 @@ function Today(props) {
     const S = workoutSummary({ log, day: shownIso, isoOf: keyDate, modeOf: setMode, nameOf: liftName, bw, plan,
       start: fighterLook?parseHHMM(log[actualStartKey]?.manual?log[actualStartKey].at:null, null):startMin, actualStart:fixedStart?{...fixedStart,ts:fixedObservedStart??undefined}:null, priorEvidence:props.sessionEvidence?.(isoPlus(shownIso,-7)), end: ended ? parseHHMM(ended.at, null) : null, endTs:ended?.ts, allowLogTime:fighterLook, allExercises:fighterLook?sessLeft===0:undefined, incompleteExercises:fighterLook?sessLeft:undefined, nums,
       week: days ? { done: days.filter((d) => d.state === "done").length, total: days.filter((d) => d.state !== "rest").length } : null });
-    const el = <WorkoutSummary heartRate={ended?<><WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedObservedStart} endMs={ended?.ts}/>{latePhase==="completed"&&lateId?<section><Lab>Later session</Lab><WorkoutHeartRateSummary workoutId={lateId} startMs={lateRecord.startMs} endMs={lateRecord.endMs}/></section>:null}</>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:correctFixedDisplayStart(logRef.current[actualStartKey],value,shownIso)});logRef.current=n;setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
+    const el = <WorkoutSummary heartRate={ended?<><WorkoutHeartRateSummary workoutId={fixedSensorWorkoutId} startMs={fixedObservedStart} endMs={ended?.ts}/>{latePhase==="completed"&&lateId?<section><Lab>Later session</Lab><WorkoutHeartRateSummary workoutId={lateId} startMs={lateRecord.startMs} endMs={lateRecord.endMs}/></section>:null}</>:null} S={S} title={hero.state === "rest" ? "" : hero.title} sub={fmtDate(shownIso).toUpperCase() + (ended ? " · ENDED " + ended.at : "")} ended={!!ended} nextVisit={nextFixed} days={days} onClose={() => setSumOpen(false)} onStartTime={fighterLook?(value)=>{const s=parseHHMM(value,null),e=ended?parseHHMM(ended.at,null):null;if(s==null||e==null||s>e||e-s>300){toast("Enter a start within five hours before the end.","bad");return false;} const n=Object.assign({},logRef.current,{[actualStartKey]:correctFixedDisplayStart(logRef.current[actualStartKey],value,shownIso)});logRef.current=n;setLog(n);return true;}:null} onToday={fighterLook?()=>{setSumOpen(false);if(toPage)toPage(null);else{setWhole(true);setPage(null)}window.scrollTo(0,0)}:null} onFood={fighterLook?()=>{setSumOpen(false);if(toPage)toPage("FOOD");else{setWhole(true);setPage("FOOD")}window.scrollTo(0,0)}:null} />;
     const to = typeof document !== "undefined" ? document.querySelector(".o8-root") || document.body : null;
     return to ? createPortal(el, to) : el; })();
   /* the GYM page's foot: END WORKOUT, asking first when exercises are left; once it's ended, or on a day gone by, the summary */
@@ -5379,7 +5384,7 @@ export default function App() {
     const snapshot=log[k+"-wkend"]?.workload, cm=log[k+"-cards"]?.m||{}, dl=done[k]||[];
     const cardComplete=c=>cm[c.key]===undefined?dl.includes(c.L):!!cm[c.key];
     if(snapshot?.plan?.length&&Array.isArray(snapshot.cards)&&snapshot.cards.length){
-      return {scheduled:true,plan:snapshot.plan,allExercises:snapshot.cards.every(cardComplete)};
+      return {scheduled:true,plan:snapshot.plan,allExercises:snapshot.cards.every(cardComplete),ended:true};
     }
     setModeFor(m);
     try {
@@ -5390,10 +5395,17 @@ export default function App() {
       if(clock.noSess||isIll(log[k+"-check"]?.a))return {scheduled:false,plan:[],allExercises:false};
       const cards=cardsForDay({week:w,day:d,src:MODE.camp?d:swap?"light":d,ready:rv,log,dk:k,dl,opts:{calis,taper:taperNow,jointFlag:jointFlagFor(log,m,w),bw}}).cards.filter(c=>!(d==="sun"&&c.kind==="review")&&!(c.b?.at!=null&&c.b.at<clock.S)&&!c.stopped&&!(v(c.b?.opt,rxOfCard(c,rx))&&!cardComplete(c)&&!cardStarted(c,log,k)));
       const need=cards.filter(c=>!v(c.b?.opt,rxOfCard(c,rx)));
-      return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:need.length>0&&need.every(cardComplete)};
+      return {scheduled:cards.length>0,plan:workloadPlan(cards,rx,log,k),allExercises:need.length>0&&need.every(cardComplete),ended:!!log[k+'-wkend'],minutes:Math.round(num((st.len||{})[d])>0?num((st.len||{})[d]):dayMinutes(d,rx))};
     } finally {setModeFor(focus.macro);}
   };
 
+
+  // Future fixed visits use the already dated season and the same visible WeekView duration.
+  const nextFixedVisit=(after)=>{
+    const dates=[...new Set(season.rows.filter(r=>r.mon).flatMap(r=>DAYS.map((_,i)=>addDays(r.mon,i))))].filter(d=>d>after).sort();
+    for(const date of dates){const evidence=sessionEvidence(date);if(evidence?.scheduled&&!evidence.ended&&!evidence.allExercises&&Number.isFinite(evidence.minutes)&&evidence.minutes>0)return {date,minutes:evidence.minutes};}
+    return null;
+  };
 
   /* ---------------- MAKING WEIGHT ----------------
      weight-making.md: the morning scales live in the morning record,
@@ -5532,7 +5544,7 @@ export default function App() {
     note: notes[dk] || "", setNote: (val) => setNotes(Object.assign({}, notes, { [dk]: val })),
     openProto: setProto, startTimer: T.start, stopTimer: T.close, cancelRestFor: T.cancelRestFor, updateRestNext:T.updateRestNext, openPlates: setPlates, onSetMax, autoRest: st.autoRest,
     setHead: (f, rec) => setSt(Object.assign({}, st, { head: Object.assign({}, st.head, { [f]: rec }) })),
-    weekStats, addBody, sessionEvidence,
+    weekStats, addBody, sessionEvidence, nextFixedVisit,
     calis, setCalis, taper: taperNow, checkA, setCheckA, readNow, checkStored, q1, mFlag, trainedPrev,
     openTool: (t) => setTool(t.kind === "rangetests" || t.kind === "movetests" ? { kind: t.kind, macro: shown.macro, week: shown.week } : t),
     sound: st.sound, soundMode: st.soundMode, setSound: (patch) => setSt(Object.assign({}, st, patch, patch.soundMode?{timerSoundChoice:true}:{})), flowAt, setFlowAt,

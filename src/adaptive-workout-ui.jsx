@@ -22,7 +22,8 @@ import {ADAPTIVE_CATALOG,TEACHES,exerciseAvailable,LEGACY_BENCH_WARNING} from '.
 import {TeachMe} from './youth-pathway/teach-ui.jsx';
 import {learningNow,learningState,startLearning,endLearning,practiseInWorkout,practisedIn} from './adaptive-learning.js';
 import {STUDIO_UNIFORM} from './studio-uniform.js';
-import {SessionWins} from './adaptive-session-wins-ui.jsx';
+import {SessionFinish} from './adaptive-session-wins-ui.jsx';
+import {nextAdaptiveVisit} from './adult-session-display.js';
 import {dayHelp} from './adaptive-day-help.js';
 import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {resumeState} from './adaptive-resume.js';
@@ -238,6 +239,8 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const [readiness,setReadiness]=useState(''),[cleared,setCleared]=useState(false),[notice,setNotice]=useState(''),[clip,setClip]=useState(null),[teach,setTeach]=useState(null),[stop,setStop]=useState(''),[open,setOpen]=useState(null),[wantShort,setWantShort]=useState(false),[kit,setKit]=useState(null),[resumed,setResumedState]=useState(()=>athleteGate!==null&&!!resumedThisRun()?.has(session.id));
  const setResumed=on=>{if(athleteGate!==null){if(on)resumedThisRun()?.add(session.id);else resumedThisRun()?.delete(session.id);}setResumedState(on);};
  const actual=ledger.sessions[session.id],closed=actual&&actual.status!=='started',real=athleteGate!==null;
+ const resultRef=useRef(null),priorResult=useRef({id:session.id,status:actual?.status});
+ useEffect(()=>{const prev=priorResult.current;priorResult.current={id:session.id,status:actual?.status};if(real&&prev.id===session.id&&prev.status==='started'&&closed){const result=resultRef.current;if(result){result.scrollIntoView?.({block:'start',behavior:'auto'});result.focus({preventScroll:true});}}},[real,session.id,actual?.status,closed]);
  const archivedPlan=ledger.plans.find(p=>p.weeks.some(w=>w.sessions.some(s=>s.id===session.id)));
  const archivedGear=archivedPlan?.equipment||[];
  const catalogue=new Map(ADAPTIVE_CATALOG.map(e=>[e.id,e]));
@@ -345,10 +348,9 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
    {!closed&&writable&&total>0?<aside aria-label="Workout next action" style={{display:'grid',gap:SP.x2}}><div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'baseline'}}><strong>{done} of {total} exercises logged</strong>{nextBlock?<span className={isOpen(nextBlock)?'o8-sr':undefined} style={isOpen(nextBlock)?undefined:{...small,textAlign:'right'}}>Next: <strong style={{color:C.chalk}}>{exerciseTitle(nextBlock)}{nextAction.index!==null&&pairingFor(nextBlock)?' · set '+(nextAction.index+1):''}</strong></span>:null}</div><Meter v={done/total} h={6} label="Exercises done"/>{nextBlock?!isOpen(nextBlock)?<button type="button" style={primary} onClick={openNext}>OPEN NEXT EXERCISE</button>:null:<p>That’s everything. Finish when you’re ready.</p>}</aside>:null}
    {shortView&&!closed&&!onHold?<div role="status" data-testid="short-banner" style={{display:'grid',gap:SP.x2,background:C.raise,borderRadius:RAD.m,padding:SP.x3,color:C.chalk}}><p style={{margin:0}}><strong>Short session.</strong> Your warm-up, then {namesOf(shortMark.kept)}. {shortTime(shortMark.minutes,afterMinutes(actual.dose))}</p><p style={{margin:0}}>Left for another day: {namesOf(shortMark.left)}.</p>{writable?<button type="button" style={button} disabled={saveBusy} onClick={()=>operate(l=>clearAdaptiveShort(l,session.id))}>I HAVE TIME FOR ALL OF IT</button>:null}</div>:null}
    {real?<WorkoutMonitorLine active={!closed&&writable} workoutId={session.id}/>:null}
-   {closed?<p role="status" style={{color:C.chalk}}><strong>{actual.status==='completed'?'Workout finished':shortDone?'Short session finished':'Ended early. Your sets are kept'}</strong> · {done} of {total} exercises</p>:null}
+   {closed?<SessionFinish ledger={ledger} record={actual} adult={adult} done={done} total={total} shortDone={shortDone} next={real?nextAdaptiveVisit(ledger,actual.date):null} resultRef={resultRef}/>:null}
    {actual.standIn!==undefined||actual.swaps?<KeptStandIn record={actual} ledger={ledger}/>:null}
    {closed&&shortDone?<p data-testid="short-left">Left for another day: {namesOf(shortMark.left)}.</p>:null}
-   {closed?<SessionWins ledger={ledger} record={actual} adult={adult}/>:null}
    {actual.dose.actualDose!=='normal'?<p role="status" style={{color:C.chalk,background:soft(C.warn),borderRadius:RAD.s,padding:'10px 12px'}}><strong>{actual.dose.actualDose==='recovery'?'Recovery session today.':'Easier session today.'}</strong> {actual.dose.note}</p>:actual.dose.note?<p>{actual.dose.note}</p>:null}
    {real&&closed?<WorkoutHeartRateSummary workoutId={session.id} startMs={closedBounds?.startMs??null} endMs={closedBounds?.endMs??null}/>:null}
    {archivedPlan?.equipmentSchema!==2&&archivedGear.includes('bench')?<p role="note">{LEGACY_BENCH_WARNING}</p>:null}

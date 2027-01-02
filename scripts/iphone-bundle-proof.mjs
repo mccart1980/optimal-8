@@ -776,6 +776,40 @@ if(web)await journey('the web app does not have the new programmes',async({facts
  const c=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await c.newPage();await page.addInitScript(rec=>{for(const [k,v] of Object.entries(rec))localStorage.setItem(k,v);},oldRecord({booked:false}));
  await page.goto(web.url);await page.locator('.o8-root').waitFor();await page.locator('nav').getByRole('button',{name:'More',exact:true}).click();await page.getByTestId('more-menu').waitFor();assert.equal(await page.getByText('Flexible training').count(),0);assert.equal(await page.getByText('Coach Mode').count(),0);facts.web='unchanged';await c.close();
 });
+
+// Adult visual next-version proof. No external services; the loopback bundle stands in for local native assets.
+const visibleFinish=async(page,locator,{sheet=false}={})=>{
+ await locator.waitFor();await page.waitForFunction(el=>document.activeElement===el,await locator.elementHandle());
+ const rect=await locator.evaluate((el,sheet)=>{const r=el.getBoundingClientRect(),top=sheet?el.closest('[data-testid=sheet]')?.firstElementChild?.getBoundingClientRect().bottom:document.querySelector('.o8-root header')?.getBoundingClientRect().bottom,nav=sheet?null:document.querySelector('.o8-root nav')?.getBoundingClientRect().top;return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,header:top??0,availableBottom:nav??innerHeight,width:innerWidth,height:innerHeight,focused:document.activeElement===el};},sheet);
+ assert.ok(rect.focused);assert.ok(rect.top>=rect.header-2,'finish card is hidden behind the header '+JSON.stringify(rect));assert.ok(rect.bottom<=rect.availableBottom+2,'finish card below viewport '+JSON.stringify(rect));assert.ok(rect.left>=-1&&rect.right<=rect.width+1,'finish card horizontal overflow '+JSON.stringify(rect));return rect;
+};
+await journey('finish visual: adult first three actual visits, 320px largest text, local bundle only',async({phone,facts})=>{
+ const p=phone({width:320,height:568});let page=await p.open();await pastAge(page,novice.age);await page.getByLabel('Welcome text size').selectOption('xl');await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ const plan=ledger(p).plans[0],visits=plan.weeks[0].sessions,all=plan.weeks.flatMap(w=>w.sessions),kept=[];assert.equal(visits.length,3);facts.visits=[];
+ for(const [i,visit] of visits.entries()){
+  page=await p.reopen(visit.date+'T09:00:00');await checks(page);const done=await train(p,{kg:6,prescribedReserve:true});const workout=await finishAll(p);const result=workout.getByTestId('workout-finish-result'),bounds=await visibleFinish(page,result);
+  const next=all.find(x=>x.date>visit.date);assert.ok(next);const nextText=await result.getByTestId('finish-next-workout').innerText();assert.ok(nextText.includes(next.plannedMinutes+' min'));assert.ok(nextText.includes(new Date(next.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})));assert.match(await result.getByTestId('finish-primary-win').innerText(),new RegExp('Trained on '+(i+1)+' of 3'));
+  assert.equal(ledger(p).sessions[visit.id].status,'completed');assert.equal(Object.keys(ledger(p).sessions[visit.id].sets).length,done.total);kept.push(structuredClone(ledger(p).sessions[visit.id]));facts.visits.push({date:visit.date,next:nextText,bounds});await p.shot('finish-'+(i+1));
+  page=await p.reopen();for(const prior of kept)assert.deepEqual(ledger(p).sessions[prior.id],prior);await tab(page,'Today');assert.ok((await page.getByTestId('today-next-workout').innerText()).includes(next.plannedMinutes+' min'));await tab(page,'Progress');await region(page,'Flexible training progress').getByText(new RegExp('^'+(i+1)+' finished')).waitFor();await p.shot('progress-'+(i+1));
+ }
+ facts.scope='compiled local bundle, no external network service, synthetic actual UI records; no physical iPhone or human training claim';
+});
+await journey('finish visual: adult partial close retains one set, 390px',async({phone,facts})=>{
+ const p=phone({width:390,height:844});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:6,stopAfter:1,prescribedReserve:true});await stopEarly(region(page,'Your flexible training day'));
+ const result=page.getByTestId('workout-finish-result');facts.bounds=await visibleFinish(page,result);assert.match(await result.innerText(),/Ended early. Your sets are kept/);assert.doesNotMatch(await result.innerText(),/Workout finished/);const old=structuredClone(Object.values(ledger(p).sessions)[0]);assert.equal(old.status,'stopped');assert.equal(Object.keys(old.sets).length,1);await p.shot('partial');page=await p.reopen();assert.deepEqual(ledger(p).sessions[old.id],old);
+});
+await journey('finish visual: fixed workout actual partial end, 320px largest text',async({phone,facts})=>{
+ const disk=oldRecord({booked:false}),st=JSON.parse(disk['o8s-settings']);st.textSize='xl';st.ageGiven=30;disk['o8s-settings']=JSON.stringify(st);
+ const p=phone({width:320,height:568,disk});let page=await p.open();await pastAge(page);const old=structuredClone(p.record('o8s-log'));
+ await more(page,'This week');const dayRows=page.locator('[data-week-session]');await dayRows.first().waitFor();let next=null;
+ for(const d of ['tue','wed','thu','fri','sat','sun']){const label=await page.locator('[data-week-session="'+d+'"]').getAttribute('aria-label'),m=label?.match(/(\d+) MIN/);if(m){next={day:d,minutes:Number(m[1])};break;}}
+ assert.ok(next,'fixed week does not show a next dated visit');await openFixed(page);await page.getByLabel('SESSION LIST').click();const names=(await page.getByTestId('session-list').locator('button').allInnerTexts()).slice(1);await page.getByLabel('CLOSE').click();
+ const lift=names.find(n=>/Squat|Deadlift|Bench Press/.test(n)&&!/\+/.test(n));assert.ok(lift);const card=await fixedCard(page,lift.trim().replace(/ \d+$/,''));const weight=card.getByLabel(/WORKING WEIGHT|ADDED WEIGHT/).first();if(await weight.count()&&!(await weight.inputValue()))await weight.fill('60');await page.getByTestId('log-set').click();await page.waitForTimeout(500);
+ await page.getByTestId('to-day').click();await page.getByRole('button',{name:'End the workout and see its summary'}).click();await page.getByTestId('end-ask').getByRole('button',{name:'END ANYWAY'}).click();
+ const result=page.getByTestId('fixed-finish-result');facts.bounds=await visibleFinish(page,result,{sheet:true});assert.equal(await result.getByTestId('summary-title').innerText(),'SESSION ENDED');assert.ok((await result.getByTestId('finish-next-workout').innerText()).includes(next.minutes+' min.'));assert.ok((await result.getByTestId('finish-next-workout').innerText()).toLowerCase().includes(next.day));facts.next=await result.getByTestId('finish-next-workout').innerText();await p.shot('fixed-result');
+ const after=p.record('o8s-log');for(const k of Object.keys(old))assert.deepEqual(after[k],old[k]);page=await p.reopen();for(const k of Object.keys(old))assert.deepEqual(p.record('o8s-log')[k],old[k]);
+});
+
 await browser.close();for(const s of [native,live,web,previous,testApp])s?.close();
 const failed=results.filter(r=>!r.ok).length;fs.writeFileSync(path.join(OUT,'iphone-bundle-proof.json'),JSON.stringify({note:'The built iPhone bundle on a stand-in for the iPhone. Not a real phone.',journeys:results.length,failed,results},null,1));
 console.log(results.length+' journeys, '+failed+' failed');process.exitCode=failed?1:0;
