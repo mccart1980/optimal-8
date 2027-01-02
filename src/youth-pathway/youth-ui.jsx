@@ -41,8 +41,8 @@ const unfinishedSportMinutes = (map) => WEEKDAYS.some((d) => map[d].effort !== '
 export function SportDays({ value, onChange, word }) {
   const put = (d, o) => {
     const prev = value[d], c = { ...prev, ...o };
-    // Default only when a session is first selected. Clearing or editing its duration is a draft, not another 60-minute session.
-    const minutes = prev.effort === 'none' && Object.hasOwn(o, 'effort') ? 60 : c.minutes;
+    // Choosing an effort does not establish its duration. Require an explicit preset or typed minutes; preserve a blank draft.
+    const minutes = prev.effort === 'none' && Object.hasOwn(o, 'effort') ? null : c.minutes;
     onChange({ ...value, [d]: c.effort === 'none' ? { effort: 'none', minutes: 0 } : { effort: c.effort, minutes } });
   };
   return <>{WEEKDAYS.map((d) => <div key={d} style={card}><strong>{DAY_NAME[d]}</strong><Pick name={DAY_NAME[d] + ' ' + word} value={value[d].effort} options={EFFORT_PICK} on={(effort) => put(d, { effort })} />{value[d].effort !== 'none' ? <><Pick name={DAY_NAME[d] + ' session duration'} value={[30,45,60,75,90,120].includes(value[d].minutes) ? value[d].minutes : 'other'} options={[[30,'30'],[45,'45'],[60,'60'],[75,'75'],[90,'90'],[120,'120'],['other','Other']]} on={(m) => put(d, { minutes: m === 'other' ? null : m })} /><Num label="Minutes" value={value[d].minutes} step={5} min={15} max={240} invalid={!sportMinutesValid(value[d].minutes)} on={(minutes) => put(d, { minutes })} />{!sportMinutesValid(value[d].minutes) ? <P soft>Enter 15 to 240 whole minutes.</P> : null}</> : null}</div>)}
@@ -50,7 +50,7 @@ export function SportDays({ value, onChange, word }) {
 }
 const STEPS = ['Before you start', 'Your sport', 'Your time', 'Your space and kit', 'Running', 'What you can do'];
 export function YouthSetup({ age, today, saved, record = null, onSave, onCancel, onKnock = null, busy }) {
-  const [a, setA] = useState(() => ({ ...EMPTY_INTAKE, ...(saved || {}), age, health: {}, schedule: saved ? (saved.schedule || 'fixed') : null, split: saved?.split ?? false, keepsRuns: saved ? WEEKDAYS.some((d) => saved.ownRuns?.[d] > 0) : null, kitConfirmed: !!saved, moves: { ...(saved?.moves || {}) } })), [step, setStep] = useState(0), [say, setSay] = useState(''), [plan, setPlan] = useState(null);
+  const [a, setA] = useState(() => ({ ...EMPTY_INTAKE, ...(saved || {}), age, health: {}, schedule: saved ? (saved.schedule || 'fixed') : null, split: saved?.split ?? false, keepsRuns: saved ? WEEKDAYS.some((d) => saved.ownRuns?.[d] > 0) : null, run: saved && WEEKDAYS.some((d) => saved.ownRuns?.[d] > 0) ? { known: false } : (saved?.run || EMPTY_INTAKE.run), kitConfirmed: !!saved, moves: { ...(saved?.moves || {}) } })), [step, setStep] = useState(0), [say, setSay] = useState(''), [plan, setPlan] = useState(null);
   const [kitOpen, setKitOpen] = useState(!!saved?.kit?.length), [checkOpen, setCheckOpen] = useState(!!saved?.check);
   const put = (o) => { setA((x) => ({ ...x, ...o })); setPlan(null); setSay(''); };
   const kitList = a.kit || [], asks = movesFor(kitList), start = mondayOf(addDays(today, 6));
@@ -68,7 +68,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
   // Answers saved before the sport was asked are a fighter's with a coach.
   const sport = a.sport ?? (saved ? 'combat' : null), coach = a.coach ?? (saved ? 'yes' : null), word = SPORT_WORD[sport] || 'sport', c = a.check, own = WEEKDAYS.some((d) => a.ownRuns?.[d] > 0);
   const pickSport = (v) => put({ sport: v, coachAgrees: v === sport && a.coachAgrees, ...(v === 'none' ? { coach: 'no', combat: noDays(), schedule: 'fixed' } : { schedule: v === sport ? a.schedule : null, coach: v === 'combat' ? 'yes' : coach === 'no' && sport === 'none' ? null : coach }), ...(v !== 'combat' ? { fight: { ...a.fight, rounds: null, roundSeconds: null, restSeconds: null } } : {}) });
-  const ownRuns = (d, m) => put({ ownRuns: { ...(a.ownRuns || {}), [d]: m ?? 0 } });
+  const ownRuns = (d, m) => { const minutes = m ?? 0, effort = minutes > 0 ? (a.ownRuns?.[d] > 0 ? a.ownRunEffort?.[d] || 'unsure' : 'unsure') : 'none'; put({ ownRuns: { ...(a.ownRuns || {}), [d]: minutes }, ownRunEffort: { ...(a.ownRunEffort || {}), [d]: effort }, ...(minutes > 0 ? { run: { known: false } } : {}) }); };
   const anyYes = HEALTH.some((q) => a.health[q.id] === 'yes'), allHealthNo = HEALTH.every((q) => a.health[q.id] === 'no');
   const confirmNoHealth = () => { if (!anyYes) put({ health: Object.fromEntries(HEALTH.map((q) => [q.id, 'no'])) }); };
   const simpler = () => put({ moves: { ...a.moves, ...Object.fromEntries(asks.filter((m) => m !== 'running' && !a.moves[m]).map((m) => [m, 'other'])) } });
@@ -102,7 +102,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
       if (WEEKDAYS.some((d) => !int(a.ownRuns?.[d] ?? 0, 0, 120) || ((a.ownRuns?.[d] ?? 0) > 0 && a.ownRuns[d] < 10))) return 'Enter 10 to 120 whole minutes for each existing run, or 0 for none.';
       if (!CHOICES[a.moves.running]) return 'Choose how you feel about running; Use another for now is fine.';
       const r = a.run;
-      if (a.moves.running === 'yes' && r.known === true) {
+      if (!own && a.moves.running === 'yes' && r.known === true) {
         if (!num(r.km, 1, 15) || !num(r.minutes, 4, 120) || !FELT[r.felt]) return 'Add the distance, time and effort of your recent run, or choose No recent run.';
         const pace = r.minutes * 60 / r.km;
         if (pace < 210 || pace > 720) return 'Check your recent run: the distance and time don’t fit together.';
@@ -180,7 +180,7 @@ export function YouthSetup({ age, today, saved, record = null, onSave, onCancel,
       <P soft>{kitList.length ? 'Next confirms this list of equipment you can really use.' : a.kitConfirmed ? 'No equipment confirmed. You can change this.' : 'Choose No equipment or tick the equipment you can really use. Next confirms your selection.'}</P>
     </> : null}
     {step === 4 ? <>
-      <P>Do you already run on your own or with a club, on days you want to keep?</P><Pick name="Keep my own runs" value={own || a.keepsRuns} options={[[false, 'No'], [true, 'Yes']]} on={(v) => put({ keepsRuns: v, ownRuns: v ? a.ownRuns : Object.fromEntries(WEEKDAYS.map((d) => [d, 0])) })} />
+      <P>Do you already run on your own or with a club, on days you want to keep?</P><Pick name="Keep my own runs" value={own || a.keepsRuns} options={[[false, 'No'], [true, 'Yes']]} on={(v) => put({ keepsRuns: v, ownRuns: v ? a.ownRuns : Object.fromEntries(WEEKDAYS.map((d) => [d, 0])), ...(v ? {} : { ownRunEffort: {} }) })} />
       {own || a.keepsRuns ? <><P soft>They count as training you already do, so the plan won’t add any running.</P>{WEEKDAYS.map((d) => <Num key={d} label={DAY_NAME[d] + ', minutes'} value={a.ownRuns?.[d] || null} step={5} min={10} max={120} on={(m) => ownRuns(d, m)} />)}{WEEKDAYS.filter((d) => a.ownRuns?.[d] > 0).map((d) => <div key={d}><P>How hard is {DAY_NAME[d]}’s run?</P><Pick name={DAY_NAME[d] + ' run'} value={a.ownRunEffort?.[d] || null} options={Object.entries(RUN_EFFORTS)} on={(e) => put({ ownRunEffort: { ...(a.ownRunEffort || {}), [d]: e } })} /></div>)}<P soft>A hard run counts as one of the week’s hard days. If you don’t say, it’s treated as hard.</P></> : null}
       {own ? <button type="button" style={{ ...wide, ...selected(a.moves.running === 'other') }} onClick={() => put({ moves: { ...a.moves, running: 'other' }, run: { known: false } })}>{a.moves.running === 'other' ? <span aria-hidden="true">✓ </span> : null}Use my existing runs only</button> : null}
       <P>How do you feel about running?</P><Pick name="Running" value={a.moves.running} options={Object.entries(CHOICES)} on={(v) => put({ moves: { ...a.moves, running: v } })} />

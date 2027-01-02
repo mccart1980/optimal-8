@@ -104,9 +104,19 @@ describe('the youth screens', () => {
   });
   it('sport duration can be cleared without defaulting back to 60; invalid stays on the sport page',()=>{
     render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={()=>{}}/>);press('Boxing, kickboxing, Muay Thai, K1 or MMA');fireEvent.click(screen.getByLabelText(/My coach agrees/));fireEvent.click(screen.getByLabelText(/A parent or carer knows/));press('I have read all five and none apply to me');fireEvent.click(within(screen.getByRole('group',{name:'Head knock'})).getByRole('button',{name:'No'}));press('NEXT');
-    const group=screen.getByRole('group',{name:'Tuesday fight training'});fireEvent.click(within(group).getByRole('button',{name:'Hard'}));const input=within(group.parentElement).getByLabelText('Minutes');expect(input).toHaveValue(60);
+    const group=screen.getByRole('group',{name:'Tuesday fight training'});fireEvent.click(within(group).getByRole('button',{name:'Hard'}));const input=within(group.parentElement).getByLabelText('Minutes');expect(input).toHaveValue(null);press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/15 to 240/);fireEvent.click(within(screen.getByRole('group',{name:'Tuesday session duration'})).getByRole('button',{name:'60',exact:true}));expect(input).toHaveValue(60);
     fireEvent.change(input,{target:{value:'6'}});expect(input).toHaveValue(6);fireEvent.change(input,{target:{value:''}});expect(input).toHaveValue(null);press('NEXT');expect(screen.getByRole('alert').textContent).toMatch(/15 to 240/);expect(screen.getByText('2 of 6')).toBeInTheDocument();
     fireEvent.change(input,{target:{value:'9'}});expect(input).toHaveValue(9);fireEvent.change(input,{target:{value:'90'}});expect(input).toHaveValue(90);expect(input).not.toHaveAttribute('aria-invalid');
+  });
+  it('existing runs discard stale recent-run details and clearing/re-adding an own run starts at not sure',()=>{
+    const saved={...record().answers,ownRuns:Object.fromEntries(WEEKDAYS.map(d=>[d,d==='wed'?40:0])),ownRunEffort:{wed:'easy'},run:{known:true,km:5,minutes:30,felt:'easy',perWeek:3,weekKm:15,longestKm:6,weeks:8}};
+    const onSave=vi.fn();render(<YouthSetup age={16} today="2027-01-06" saved={saved} onSave={onSave}/>);press('I have read all five and none apply to me');for(let i=0;i<4;i++)press('NEXT');
+    const minutes=screen.getByLabelText('Wednesday, minutes');expect(minutes).toHaveValue(40);fireEvent.change(minutes,{target:{value:''}});fireEvent.change(minutes,{target:{value:'40'}});
+    const effort=within(screen.getByRole('group',{name:'Wednesday run'}));expect(effort.getByRole('button',{name:'Not sure'})).toHaveAttribute('aria-pressed','true');expect(effort.getByRole('button',{name:'Easy: I could chat'})).toHaveAttribute('aria-pressed','false');
+    fireEvent.click(within(screen.getByRole('group',{name:'Keep my own runs'})).getByRole('button',{name:'No'}));fireEvent.click(within(screen.getByRole('group',{name:'Keep my own runs'})).getByRole('button',{name:'Yes'}));fireEvent.change(screen.getByLabelText('Wednesday, minutes'),{target:{value:'30'}});
+    expect(within(screen.getByRole('group',{name:'Wednesday run'})).getByRole('button',{name:'Not sure'})).toHaveAttribute('aria-pressed','true');
+    expect(screen.queryByLabelText('How far, in kilometres?')).toBeNull();press('NEXT');press('SEE MY PLAN');expect(screen.getByRole('button',{name:'USE THIS PLAN'})).toBeDisabled();fireEvent.click(screen.getByLabelText(/My coach and a parent or carer have read this plan/));press('USE THIS PLAN');
+    expect(onSave.mock.calls[0][0].run).toEqual({known:false});expect(onSave.mock.calls[0][0].ownRunEffort.wed).toBe('unsure');
   });
 });
 
