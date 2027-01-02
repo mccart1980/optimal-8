@@ -1,0 +1,160 @@
+name: Beta 12 to 13 exact-source upgrade and isolation (unsigned)
+on:
+  push:
+    branches: [fighter-beta13-upgrade-isolation-coach-proof-jan2]
+    paths: ['.github/workflows/fighter-beta13-upgrade-isolation-coach-proof.yml']
+permissions:
+  contents: read
+jobs:
+  beta-upgrade:
+    if: ${{ github.event_name == 'push' && github.repository == 'mccart1980/optimal-8' && github.ref == 'refs/heads/fighter-beta13-upgrade-isolation-coach-proof-jan2' }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 9a3cd6a34a5bbd5b97f5212d03afbdb514a58684
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Exact source and product guards
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "9a3cd6a34a5bbd5b97f5212d03afbdb514a58684"
+          node --test native-proof/product-identity.test.mjs
+          python3 native-proof/verify-product-test.py
+          npm ci --no-audit --no-fund
+          if ls -d /Applications/Xcode_26*.app >/dev/null 2>&1; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app | sort | tail -1)"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          swiftc ios/App/App/FighterWorkoutHeartRateProof.swift native-proof/workout-hr/main.swift -o "$RUNNER_TEMP/bar13-strap-proof"
+          "$RUNNER_TEMP/bar13-strap-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift ios/App/FighterWatch/WatchHeartRatePacket.swift native-proof/WatchPacketProof.swift -o "$RUNNER_TEMP/bar13-watch-proof"
+          "$RUNNER_TEMP/bar13-watch-proof"
+          swiftc ios/App/Shared/FighterWristTrial.swift ios/App/Shared/FighterWatchPacket.swift native-proof/bar-speed/main.swift -o "$RUNNER_TEMP/bar13-speed-proof"
+          "$RUNNER_TEMP/bar13-speed-proof" native-proof/bar-speed/sets.json
+      - name: Build exact signed-source Personal14 and Beta12 for disposable simulator
+        run: |
+          set -euo pipefail
+          BASE=264f46e472dd7da8612a8367bf67cf8a00c63dc9
+          mkdir -p "$RUNNER_TEMP/beta13-proof/evidence" "$RUNNER_TEMP/beta13-proof/baseline"
+          git fetch --depth=1 origin "$BASE"
+          git worktree add --detach "$RUNNER_TEMP/beta13-proof/baseline/source" "$BASE"
+          pushd "$RUNNER_TEMP/beta13-proof/baseline/source"
+          test "$(git rev-parse HEAD)" = "$BASE"
+          cmp package-lock.json "$GITHUB_WORKSPACE/package-lock.json"
+          npm ci --no-audit --no-fund
+          for variant in personal beta; do
+            flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
+            if [[ "$variant" == beta ]]; then version=12; flags+=(-xcconfig "$PWD/ios/DevelopmentBeta.xcconfig"); else version=14; fi
+            VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER="$version" node native-proof/sync-beta.mjs "$variant"
+            derive="$RUNNER_TEMP/beta13-proof/baseline/$variant-derived"
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derive" "${flags[@]}" CURRENT_PROJECT_VERSION="$version" build > "$RUNNER_TEMP/beta13-proof/$variant-baseline.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta13-proof/$variant-baseline.log"; exit 1; }
+            app="$derive/Build/Products/Debug-iphonesimulator/App.app"
+            python3 native-proof/verify-product.py "$app" "$variant" "$version" --commit "$BASE" --require-watch
+            mkdir -p "$RUNNER_TEMP/beta13-proof/baseline/$variant"
+            mv "$app" "$RUNNER_TEMP/beta13-proof/baseline/$variant/App.app"
+          done
+          popd
+      - name: Build exact Beta13 only for simulator and unsigned device archive
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "9a3cd6a34a5bbd5b97f5212d03afbdb514a58684"
+          VITE_FIGHTER_YOUTH_PATHWAY=true VITE_FIGHTER_BUILD_NUMBER=13 node native-proof/sync-beta.mjs beta
+          flags=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -xcconfig "$GITHUB_WORKSPACE/ios/DevelopmentBeta.xcconfig")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/beta13-proof/candidate-derived" "${flags[@]}" CURRENT_PROJECT_VERSION=13 build > "$RUNNER_TEMP/beta13-proof/beta13-simulator.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta13-proof/beta13-simulator.log"; exit 1; }
+          sim="$RUNNER_TEMP/beta13-proof/candidate-derived/Build/Products/Debug-iphonesimulator/App.app"
+          python3 native-proof/verify-product.py "$sim" beta 13 --commit "9a3cd6a34a5bbd5b97f5212d03afbdb514a58684" --require-watch
+          mkdir -p "$RUNNER_TEMP/beta13-proof/candidate"
+          mv "$sim" "$RUNNER_TEMP/beta13-proof/candidate/App.app"
+          archive="$RUNNER_TEMP/beta13-proof/Beta13-unsigned.xcarchive"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/beta13-proof/candidate-device-derived" -archivePath "$archive" "${flags[@]}" CURRENT_PROJECT_VERSION=13 archive > "$RUNNER_TEMP/beta13-proof/beta13-device.log" 2>&1 || { tail -n 100 "$RUNNER_TEMP/beta13-proof/beta13-device.log"; exit 1; }
+          app="$archive/Products/Applications/App.app"
+          python3 native-proof/verify-product.py "$app" beta 13 --commit "9a3cd6a34a5bbd5b97f5212d03afbdb514a58684" --require-watch
+          for bundle in "$app" "$app/PlugIns/TimerWidget.appex" "$app/Watch/FighterWatch.app"; do
+            exe="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$bundle/Info.plist")"
+            xcrun vtool -show-build "$bundle/$exe" > "$RUNNER_TEMP/beta13-proof/platform.txt"
+            if [[ "$bundle" == */Watch/* ]]; then grep -q 'platform WATCHOS$' "$RUNNER_TEMP/beta13-proof/platform.txt"; else xcrun lipo "$bundle/$exe" -verify_arch arm64; grep -q 'platform IOS$' "$RUNNER_TEMP/beta13-proof/platform.txt"; fi
+            ! grep -q SIMULATOR "$RUNNER_TEMP/beta13-proof/platform.txt"
+            test ! -e "$bundle/embedded.mobileprovision"
+            test ! -e "$bundle/_CodeSignature"
+          done
+          for cue in TimerSteel TimerClacker TimerBell TimerRoundBell TimerDoneBell; do test -s "$app/$cue.caf"; done
+          for angle in quarter side; do cmp "public/uniform/getup_2-u1/$angle.mp4" "$app/public/uniform/getup_2-u1/$angle.mp4"; done
+          echo "PASS exact Beta13 unsigned physical-device archive; no personal archive candidate built."
+      - name: In-place beta upgrade, independent Personal14 intact
+        run: |
+          set -euo pipefail
+          proof="$RUNNER_TEMP/beta13-proof"
+          DEVICE="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in sorted(d.items(),reverse=True) for x in v if x.get("isAvailable") and "iPhone" in x["name"]))')"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          PERSONAL=com.optimalfighter.training
+          BETA=com.optimalfighter.training.beta
+          # Hosted disposable simulator only, never the user's iPhone.
+          xcrun simctl uninstall "$DEVICE" "$PERSONAL" || true
+          xcrun simctl uninstall "$DEVICE" "$BETA" || true
+          for variant in personal beta; do
+            if [[ "$variant" == personal ]]; then bundle="$PERSONAL"; else bundle="$BETA"; fi
+            xcrun simctl install "$DEVICE" "$proof/baseline/$variant/App.app"
+            xcrun simctl launch "$DEVICE" "$bundle"
+            sleep 12
+            xcrun simctl terminate "$DEVICE" "$bundle"
+            data="$(xcrun simctl get_app_container "$DEVICE" "$bundle" data)"
+            python3 native-proof/record-isolation.py "$data" empty "$variant"
+            python3 native-proof/record-isolation.py "$data" seed "$variant"
+            xcrun simctl launch "$DEVICE" "$bundle"
+            sleep 8
+            xcrun simctl terminate "$DEVICE" "$bundle"
+            python3 native-proof/record-isolation.py "$data" check "$variant"
+          done
+          PERSONAL_DATA="$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" data)"
+          BETA_DATA="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          test "$PERSONAL_DATA" != "$BETA_DATA"
+          # Upgrade only Beta, overwrite installation but never uninstall it.
+          xcrun simctl install "$DEVICE" "$proof/candidate/App.app"
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot "$proof/evidence/beta13-retained.png"
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          beta_app="$(xcrun simctl get_app_container "$DEVICE" "$BETA" app)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$beta_app/Info.plist")" = 13
+          upgraded="$(xcrun simctl get_app_container "$DEVICE" "$BETA" data)"
+          test "$BETA_DATA" = "$upgraded"
+          python3 native-proof/record-isolation.py "$upgraded" check beta
+          # Check Personal14 installed build and records remained exactly personal.
+          xcrun simctl launch "$DEVICE" "$PERSONAL"
+          sleep 8
+          xcrun simctl io "$DEVICE" screenshot "$proof/evidence/personal14-unchanged.png"
+          xcrun simctl terminate "$DEVICE" "$PERSONAL"
+          personal_app="$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" app)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$personal_app/Info.plist")" = 14
+          test "$(xcrun simctl get_app_container "$DEVICE" "$PERSONAL" data)" = "$PERSONAL_DATA"
+          python3 native-proof/record-isolation.py "$PERSONAL_DATA" check personal
+          xcrun simctl launch "$DEVICE" "$BETA"
+          sleep 8
+          xcrun simctl terminate "$DEVICE" "$BETA"
+          python3 native-proof/record-isolation.py "$upgraded" check beta
+          python3 native-proof/record-isolation.py "$PERSONAL_DATA" check personal
+          echo 'PASS exact prior Beta12 to Beta13 in-place upgrade, seeded invented records retained; installed Personal14 and its distinct invented records unchanged.'
+          printf '%s\n' 'baseline=264f46e472dd7da8612a8367bf67cf8a00c63dc9' 'candidate=9a3cd6a34a5bbd5b97f5212d03afbdb514a58684' 'beta12-to13=passed' 'personal14-unchanged=passed' > "$proof/evidence/upgrade-result.txt"
+      - name: Retain concise unsigned proof logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/beta13-proof/evidence"
+          for log in personal-baseline beta-baseline beta13-simulator beta13-device; do
+            if test -f "$RUNNER_TEMP/beta13-proof/$log.log"; then tail -n 100 "$RUNNER_TEMP/beta13-proof/$log.log" > "$RUNNER_TEMP/beta13-proof/evidence/$log.log"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: beta13-unsigned-upgrade-isolation-evidence
+          path: ${{ runner.temp }}/beta13-proof/evidence/
+          retention-days: 7
+          if-no-files-found: error
