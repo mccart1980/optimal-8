@@ -1,5 +1,7 @@
 # A whole season through the real screens (2 January 2027)
 
+The eight runs were made on 9bef923, or the same code just before it was committed.
+
 **What was done.** Eight invented athletes were set up in the built app and trained every planned day of a twelve-week
 plan by tapping the real screens in a browser the size of a phone. Each then opened the app after the last week, chose
 a second plan and trained two weeks of it. They miss about one day in fourteen. Each does what the app says: the

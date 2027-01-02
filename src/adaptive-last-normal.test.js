@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
-import {lastNormalSession,fullButDifferent} from './adaptive-last-normal.js';
+import {lastNormalSession,fullButDifferent,whyUnderLastTime} from './adaptive-last-normal.js';
 const start='2026-12-28',plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'full',version:1,start,age:30,days:['mon','thu'],minutes:60,priority:'strength',experience:'some',equipment:['barbell','rack','bench-adjustable','dumbbells','trapbar','space'],combat:{}},{today:start,confirmed:true});
 const all=l=>l.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase,week:w.week})));
 const train=(l,date,kg,{readiness='G',stop=null,returning=false}={})=>{
@@ -54,4 +54,21 @@ it('a full session with other sets or reps is not called a lighter or shorter on
  expect(fullButDifferent(l,prev,{...b,sets:b.sets+1})).toBe(true);expect(fullButDifferent(l,prev,{...b,reps:[3,5]})).toBe(true);expect(fullButDifferent(l,prev,b)).toBe(false);
  const easy=train(l,t.easy[0].date,54);expect(fullButDifferent(easy,adaptivePreviousContext(easy,t.lift,t.after.date),b)).toBe(false);
  const amber=train(t.normal.slice(0,-1).reduce((a,s)=>train(a,s.date,60),t.l),last.date,50,{readiness:'Y'});expect(fullButDifferent(amber,adaptivePreviousContext(amber,t.lift,t.easy[0].date),{...b,sets:b.sets+1})).toBe(false);
+});
+// A five-day plan where one visit of the same lift has less rest than the others.
+const five=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'five',version:1,start,age:29,days:['mon','tue','wed','fri','sat'],minutes:90,priority:'engine',experience:'experienced',equipment:['dumbbells','bench-flat','bench-adjustable','barbell','rack','trapbar','bike','treadmill','space'],combat:{tue:'hard',thu:'hard',sat:'moderate'}},{today:start,confirmed:true});
+it('a weight under last time comes with its reason, and only when the reason is true',()=>{
+ const l0=five(),days=all(l0).filter(s=>s.week<=2).map(s=>({date:s.date,b:s.blocks.find(b=>b.id==='chest-row')})).filter(x=>x.b),[a,b,c]=days.slice(0,3),d=days.find(x=>x.date>c.date&&x.b.restSeconds===c.b.restSeconds);
+ expect([a,b,c].map(x=>x.b.restSeconds)).toEqual([120,120,90]);
+ let l=train(train(train(l0,a.date,40),b.date,40),c.date,30);for(const s of all(l0).filter(s=>s.date>c.date&&s.date<d.date))l=train(l,s.date,42.5);
+ const prev=adaptivePreviousContext(l,'chest-row',d.date);expect(prev.sets[0].weight).toBe(42.5);
+ const offer={kind:'increase',kg:32.5},say=(...x)=>whyUnderLastTime(l,...x);
+ expect(say(prev,offer,c.date,d.b)).toEqual({said:'You rest less between sets today',date:c.date});
+ // not under last time; no weight given; goes by last time itself; the day it goes by was done another way; same way as last time
+ for(const x of [[prev,{kg:42.5},c.date,d.b],[prev,null,c.date,d.b],[prev,offer,prev.date,d.b],[prev,offer,null,d.b],[prev,offer,a.date,d.b],[prev,offer,a.date,{...d.b,restSeconds:120}],[null,offer,c.date,d.b]])expect(say(...x)).toBe(null);
+ // the other two reasons, and the plain one
+ const as=(w,t)=>{const x=structuredClone(l);for(const r of Object.values(x.sessions))for(const k of r.dose.blocks)if(k.id==='chest-row'){if(r.date===prev.date)Object.assign(k,w);if(r.date===c.date)Object.assign(k,t);}return whyUnderLastTime(x,prev,offer,c.date,{...d.b,...t})?.said;};
+ expect(as({sets:2,reps:[6,10],restSeconds:120},{sets:3,reps:[6,10],restSeconds:120})).toBe('There are more sets today');
+ expect(as({sets:2,reps:[5,8],restSeconds:120},{sets:2,reps:[6,10],restSeconds:120})).toBe('The reps are higher today');
+ expect(as({sets:3,reps:[6,10],restSeconds:90},{sets:2,reps:[6,10],restSeconds:120})).toBe('Today’s sets are not the same as last time');
 });

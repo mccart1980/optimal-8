@@ -26,7 +26,7 @@ import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {dayHelp} from './adaptive-day-help.js';
 import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {resumeState} from './adaptive-resume.js';
-import {lastNormalSession,fullButDifferent} from './adaptive-last-normal.js';
+import {lastNormalSession,fullButDifferent,whyUnderLastTime} from './adaptive-last-normal.js';
 import {markAdaptiveShort,clearAdaptiveShort,finishAdaptiveShort,swapAdaptiveBlockToday,unswapAdaptiveBlockToday} from './adaptive-records.js';
 import {kitSwapFor,plannedLiftView,standInDayBefore,kitSwapCreation,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 import {shortPlan,shortSessionDone} from './adaptive-short-session.js';
@@ -152,11 +152,13 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  const askStep=suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0);
  // Only where no weight is given today: the full session before the lighter one, so the light weight isn't all they see.
  const full=!readOnly&&!standIn&&!suggestion&&(!guide||guide.kind==='calibrate')&&['planned-recovery','reduced-or-incomplete','phase-change','different-plan','different-dose','older-history','missing-log'].includes(context)?lastNormalSession(ledger,block,date):null;
+ const under=readOnly||standIn?null:whyUnderLastTime(ledger,previous,suggestion,benchmarkDate,block);
  return <div aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
   <p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p>
   {full?<p data-testid="last-full-session">That was a lighter day. Last full session · {dayOf(full.date)} · {setsLine(full.sets)}. That’s your record, not a target for today.</p>:null}
   {!readOnly&&!standIn&&standInDayBefore(ledger,block.id,date)?<p data-testid="after-stand-in">You used a stand-in for this on {dayOf(standInDayBefore(ledger,block.id,date))}, so it does not go up today.</p>:null}
   {!readOnly&&(suggestion||contextText||guideText)?<p style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
+  {under?<p data-testid="why-under-last-time">{under.said}, so it goes by {dayOf(under.date)}, when you last did it this way.</p>:null}
   <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary ref={summary} style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>
    {description&&!readOnly?<>{benchmarkDate&&benchmarkDate!==previous.date?<p>Based on your matching ready-day record from {dayOf(benchmarkDate)}, not the latest logged session.</p>:null}<p>{description}</p></>:null}
    {!description&&guideText&&!readOnly?<p>{guideText}</p>:null}

@@ -31,3 +31,13 @@ export function fullButDifferent(ledger,previous,block){
  const r=previous&&on(ledger,previous.date),b=r?.dose.blocks.find(x=>x.id===block.id);
  return !!b&&!lighter(r)&&r.status==='completed'&&previous.sets.length===b.sets&&JSON.stringify([b.sets,b.reps,b.restSeconds])!==JSON.stringify([block.sets,block.reps,block.restSeconds]);
 }
+// Why today's weight is under what they lifted last time. Visits of one lift can differ in rest, sets or reps, and each
+// goes by its own record; without a word about it, "35 kg last time, 32.5 kg today" looks like a mistake.
+// Said only when the day it goes by really was done the way today's is. It explains the number; it never changes it.
+export function whyUnderLastTime(ledger,previous,suggestion,benchmarkDate,block){
+ if(!(suggestion?.kg>0)||!previous||!benchmarkDate||benchmarkDate>=previous.date||!previous.sets.length||!previous.sets.every(s=>s.weight>suggestion.kg))return null;
+ const find=date=>on(ledger,date)?.dose.blocks.find(x=>x.id===block.id),was=find(previous.date),by=find(benchmarkDate),way=b=>JSON.stringify([b.sets,b.reps,b.restSeconds]);
+ if(!was||!by||way(by)!==way(block)||way(was)===way(block))return null;
+ const said=block.restSeconds<was.restSeconds?'You rest less between sets today':block.sets>was.sets?'There are more sets today':block.reps?.[0]>was.reps?.[0]||block.reps?.[1]>was.reps?.[1]?'The reps are higher today':'Today’s sets are not the same as last time';
+ return {said,date:benchmarkDate};
+}
