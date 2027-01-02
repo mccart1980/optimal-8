@@ -1,6 +1,6 @@
 import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
-import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
 import {AdaptiveAthleteToday,AdaptiveProgressPanel,workSaid} from './adaptive-athlete-ui.jsx';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
@@ -40,8 +40,10 @@ it('after a lighter week, where no weight is given, the full session before it i
  const seen=[];
  for(const s of weeks.find(w=>w.week===light+1).sessions){
   const now=beginAdaptiveSession(l,s.date,{today:s.date,readiness:'G',cleared:true});render(<AdaptiveWorkoutPanel ledger={now} session={s} athleteGate={{cleared:true,level:'G'}} today={s.date} onChange={async()=>({})} onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
-  for(const x of screen.queryAllByTestId('last-full-session')){const box=x.closest('[aria-label="Previous exercise record"]');seen.push(x.textContent);
-   expect(box.textContent).toMatch(/Last time · .*54 kg/);expect(x.textContent).toMatch(/^That was a lighter day\. Last full session · \d+ \w+ · 60 kg × /);
+  // one exercise is open at a time, so look at each in turn
+  const cards=s.blocks.filter(b=>b.sets).length;for(let i=0;i<cards;i++){const shut=screen.getAllByRole('article').filter(a=>within(a).queryByRole('button',{name:/^(LOG \d+ SETS?|HIDE DETAILS)$/}))[i],open=shut&&within(shut).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(open)fireEvent.click(open);
+   const x=screen.queryByTestId('last-full-session');if(!x||seen.includes(x.textContent+s.date+i))continue;const box=x.closest('[aria-label="Previous exercise record"]');seen.push(x.textContent+s.date+i);
+   expect(box.textContent).toMatch(/Last time · .*54 kg/);expect(x.textContent).toMatch(/^That was a lighter day\. Last full session · \d+ \w+ · 60 kg × .*That’s your record, not a target for today\.$/);
    // a record, never advice: the line that says what to do today carries no weight
    expect(box.querySelector('strong').textContent).not.toMatch(/\d kg/);}
   cleanup();l=train(l,s.date,60);}

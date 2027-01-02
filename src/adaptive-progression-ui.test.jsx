@@ -3,6 +3,7 @@ import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,within,waitFor,cleanup} from '@testing-library/react';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession} from './adaptive-ledger.js';
+import {loadStepKey,rememberAdaptiveLoadStep,clearAdaptiveLoadStep} from './adaptive-load-steps.js';
 afterEach(cleanup);
 it('requires an athlete-confirmed available increment for a small-load recommendation on the actual workout card',async()=>{
  const start='2026-12-28',today='2027-01-04';
@@ -17,9 +18,9 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  const save=()=>region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}),steps=()=>onChange.mock.calls.filter(([x])=>x.loadSteps);
  // a number being typed is a draft: the advice, the box and its section stay exactly as they are until it is saved
  const before=increment.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent;expect(before).toBe('Today: 10 kg. You may be ready for more');
- for(const [typed,value] of [['2',2],['2.5',2.5],['',null],['0',0],['.5',.5]]){fireEvent.change(increment,{target:{value:typed}});
+ for(const [typed,value] of [['2',2],['2.5',2.5],['',null],['0',0],['-1',-1],['51',51],['2.555',2.555],['.5',.5]]){fireEvent.change(increment,{target:{value:typed}});
   expect(increment).toBeInTheDocument();expect(increment).toHaveValue(value);expect(increment.closest('details').open).toBe(true);expect(increment.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent).toBe(before);
-  expect(region.queryByText(/Suggested starting load|jump is too large/)).toBeNull();expect(save().disabled).toBe(!(value>0));}
+  expect(region.queryByText(/Suggested starting load|jump is too large/)).toBeNull();expect(save().disabled).toBe(![2,2.5,.5].includes(value));}
  expect(steps()).toHaveLength(0);expect(held.sessions[s.id].sets).toEqual({});
  // 2.5 kg on 10 kg is too big a jump: said only once it is saved
  fireEvent.change(increment,{target:{value:'2.5'}});fireEvent.click(save());await waitFor(()=>expect(steps()).toHaveLength(1));expect(steps()[0][0].loadSteps).toEqual({barbell:2.5});view.rerender(panel());
@@ -32,6 +33,10 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  expect(held.sessions[s.id].sets).toEqual({});
  // closed and opened again: the saved step is still there, is used, and is not asked for again
  view.unmount();render(panel());fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));const kept=await screen.findByRole('spinbutton',{name:'Back squat available weight increment kg',hidden:true});expect(kept).toHaveValue(.5);expect(kept.closest('details').open).toBe(false);expect(kept.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent).toBe('Today: try 10.5 kg');
+ // the step is for barbells only, and forgetting it puts the question back
+ expect(Object.keys(held.loadSteps)).toEqual(['barbell']);const box2=within(kept.closest('[aria-label="Previous exercise record"]'));
+ fireEvent.click(box2.getByRole('button',{name:'FORGET SAVED CHANGE',hidden:true}));await waitFor(()=>expect(held.loadSteps).toEqual({}));cleanup();render(panel());fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
+ const asked=await screen.findByRole('spinbutton',{name:'Back squat available weight increment kg'});expect(asked).toHaveValue(null);expect(asked.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent).toBe('Today: 10 kg. You may be ready for more');expect(held.sessions[s.id].sets).toEqual({});
 });
 
 it('lets an athlete explicitly choose one available weight, without changing actual logs or guessing an increment',async()=>{
@@ -51,4 +56,10 @@ it('lets an athlete explicitly choose one available weight, without changing act
  expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(l.sessions[s.id].sets).toEqual({});
  expect(onChange).toHaveBeenCalledTimes(1);fireEvent.click(toggle);expect(toggle).not.toBeChecked();
  expect(region.getByRole('spinbutton',{name:/available weight increment kg/})).toBeTruthy();
+});
+
+it('a step saved for one kind of equipment is never used for another',()=>{
+ let l=emptyAdaptiveLedger();l=rememberAdaptiveLoadStep(l,'back-squat',2.5);expect(l.loadSteps).toEqual({barbell:2.5});
+ expect(loadStepKey('bench')).toBe('barbell');expect(loadStepKey('chest-row')).toBe('dumbbells');expect(loadStepKey('trap-deadlift')).toBe('trapbar');
+ l=rememberAdaptiveLoadStep(l,'chest-row',2);expect(l.loadSteps).toEqual({barbell:2.5,dumbbells:2});expect(clearAdaptiveLoadStep(l,'bench').loadSteps).toEqual({dumbbells:2});
 });

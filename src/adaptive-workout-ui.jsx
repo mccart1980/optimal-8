@@ -151,10 +151,10 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  })[suggestion.kind];
  const askStep=suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0);
  // Only where no weight is given today: the full session before the lighter one, so the light weight isn't all they see.
- const full=!readOnly&&!standIn&&!suggestion&&(!guide||guide.kind==='calibrate')&&['planned-recovery','reduced-or-incomplete','phase-change','different-plan','different-dose','older-history','missing-log'].includes(context)?lastNormalSession(ledger,block.id,date):null;
+ const full=!readOnly&&!standIn&&!suggestion&&(!guide||guide.kind==='calibrate')&&['planned-recovery','reduced-or-incomplete','phase-change','different-plan','different-dose','older-history','missing-log'].includes(context)?lastNormalSession(ledger,block,date):null;
  return <div aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
   <p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p>
-  {full?<p data-testid="last-full-session">That was a lighter day. Last full session · {dayOf(full.date)} · {setsLine(full.sets)}</p>:null}
+  {full?<p data-testid="last-full-session">That was a lighter day. Last full session · {dayOf(full.date)} · {setsLine(full.sets)}. That’s your record, not a target for today.</p>:null}
   {!readOnly&&!standIn&&standInDayBefore(ledger,block.id,date)?<p data-testid="after-stand-in">You used a stand-in for this on {dayOf(standInDayBefore(ledger,block.id,date))}, so it does not go up today.</p>:null}
   {!readOnly&&(suggestion||contextText||guideText)?<p style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
   <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary ref={summary} style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>

@@ -75,7 +75,7 @@ const cardOf=(page,w,b)=>w.locator('article').filter({has:page.getByRole('headin
 const openCard=async art=>{if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();};
 async function stopEarly(d){const f=d.locator('details').filter({hasText:'Stopping early?'}).first();if(!(await f.evaluate(e=>e.open)))await f.locator('summary').first().click();await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/Ended early/).first().waitFor();}
 // Logs the whole workout as an athlete would. miss: leave this many sets out at the end.
-async function train(p,{kg=20,miss=0,stopAfter=null,prescribedReserve=false}={}){
+async function train(p,{kg=20,miss=0,stopAfter=null,prescribedReserve=false,spare=0}={}){
  const page=p.page,d=await toWorkout(page);
  await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
  const rec=()=>Object.values(ledger(p).sessions).find(s=>s.status==='started');
@@ -87,7 +87,7 @@ async function train(p,{kg=20,miss=0,stopAfter=null,prescribedReserve=false}={})
    const f=art.locator('fieldset').nth(i),name=n=>f.getByLabel(n);
    if(b.reps&&!b.unloaded){const wt=f.locator('input').first();await wt.fill(String(b.unilateral?kg/2:kg));}
    const want=b.reps?b.reps[1]:b.holdSeconds||b.distanceM,box=f.getByLabel(new RegExp(b.reps?'Reps$':b.holdSeconds?'Seconds held$':'Metres carried$'));await box.fill(String(want));
-   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill(String(prescribedReserve?b.effort.min:2));
+   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill(String(prescribedReserve?b.effort.min+spare:2));
    await f.getByRole('button',{name:'LOG SET'}).click();await f.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();logged++;
   }
  }
@@ -152,6 +152,29 @@ await journey('second visit shows the last numbers and what to do next',async({p
  for(const date of ['2026-12-28','2027-01-04']){page=await p.reopen(date+'T09:00:00');await checks(page);await train(p,{kg:20});const w=region(page,'Adaptive workout');await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();}
  page=await p.reopen('2027-01-11T09:00:00');await checks(page);const d=await toWorkout(page);await d.getByRole('button',{name:'START WORKOUT'}).click();
  const last=d.getByLabel('Previous exercise record').first();await last.waitFor();facts.shown=(await last.innerText()).replace(/\s+/g,' ').slice(0,260);assert.match(facts.shown,/4 Jan/);assert.match(facts.shown,/20 kg/);await p.shot('last-time');
+});
+await journey('the smallest weight change is typed a key at a time, saved once, used, and can be forgotten',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ const finish=async()=>{const w=region(page,'Adaptive workout');for(const b of Object.values(ledger(p).sessions).find(s=>s.status==='started').dose.blocks.filter(b=>!b.sets)){const art=cardOf(page,w,b);await openCard(art);await art.getByRole('button',{name:/^DONE · /}).first().click();await art.getByRole('img',{name:'Done'}).waitFor();}await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();};
+ await checks(page);await train(p,{kg:50,prescribedReserve:true,spare:1});await finish();
+ page=await p.reopen('2026-12-30T09:00:00');await checks(page);const d=await toWorkout(page);await d.getByRole('button',{name:'START WORKOUT'}).click();const w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
+ const box=()=>w.getByLabel(/available weight increment kg$/).filter({visible:true});let art=null;
+ for(const b of Object.values(ledger(p).sessions).find(s=>s.date==='2026-12-30').dose.blocks.filter(b=>b.sets)){const a=cardOf(page,w,b);await openCard(a);if(await box().count()){art=a;facts.lift=b.id;break;}}
+ assert.ok(art,'no lift was ready to go up');const prev=art.getByLabel('Previous exercise record'),said=async()=>(await prev.locator('strong').first().innerText()).replace(/\s+/g,' '),save=art.getByRole('button',{name:'SAVE WEIGHT CHANGE'});
+ const before=await said();facts.before=before;await box().click();
+ for(const c of '2.5'){await page.keyboard.type(c);await page.waitForTimeout(60);assert.equal(await box().count(),1,'the box went away after typing '+c);assert.match(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')||''),/available weight increment kg$/);assert.equal(await said(),before,'the advice moved before the number was saved');}
+ assert.equal(await box().inputValue(),'2.5');assert.equal(ledger(p).loadSteps,undefined);await p.shot('typing');
+ for(const bad of ['-1','0','51','2.555']){await box().fill(bad);assert.equal(await save.isDisabled(),true,bad+' must not be savable');}await box().fill('');assert.equal(await save.isDisabled(),true);
+ await box().fill('2.5');await save.click();await page.waitForTimeout(150);facts.steps=ledger(p).loadSteps;assert.deepEqual(Object.values(facts.steps),[2.5]);facts.after=await said();assert.notEqual(facts.after,before);await p.shot('saved');
+ // open the section, and take it back
+ await prev.getByText('Why, and change it').click();await art.getByRole('button',{name:'FORGET SAVED CHANGE'}).click();await page.waitForTimeout(150);assert.deepEqual(ledger(p).loadSteps||{},{});assert.equal(await said(),before);assert.equal(await box().inputValue(),'');
+});
+await journey('the end of a plan: the next step is on the page, and the next plan keeps the records',async({phone,facts})=>{
+ const p=phone();let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);await train(p,{kg:20,stopAfter:2});await stopEarly(region(page,'Your flexible training day'));const kept=structuredClone(ledger(p).sessions);
+ page=await p.reopen('2027-03-16T09:00:00');await page.getByText('This is the last week of your plan.').waitFor();
+ page=await p.reopen('2027-03-22T09:00:00');const d=region(page,'Your flexible training day');await d.getByRole('heading',{name:'Your 12 weeks are done'}).waitFor();facts.said=(await d.getByTestId('plan-finished').innerText()).replace(/\s+/g,' ');await p.shot('done');
+ await d.getByRole('button',{name:'CHOOSE MY NEXT PLAN'}).click();await planSetup(page,novice,{guided:false});
+ const l=ledger(p);assert.equal(l.plans.length,2);assert.deepEqual(l.sessions,kept);assert.match(await page.getByTestId('app-title').innerText(),/Week 1 of 12|My plan/);facts.nextStarts=l.plans[1].start||l.plans[1].effective;
 });
 await journey('set up on a Tuesday and train the same week',async({phone,facts})=>{
  const p=phone({now:'2026-12-29T18:00:00'});let page=await p.open();await firstOpening(page,novice);await planSetup(page,{...novice,thisWeek:true},{guided:true});

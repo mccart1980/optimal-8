@@ -10,8 +10,8 @@ const age=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z
 // Anything that means the old weight may not be right for them now.
 const notNow=r=>r.readiness==='R'||r.readiness==='ill'||r.dose?.actualDose==='hold'||r.dose?.returningAfterBreak===true||['pain','illness','other'].includes(r.stopReason);
 const lighter=r=>r.dose?.phase==='recovery'||r.dose?.actualDose!=='normal'||r.readiness!=='G';
-export function lastNormalSession(ledger,exerciseId,date){
- const view=plannedLiftView(ledger,exerciseId),last=adaptivePreviousContext(view,exerciseId,date);
+export function lastNormalSession(ledger,block,date){
+ const exerciseId=block.id,variant=block.variant??null,view=plannedLiftView(ledger,exerciseId),last=adaptivePreviousContext(view,exerciseId,date);
  if(!last)return null;
  const first=on(view,last.date);if(!first||!lighter(first))return null;
  // since the full session: no stop for pain or illness, no red or ill day, no return from a break, in any workout
@@ -19,7 +19,7 @@ export function lastNormalSession(ledger,exerciseId,date){
  for(let at=last,i=0;at&&i<LOOKS;i++,at=adaptivePreviousContext(view,exerciseId,at.date)){
   if(age(at.date,date)>DAYS)return null;
   const r=on(view,at.date),b=r?.dose.blocks.find(x=>x.id===exerciseId);
-  if(!r||!b||at.variant!==last.variant)return null;
+  if(!r||!b||(at.variant??null)!==variant)return null;   // the same form of the lift as today's, all the way back
   if(lighter(r)||r.status!=='completed'||at.sets.length!==b.sets||!at.sets.every(s=>s.weight>0))continue;
   return clear(at.date)?{date:at.date,sets:at.sets}:null;
  }
