@@ -6,6 +6,10 @@ import {createRequire} from 'node:module';import {execFileSync} from 'node:child
 import {serve,Phone} from './iphone-bundle-harness.mjs';
 import {exerciseTitle} from '../src/exercise-how.js';
 import {normalizeWorkoutReading} from '../src/performance-lab/sensor-diary.js';
+import {WEEKDAYS as YOUTH_DAYS,movesFor as youthMoves} from '../src/youth-pathway/youth-kit.js';
+import {HEALTH as YOUTH_HEALTH} from '../src/youth-pathway/youth-intake.js';
+import {emptyYouth,makePlan as makeYouthPlan,savedYouth,logSession as logYouthSession} from '../src/youth-pathway/youth-store.js';
+import {checkYouthPlan} from '../src/youth-pathway/youth-check.js';
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i<0?null:process.argv[i+1];};
 const {chromium}=createRequire(path.resolve(process.env.PLAYWRIGHT_FROM||process.cwd())+'/')('playwright');
 const OUT=arg('out')||'iphone-proof',ONLY=arg('only');fs.mkdirSync(OUT,{recursive:true});
@@ -556,6 +560,38 @@ await journey('17: feeling ill closes the day and the practice and stays closed;
   }
   assert.equal(await page.locator('nav').count(),0,'an under-18 reached the adult pages');
  }
+});
+// Synthetic saved plans exercise the real weekly editor/Today path after age routing, never personal data.
+const youthDays=(o={})=>Object.fromEntries(YOUTH_DAYS.map(d=>[d,o[d]?{effort:o[d][0],minutes:o[d][1]}:{effort:'none',minutes:0}]));
+const youthMins=(o={})=>Object.fromEntries(YOUTH_DAYS.map(d=>[d,o[d]||0]));
+function youthWeekFixture(age,club){
+ const a={age,sport:club?'combat':'none',coach:club?'yes':'no',schedule:club?'moves':'fixed',coachAgrees:club,parentKnows:true,health:Object.fromEntries(YOUTH_HEALTH.map(q=>[q.id,'no'])),headKnock:'none',check:null,ownRuns:youthMins(club?{}:{wed:40}),ownRunEffort:club?{}:{wed:'hard'},combat:youthDays(club?{tue:['hard',90],thu:['moderate',60]}:{}),fight:club?{rounds:3,roundSeconds:180,restSeconds:60,date:null}:{rounds:null,roundSeconds:null,restSeconds:null,date:null},run:{known:true,km:5,minutes:30,felt:'easy',perWeek:3,weekKm:14,longestKm:6,weeks:10},extra:youthMins({mon:45,wed:45,fri:30,sun:60}),split:false,supervised:[],space:'room',route:true,kit:[],kitConfirmed:true,moves:Object.fromEntries(youthMoves([]).map(m=>[m,'yes'])),pushups:12,pullups:0,focus:'all'};
+ const r=makeYouthPlan(a,'2027-01-04','2026-12-30',emptyYouth());assert.ok(r.plan);return savedYouth(emptyYouth(),a,r.plan,'2026-12-30');
+}
+async function openYouthWeekFixture(p,age,record){
+ let page=await p.open();await pastAge(page,age);await page.getByTestId('youth-shell').waitFor();await p.close();p.disk['o8s-youth-pathway']=JSON.stringify(record);page=await p.open();await page.getByTestId('youth-shell').waitFor();assert.equal(await page.locator('nav').count(),0);return page;
+}
+if(testApp)await journey('youth weekly club move shows actual sport and vacated rest, saved after reopening',async({phone,facts})=>{
+ const p=phone({app:testApp,now:'2027-01-04T09:00:00',name:'youth-week-club'}),old=youthWeekFixture(16,true);let page=await openYouthWeekFixture(p,16,old);
+ const edit=page.getByRole('region',{name:'Your days this week'});await edit.waitFor();const set=async(day,effort,minutes)=>{const group=edit.getByRole('group',{name:day+' fight training',exact:true});await group.getByRole('button',{name:effort,exact:true}).click();if(minutes)await group.locator('..').getByLabel('Minutes',{exact:true}).fill(String(minutes));};
+ await set('Monday','Hard',90);await set('Tuesday','None');await set('Thursday','None');await set('Friday','Not sure',90);await edit.getByRole('button',{name:'SET THIS WEEK'}).click();
+ await page.getByText('Your fight training is today’s work.',{exact:true}).waitFor();const kept=p.record('o8s-youth-pathway');assert.equal(kept.plan.weeks[0].combat.mon.effort,'hard');assert.deepEqual(kept.plan.weeks.slice(1),old.plan.weeks.slice(1));assert.deepEqual(checkYouthPlan(kept.plan,kept.plan.profile),[]);assert.equal(await page.locator('nav').count(),0);await p.shot('moved-club');
+ page=await p.reopen('2027-01-05T09:00:00');await page.getByText('Rest is part of the plan.',{exact:true}).waitFor();assert.equal(await page.getByText('Your fight training is today’s work.',{exact:true}).count(),0);assert.deepEqual(p.record('o8s-youth-pathway').plan.weeks[0].combat,kept.plan.weeks[0].combat);
+ await page.getByRole('button',{name:'MY DAYS CHANGED THIS WEEK'}).click();await page.getByRole('group',{name:'Monday fight training',exact:true}).getByRole('button',{name:'Hard',exact:true}).waitFor();assert.equal(await page.getByRole('group',{name:'Monday fight training',exact:true}).getByRole('button',{name:'Hard',exact:true}).getAttribute('aria-pressed'),'true');
+ facts.movedClub=true;facts.vacatedRest=true;facts.persisted=true;
+});
+if(testApp)await journey('youth run-only week moves hard run and preserves past, no hard stacking on changed days',async({phone,facts})=>{
+ const p=phone({app:testApp,now:'2027-01-06T09:00:00',name:'youth-week-run'});let old=youthWeekFixture(17,false);const mon=old.plan.weeks[0].sessions[0];old=logYouthSession(old,mon,{done:true,effort:5,pain:false});let page=await openYouthWeekFixture(p,17,old);
+ await page.getByText('Your own run is today’s work.',{exact:true}).waitFor();assert.equal(await page.getByText('Rest is part of the plan.',{exact:true}).count(),0);
+ await page.getByRole('button',{name:'MY DAYS CHANGED THIS WEEK'}).click();const edit=page.getByRole('region',{name:'Your days this week'});await edit.waitFor();assert.equal(await edit.getByLabel('Wednesday own run minutes').inputValue(),'40');
+ await edit.getByLabel('Wednesday own run minutes').fill('');await edit.getByLabel('Saturday own run minutes').fill('40');
+ const effort=edit.getByRole('group',{name:'Saturday own run effort'});assert.equal(await effort.getByRole('button',{name:'Not sure',exact:true}).getAttribute('aria-pressed'),'true');await effort.getByRole('button',{name:'Hard: a race, intervals or a hill run',exact:true}).click();
+ await edit.getByRole('button',{name:'SET THIS WEEK'}).click();await edit.waitFor({state:'detached'});const kept=p.record('o8s-youth-pathway'),w=kept.plan.weeks[0];
+ assert.equal(w.ownRuns.wed,0);assert.equal(w.ownRuns.sat,40);assert.equal(w.ownRunEffort.sat,'hard');assert.deepEqual(kept.log,old.log);assert.deepEqual(w.sessions.find(s=>s.id===mon.id),mon);assert.deepEqual(kept.plan.weeks.slice(1),old.plan.weeks.slice(1));
+ assert.equal(w.sessions.some(s=>s.day==='sun'&&s.stress==='hard'),false);const fresh=w.sessions.filter(s=>s.date>='2027-01-06');assert.deepEqual(checkYouthPlan(kept.plan,kept.plan.profile).filter(f=>fresh.some(s=>f.where==='week 1 '+s.day)),[]);
+ page=await p.reopen('2027-01-09T09:00:00');await page.getByText('Your own run is today’s work.',{exact:true}).waitFor();assert.equal(await page.locator('nav').count(),0);await p.shot('moved-run');assert.equal(p.record('o8s-youth-pathway').plan.weeks[0].ownRuns.sat,40);
+ await page.getByRole('button',{name:'MY DAYS CHANGED THIS WEEK'}).click();await page.getByLabel('Saturday own run minutes').waitFor();assert.equal(await page.getByLabel('Saturday own run minutes').inputValue(),'40');
+ facts.runOnly=true;facts.movedHardRun=true;facts.historyPreserved=true;facts.noFutureFaults=true;facts.persisted=true;
 });
 // ---- the fixed programme with a history behind it ----
 const openFixed=async page=>{

@@ -97,7 +97,15 @@ export function clearHead(record, clearedOn, today) {
 
 /* ---------------- reading a saved record ---------------- */
 const entryValid = (e) => obj(e) && typeof e.done === 'boolean' && (e.effort === null || (Number.isInteger(e.effort) && e.effort >= 1 && e.effort <= 10)) && typeof e.pain === 'boolean';
-const planValid = (p) => obj(p) && Array.isArray(p.weeks) && Array.isArray(p.notes) && validDate(p.start);
+// New weekly run overrides are complete pairs, never partial data that could silently lose a hard run.
+const weekRunsValid = (w) => {
+  if (w.ownRuns === undefined && w.ownRunEffort === undefined) return true; // existing records use the usual week
+  const runs = w.ownRuns, effort = w.ownRunEffort;
+  return obj(runs) && obj(effort) && Object.keys(runs).length === WEEKDAYS.length && Object.keys(effort).length === WEEKDAYS.length &&
+    WEEKDAYS.every((d) => Number.isInteger(runs[d]) && (runs[d] === 0 || runs[d] >= 10 && runs[d] <= 120) &&
+      (runs[d] ? ['easy', 'moderate', 'hard', 'unsure'].includes(effort[d]) : effort[d] === 'none'));
+};
+const planValid = (p) => obj(p) && Array.isArray(p.weeks) && p.weeks.every((w) => obj(w) && weekRunsValid(w)) && Array.isArray(p.notes) && validDate(p.start);
 // Anything that doesn't make sense is refused rather than guessed at. A record from before holds and history is brought up to date,
 // with nothing in it changed or dropped.
 export function readYouth(text) {
@@ -202,13 +210,32 @@ export function longGap(record, today) {
 /* ---------------- the week that's coming ---------------- */
 // A week's own totals, worked out from the sessions really in it.
 const totals = (w, sessions) => ({ sessions, addedMinutes: sessions.reduce((n, s) => n + s.minutes, 0), km: w.km == null ? null : Math.round(sessions.flatMap((s) => s.blocks).reduce((k, b) => k + (b.run ? b.km || 0 : 0), 0) * 10) / 10 });
-// One week made again, with everything before it left exactly as it was. Null when the check won't pass it.
-function remakeFrom(record, weekNo, { held, combat }) {
+// Old saved weeks have no run override. They use the usual schedule, not a blank week.
+export function effectiveWeekDays(record, week) {
+  const a = record.answers;
+  return {
+    combat: week?.combat || a.combat,
+    ownRuns: Object.fromEntries(WEEKDAYS.map((d) => [d, (week?.ownRuns || a.ownRuns)?.[d] || 0])),
+    ownRunEffort: Object.fromEntries(WEEKDAYS.map((d) => {
+      const minutes = (week?.ownRuns || a.ownRuns)?.[d] || 0;
+      return [d, minutes ? (week?.ownRunEffort || a.ownRunEffort)?.[d] || 'unsure' : 'none'];
+    }))
+  };
+}
+const offFor = (days, sessions) => WEEKDAYS.filter((d) => days.combat[d].effort === 'none' && !days.ownRuns[d] && !sessions.some((s) => s.day === d));
+function madeWeek(record, week, days, held) {
+  const plan = record.plan, made = createYouthPlan({ ...record.answers, ...days, oneWeek: true }, plan.start, { id: plan.id, held }).weeks[week.week - 1];
+  return made || { ...week, ...totals(week, []), off: offFor(days, []) }; // no additions when the week is full
+}
+// A repeated week changes the progression of later weeks, retaining any already-entered weekly schedules.
+function remakeFrom(record, weekNo, { held }) {
   const plan = record.plan, whole = createYouthPlan({ ...record.answers }, plan.start, { id: plan.id, held });
-  const weeks = plan.weeks.map((w) => { if (w.week < weekNo) return w; const map = w.week === weekNo && combat ? combat : w.combat;
-    if (!map) return whole.weeks[w.week - 1];
-    const made = createYouthPlan({ ...record.answers, combat: map, oneWeek: true }, plan.start, { id: plan.id, held }).weeks[w.week - 1];   // none when the sport fills the week
-    return { ...(made || { ...w, ...totals(w, []) }), combat: map }; });
+  const weeks = plan.weeks.map((w) => {
+    if (w.week < weekNo) return w;
+    if (!w.combat && !w.ownRuns) return whole.weeks[w.week - 1];
+    const days = effectiveWeekDays(record, w);
+    return { ...madeWeek(record, w, days, held), ...(w.combat ? { combat: days.combat } : {}), ...(w.ownRuns ? { ownRuns: days.ownRuns, ownRunEffort: days.ownRunEffort } : {}) };
+  });
   const next = { ...plan, held, weeks };
   return checkYouthPlan(next, next.profile).length ? null : next;
 }
@@ -224,18 +251,29 @@ export function settleWeek(record, today) {
 }
 // For a sport whose days move: this week's days, given before its first session.
 export const weekNeedsDays = (record, week) => record?.answers?.schedule === 'moves' && !!week && !week.combat;
-export function setWeekDays(record, weekNo, combat, today) {
-  const plan = record.plan, week = plan.weeks[weekNo - 1]; if (!week) return { record, say: 'That week isn’t in your plan.' };
-  const map = Object.fromEntries(WEEKDAYS.map((d) => [d, combat[d] || { effort: 'none', minutes: 0 }]));
-  cleanIntake({ ...record.answers, combat: map, oneWeek: true });
-  const made = remakeFrom(record, weekNo, { held: plan.held || [], combat: map }), kept = week.sessions.filter((s) => record.log[s.id] || s.date < today);
-  const use = (sessions, base) => { const w = { ...base, combat: map, settled: week.settled, ...totals(base, sessions), off: WEEKDAYS.filter((d) => map[d].effort === 'none' && !(record.answers.ownRuns?.[d] > 0) && !sessions.some((s) => s.day === d)) };
-    const next = { ...(made || plan), weeks: (made || plan).weeks.map((x) => (x.week === weekNo ? w : x)) }; return checkYouthPlan(next, next.profile).filter((f) => f.where.startsWith('week ' + weekNo) && !kept.some((s) => f.where === 'week ' + weekNo + ' ' + s.day)).length ? null : next; };
-  // What's already done or gone by stays. The rest of the week is made round the new days, one session fewer at a time until it's safe.
-  let fresh = made ? made.weeks[weekNo - 1].sessions.filter((s) => s.date >= today && !kept.some((k) => k.day === s.day)) : [];
-  if (!kept.length && made) return { record: { ...record, plan: { ...made, weeks: made.weeks.map((w) => (w.week === weekNo ? { ...w, combat: map, settled: week.settled } : w)) } }, say: 'This week is set.' };
-  for (;;) { const all = [...kept, ...fresh].sort((a, b) => (a.date < b.date ? -1 : 1)), next = use(all, made ? made.weeks[weekNo - 1] : week);
-    if (next) return { record: { ...record, plan: next }, say: fresh.length ? 'The rest of this week is set round your new days.' : 'Nothing more fits safely this week. That’s fine: your sport is the training.' };
-    if (!fresh.length) return { record: { ...record, plan: { ...plan, weeks: plan.weeks.map((w) => (w.week === weekNo ? { ...w, combat: map, ...totals(w, kept) } : w)) } }, say: 'Nothing more fits safely this week. That’s fine: your sport is the training.' };
-    const order = { hard: 0, medium: 1, easy: 2 }, drop = [...fresh].sort((a, b) => order[a.stress] - order[b.stress])[0]; fresh = fresh.filter((s) => s !== drop); }
+export function setWeekDays(record, weekNo, combat, today, runs = {}) {
+  if (headClosed(record, today)) throw Error(HEAD_STOP);
+  const plan = record.plan, week = plan?.weeks[weekNo - 1]; if (!week) return { record, say: 'That week isn’t in your plan.' };
+  if (!validDate(today) || today < week.monday || today > addDays(week.monday, 6)) throw Error('Change only the current week.');
+  const current = effectiveWeekDays(record, week), map = Object.fromEntries(WEEKDAYS.map((d) => [d, combat[d] || { effort: 'none', minutes: 0 }]));
+  // Use the existing validated intake rules, including uncertain run effort counting as hard.
+  const checked = cleanIntake({ ...record.answers, combat: map, ownRuns: runs.ownRuns ?? current.ownRuns, ownRunEffort: runs.ownRunEffort ?? current.ownRunEffort, oneWeek: true });
+  const days = { combat: checked.combat, ownRuns: checked.ownRuns, ownRunEffort: checked.ownRunEffort };
+  const made = madeWeek(record, week, days, plan.held || []), kept = week.sessions.filter((s) => record.log[s.id] || s.date < today);
+  const at = 'week ' + weekNo;
+  // Only this week is replaced; all other weeks, previous sessions, logs and holds stay as they were.
+  const candidate = (sessions) => {
+    const w = { ...made, ...days, settled: week.settled, ...totals(made, sessions), off: offFor(days, sessions) };
+    return { ...plan, weeks: plan.weeks.map((x) => (x.week === weekNo ? w : x)) };
+  };
+  const safe = (next) => !checkYouthPlan(next, next.profile).some((f) =>
+    (f.where === at || f.where.startsWith(at + ' ') || f.where === 'plan' || f.where === 'notes') &&
+    !kept.some((s) => f.where === at + ' ' + s.day));
+  let fresh = made.sessions.filter((s) => s.date >= today && !kept.some((k) => k.day === s.day));
+  // Drop new work until the actual combined schedule passes. Historical work is not erased or rewritten even if it conflicts.
+  for (;;) {
+    const all = [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)), next = candidate(all);
+    if (safe(next) || !fresh.length) return { record: { ...record, plan: next }, say: fresh.length ? 'The rest of this week is set round your new days.' : 'Nothing more fits safely this week. That’s fine: what you already do is the training.' };
+    const order = { hard: 0, medium: 1, easy: 2 }, drop = [...fresh].sort((a, b) => order[a.stress] - order[b.stress])[0]; fresh = fresh.filter((s) => s !== drop);
+  }
 }

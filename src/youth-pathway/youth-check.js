@@ -9,16 +9,17 @@ const cyc = (i) => WEEKDAYS[(i + 7) % 7];
 export const BANNED = /\b(calori|kcal|body ?weight target|weight cut|lose weight|sweat|sauna|body fat|1 ?rm|max(imum)? test|to failure|all[- ]out sprint)/i;
 export function checkYouthPlan(plan, athlete) {
   const bad = [], say = (rule, where, detail) => bad.push({ rule, where, detail });
-  const fight = athlete.fight.date, ownRuns = athlete.ownRuns || {}, runsAnyway = WEEKDAYS.reduce((n, d) => n + (ownRuns[d] || 0), 0), alone = athlete.coach === 'no', sportless = athlete.sport === 'none';
+  const fight = athlete.fight.date, alone = athlete.coach === 'no', sportless = athlete.sport === 'none';
   // The day as it really is: the sport on it, a day they aren't sure of read as hard, and a run of their own at its own effort.
-  const dayOf = (map) => Object.fromEntries(WEEKDAYS.map((d) => { const c = map[d], mine = ownRuns[d] || 0; const as = (e) => (e === 'unsure' || e === undefined ? 'hard' : e), order = ['none', 'easy', 'moderate', 'hard']; let effort = as(c.effort); if (mine > 0) { const run = as(athlete.ownRunEffort?.[d]); if (order.indexOf(run) > order.indexOf(effort)) effort = run; } return [d, { effort, minutes: c.minutes + mine }]; }));
+  const dayOf = (map, ownRuns, runEffort) => Object.fromEntries(WEEKDAYS.map((d) => { const c = map[d], mine = ownRuns[d] || 0; const as = (e) => (e === 'unsure' || e === undefined ? 'hard' : e), order = ['none', 'easy', 'moderate', 'hard']; let effort = as(c.effort); if (mine > 0) { const run = as(runEffort[d]); if (order.indexOf(run) > order.indexOf(effort)) effort = run; } return [d, { effort, minutes: c.minutes + mine }]; }));
   if (sportless && WEEKDAYS.some((d) => athlete.combat[d].effort !== 'none')) say('sport-that-isnt', 'plan');
   if (!plan.id || new Set(plan.weeks.flatMap((w) => w.sessions.map((s) => s.id))).size !== plan.weeks.reduce((n, w) => n + w.sessions.length, 0)) say('session-names', 'plan');
   const kit = new Set(athlete.kit), yes = (m) => athlete.moves[m] === 'yes', learning = (m) => athlete.moves[m] === 'learning', taught = new Set();
   let peak = 0;
   for (const w of plan.weeks) {
     // A week whose days were given for that week alone is judged by those days.
-    const combat = dayOf(w.combat || athlete.combat), hardFight = WEEKDAYS.filter((d) => combat[d].effort === 'hard'), fightMinutes = WEEKDAYS.reduce((n, d) => n + combat[d].minutes, 0);
+    const ownRuns = w.ownRuns || athlete.ownRuns || {}, runEffort = w.ownRunEffort || athlete.ownRunEffort || {}, runsAnyway = WEEKDAYS.reduce((n, d) => n + (ownRuns[d] || 0), 0);
+    const combat = dayOf(w.combat || athlete.combat, ownRuns, runEffort), hardFight = WEEKDAYS.filter((d) => combat[d].effort === 'hard'), fightMinutes = WEEKDAYS.reduce((n, d) => n + combat[d].minutes, 0);
     const at = 'week ' + w.week, by = Object.fromEntries(w.sessions.map((s) => [s.day, s]));
     if (Object.keys(by).length !== w.sessions.length) say('one-session-a-day', at);
     if (!WEEKDAYS.some((d) => combat[d].effort === 'none' && !by[d])) say('rest-day', at);
