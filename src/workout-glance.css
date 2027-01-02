@@ -1,0 +1,41 @@
+/* Scope: the existing branded fixed-session set rows and rest timer only.
+   No schedule, logging, audio or haptic changes. Explicit state words survive
+   when colours are indistinguishable. Narrow uses the app's zoom-aware flag. */
+.o8-set-glance-heading { margin:0 4px 8px; letter-spacing:.6px; }
+.o8-set-glance { display:grid; grid-template-columns:minmax(0,1fr) 62px; gap:4px; align-items:stretch; }
+.o8-set-glance-edit { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:4px 9px; align-content:center; min-height:76px; min-width:0; padding:6px 5px; }
+.o8-set-glance-caption { grid-column:1/-1; line-height:1.15; }
+.o8-set-glance-prior,.o8-set-glance-today { display:flex; flex-direction:column; min-width:0; line-height:1.16; }
+.o8-set-glance-label { color:var(--o8-ash); font-size:14px; font-weight:650; margin-bottom:2px; }
+.o8-set-glance [data-set-prev] { font-size:18px; }
+.o8-set-glance [data-set-label] { font-size:22px; }
+.o8-set-glance-correct { grid-column:1/-1; color:var(--o8-accent); font-size:14px; font-weight:700; line-height:1.2; }
+.o8-set-glance-best { grid-column:1/-1; color:var(--o8-bad); font-size:14px; font-weight:800; line-height:1.2; }
+.o8-set-glance[data-set-next="1"] { box-shadow:inset 3px 0 var(--o8-accent); }
+.o8-set-glance[data-set-next="1"] [data-set-caption] { color:var(--o8-accent)!important; }
+.o8-set-glance-log { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; min-height:52px; min-width:0; padding:4px 2px; font-size:14px; font-weight:850; letter-spacing:.2px; }
+.o8-set-glance[data-set-logged="1"] .o8-set-glance-log svg { color:var(--o8-good); }
+.o8-root[data-narrow] .o8-set-glance { grid-template-columns:minmax(0,1fr); }
+.o8-root[data-narrow] .o8-set-glance-edit { gap:6px 10px; padding:7px 6px; }
+.o8-root[data-narrow] .o8-set-glance-log { flex-direction:row; min-height:48px; margin:0 3px 3px; }
+:root .o8-set-glance [data-set-prev], :root .o8-set-glance [data-set-label] { overflow-wrap:anywhere!important; }
+.o8-rest-dock-content { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 8px 9px 12px; }
+.o8-rest-dock-reading { display:grid; grid-template-columns:minmax(0,1fr); flex:1 1 124px; align-items:center; min-width:0; gap:3px; }
+.o8-rest-dock-reading [data-testid="timer-count"] { font-size:38px; }
+.o8-rest-dock-controls { display:grid; grid-template-columns:repeat(4,minmax(44px,1fr)); flex:0 0 190px; gap:3px; }
+.o8-rest-dock-controls[data-rest-done="1"] { grid-template-columns:repeat(3,minmax(44px,1fr)); flex-basis:140px; }
+.o8-rest-dock-controls button { width:100%!important; min-width:44px!important; height:48px!important; min-height:48px!important; }
+.o8-root[data-narrow] .o8-rest-dock-reading { flex:1 1 100%; grid-template-columns:minmax(0,1fr) auto; }
+.o8-root[data-narrow] .o8-rest-dock-controls { flex:1 1 100%; }
+.o8-root[data-narrow] .o8-rest-dock-next { grid-column:1/-1; }
+.o8-rest-dock-panel { transition:border-color .2s ease,background-color .2s ease; }
+.o8-rest-clock[data-rest-state="warning"] .o8-rest-dock-panel { background:var(--o8-soft-warn)!important; }
+.o8-rest-clock[data-rest-state="final"] .o8-rest-dock-panel { background:var(--o8-soft-bad)!important; }
+.o8-rest-full-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr); gap:8px; }
+.o8-root[data-narrow] .o8-rest-full-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.o8-root[data-narrow] .o8-rest-full-controls .o8-rest-primary { grid-column:1/-1; grid-row:1; }
+@media (prefers-reduced-motion: reduce) {
+ .o8-rest-dock-panel,.o8-rest-clock *, .o8-set-glance * { transition:none!important; animation:none!important; }
+}
+
+:root .o8-root .o8-rest-clock.o8-rest-dock[data-rest-state] { background:transparent!important; }

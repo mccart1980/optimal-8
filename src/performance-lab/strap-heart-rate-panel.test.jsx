@@ -79,10 +79,11 @@ describe('actual strap panel bridge entry',()=>{
    expect(screen.getByRole('img',{name:'Received heartbeat intervals'})).toBeTruthy();
    act(()=>{for(let i=1;i<=60;i++){vi.setSystemTime(start+i*1000);f.packet({sequence:i+2,receiptMonotonicMs:(i+2)*1000});}});
    expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('02:00');
+   const plot=screen.getByTestId('live-hr-plot');expect(plot.querySelectorAll('circle').length).toBeLessThanOrEqual(121);expect(screen.getByTestId('live-hr-new-point')).toBeTruthy();expect(screen.getByText('Heart rate trace · Chest strap')).toBeTruthy();
    act(()=>{for(let i=61;i<=179;i++){vi.setSystemTime(start+i*1000);f.packet({sequence:i+2,receiptMonotonicMs:(i+2)*1000});}});
    expect(screen.queryByRole('button',{name:'USE THESE READINGS'})).toBeNull();expect(screen.getByTestId('strap-morning-countdown')).toHaveTextContent('00:01');
    act(()=>{vi.setSystemTime(start+180000);f.packet({sequence:182,receiptMonotonicMs:182000});});
-   expect(onMorningReading).not.toHaveBeenCalled();
+   expect(onMorningReading).not.toHaveBeenCalled();expect(screen.queryByTestId('live-hr-plot')).toBeNull();
    await click('USE THESE READINGS');expect(onMorningReading).toHaveBeenCalledWith(expect.objectContaining({rhr:60,hrv:0,metadata:expect.objectContaining({hrv:expect.objectContaining({source:'chest-strap',metric:'uncorrected-RR-RMSSD',protocol:'resting-two-minute-uncorrected-rr-v1'})})}));
    unmount();expect(f.bridge.releaseDiagnostic).toHaveBeenCalled();
   }finally{vi.useRealTimers();}

@@ -4,6 +4,8 @@ import {C,FS,RAD,bdy,Icon} from './ui.jsx';
 import {HelpLink} from './help-ui.jsx';
 import {readAutoWorkoutHR,observeLinkedWorkoutHR} from './native-workout-heart-rate.js';
 import {currentWatchReading} from './native-watch.js';
+import {LiveHeartRateTrace} from './live-heart-rate-trace.jsx';
+import {sensorTraceName,liveTracePointFrame,strapStatusPoint,watchTraceFrame,inactiveTraceFrame} from './live-heart-rate-trace.js';
 // One line on the workout about the heart-rate recording: working, or what to do about it. It only reads. Starting, stopping
 // and saving belong to native-workout-heart-rate.js. Actual linked recording remains visible when a future automatic preference is changed.
 const available=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='ios';
@@ -37,7 +39,21 @@ export function monitorWords(source,s,workoutId,now=Date.now()){
 export function WorkoutMonitorLine({active,workoutId}){
  const [snapshot,setSnapshot]=useState(null);
  const words=active&&snapshot?.workoutId===workoutId?snapshot.words:null;
- const setWords=words=>setSnapshot({workoutId,words});
+ const frame=active&&snapshot?.workoutId===workoutId?snapshot.frame:null;
+ const announcement=active&&snapshot?.workoutId===workoutId?snapshot.announcement||'':'';
+ const setWords=words=>setSnapshot({workoutId,words,frame:null,announcement:''});
+ const publish=(words,actual)=>setSnapshot(old=>{
+  const previous=old?.workoutId===workoutId?old.frame:null,owner=actual?.owner,now=Date.now();let frame=null;
+  if(actual?.conflict||actual?.uncertain)frame=inactiveTraceFrame(previous,'Recording cannot be verified right now.',now);
+  else if(owner?.sourceKind==='chest-strap'){
+   const cap=owner.capture,point=words?.ok?strapStatusPoint(cap,now):null,name=sensorTraceName(owner.sourceKind,actual.s?.devices?.find(d=>d.id===actual.s?.selectedId)?.name);
+   frame=liveTracePointFrame(previous,{source:owner.sourceKind,session:cap.sessionId,name,point,fresh:!!point,reason:words?.ok&&!point?'Receipt time unavailable.':words?.text,now});
+  }else if(owner?.sourceKind==='apple-watch')frame=watchTraceFrame(owner.capture,{now,fresh:!!words?.ok,reason:words?.text});
+  // Announce connection/recording state only. The independently readable BPM value
+  // changes with received samples and must not interrupt someone logging sets.
+  const announcement=words?.ok?(owner?.sourceKind==='apple-watch'?'Heart rate recording from your Apple Watch.':'Heart rate recording from your chest strap.'):(words?.text||'');
+  return {workoutId,words,frame,announcement};
+ });
  useEffect(()=>{if(!active||!available()){setWords(null);return;}let live=true,busy=false;
   const look=async()=>{if(busy||document.visibilityState==='hidden')return;busy=true;try{const {enabled,source}=await readAutoWorkoutHR();
    const actual=await observeLinkedWorkoutHR(workoutId);
@@ -46,10 +62,10 @@ export function WorkoutMonitorLine({active,workoutId}){
    else if(actual.uncertain&&(enabled||actual.owner))result={ok:false,quiet:true,text:'Can’t verify the heart-rate recording right now.'};
    else if(actual.owner)result=monitorWords(actual.owner.sourceKind,actual.owner.sourceKind==='chest-strap'?actual.s:actual.w,workoutId);
    else if(enabled)result=monitorWords(source,source==='chest-strap'?actual.s:actual.w,workoutId);
-   if(live)setWords(result);}catch{if(live)setWords({ok:false,quiet:true,text:'Can’t check the heart-rate recording right now.'});}finally{busy=false;}};
+   if(live)publish(result,actual);}catch{if(live)publish({ok:false,quiet:true,text:'Can’t check the heart-rate recording right now.'},{uncertain:true});}finally{busy=false;}};
   const visible=()=>{if(document.visibilityState!=="hidden"){setWords(null);look();}};document.addEventListener("visibilitychange",visible);
   look();const id=setInterval(look,4000);return()=>{live=false;clearInterval(id);document.removeEventListener("visibilitychange",visible);};},[active,workoutId]);
- if(!words)return null;
- const plain=words.ok||words.quiet;
- return <div role="status" data-testid="workout-monitor" data-recording={words.ok?'1':undefined} style={{...bdy,display:'flex',alignItems:'center',gap:8,minHeight:44,fontSize:FS.meta,color:plain?C.ash:C.chalk,background:plain?'transparent':C.raise,borderRadius:RAD.s,padding:plain?0:'4px 4px 4px 10px',marginBottom:10}}><span aria-hidden="true" style={{display:'flex',color:words.ok?C.accent:words.quiet?C.ash:C.warn}}><Icon n="heart" size={18}/></span><span style={{flex:1,minWidth:0,lineHeight:1.35}}>{words.text}</span>{words.help?<HelpLink topic={words.help}/>:null}</div>;
+ if(!active||!available())return null;
+ const plain=words?.ok||words?.quiet;
+ return <><span role="status" aria-live="polite" aria-atomic="true" data-testid="workout-monitor-announcement" style={{position:'absolute',width:1,height:1,padding:0,margin:-1,overflow:'hidden',clipPath:'inset(50%)',whiteSpace:'nowrap',border:0}}>{announcement}</span>{words?<div data-testid="workout-monitor" data-recording={words.ok?'1':undefined} style={{...bdy,display:'flex',alignItems:'center',gap:8,minHeight:44,fontSize:FS.meta,color:plain?C.ash:C.chalk,background:plain?'transparent':C.raise,borderRadius:RAD.s,padding:plain?0:'4px 4px 4px 10px',marginBottom:10}}><span aria-hidden="true" style={{display:'flex',color:words.ok?C.accent:words.quiet?C.ash:C.warn}}><Icon n="heart" size={18}/></span><span data-testid="workout-monitor-value" aria-live="off" tabIndex={words.ok?0:undefined} style={{flex:1,minWidth:0,lineHeight:1.35}}>{words.text}</span>{words.help?<HelpLink topic={words.help}/>:null}</div>:null}{frame?<div style={{marginBottom:10}}><LiveHeartRateTrace frame={frame} compact/></div>:null}</>;
 }

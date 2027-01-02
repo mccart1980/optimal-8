@@ -1,7 +1,7 @@
 name: Adaptive set glanceability proof
 on:
   push:
-    branches: [fighter-next-adaptive-glance-jan2]
+    branches: [fighter-next-adaptive-glance-jan2, 'fighter-iphone-beta-visual-hooks-jan2']
 permissions:
   contents: read
 jobs:

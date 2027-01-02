@@ -4,6 +4,8 @@ import {withHeartRateStart} from './native-hr-start-lock.js';
 import {C,Btn,Note,Lab,bdy,dsp} from './ui.jsx';
 import {normalizeWorkoutReading} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
+import {LiveHeartRateTrace} from './live-heart-rate-trace.jsx';
+import {watchTraceFrame} from './live-heart-rate-trace.js';
 import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading,unresolvedLinkedBar} from './native-watch.js';
 import {SetLine} from './watch-speed-ui.jsx';
 export {stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch.js';
@@ -65,6 +67,7 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
  const receiptNeeded=mode==='heart-rate'||mode==='wrist-motion'&&!!c?.workoutId;
  const unfinishedWrist=unresolvedLinkedBar(c);
  const reading=currentWatchReading(c,now);
+ const trace=mode==='heart-rate'&&c?.active&&!state?.storageFault?watchTraceFrame(c,{now,fresh:!!reading,reason:reading?'':'Waiting for a fresh Watch measurement.'}):null;
  const exportPending=()=>run(async()=>{
   const fresh=(await bridge.status())?.capture;
   if(!fresh||fresh.active||fresh.sessionId!==c?.sessionId||!Array.isArray(fresh.pendingBarReceipts)||!fresh.pendingBarReceipts.length)throw Error('Pending capture changed. Check Measurements again.');
@@ -113,6 +116,7 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
     {c.fitnessOptedIn?<Note>{c.active?'Apple Fitness opted in for this real session. Stop here to cancel export; finish the workout on iPhone to request a save.':c.fitnessFinishRequested?'Fitness save requested. Check the Watch and Apple Fitness for the result. Do not retry the same workout.':'Fitness export not requested (ended early, interrupted or Watch unavailable).'}</Note>:null}
     {linkedElsewhere?<Note>This capture belongs to another workout; it will stay linked to that workout.</Note>:null}
     <div role="status" style={{...dsp,fontSize:18,color:C.chalk}}>{c.active?(!c.watchState||c.watchState==='waiting'?'Now open Fighter on the Watch and tap START there':c.watchState==='motion-ready'?'Bar speed is on. Start each set on the Watch':'Capture requested: '+c.watchState):'Capture stopped'}</div>
+    {trace?<LiveHeartRateTrace frame={trace} compact/>:null}
     {mode==='heart-rate'&&reading?<div style={{...dsp,fontSize:24,color:C.chalk}}>{reading.bpm} bpm <span style={{fontSize:14}}>measured {new Date(reading.measuredAt).toLocaleTimeString('en-GB')}</span></div>:c.active&&mode==='heart-rate'?<Note>Waiting for a fresh measured heart-rate reading. Older readings are not shown as live.</Note>:null}
     {mode==='heart-rate'?<Note>{c.observedCount??0} unique heart-rate observations received on this phone. {c.invalidCount??0} invalid packets rejected.</Note>:null}
     {mode==='heart-rate'&&c.active&&!c.fitnessOptedIn&&state?.fitnessAvailable===true&&workoutId&&c.workoutId===workoutId?<Note>Apple Fitness was not selected before this capture began. This recording will not be restarted or replaced. Change the separate Fitness setting before your next workout.</Note>:null}

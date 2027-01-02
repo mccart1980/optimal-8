@@ -126,3 +126,10 @@ it('exports the exact received pending summary only on explicit request without 
   expect(b.discardSession).not.toHaveBeenCalled();expect(b.beginSession).not.toHaveBeenCalled();
  }finally{if(previous)Object.defineProperty(navigator,'clipboard',previous);else delete navigator.clipboard;}
 });
+
+it('shows only received Apple Watch BPM samples in the actual measurement panel',async()=>{
+ const bridge=fake(),now=Date.now(),capture={sessionId:'watch-visual',mode:'heart-rate',active:true,workoutId:'w',startedAt:now-10000,lastMeasuredAt:now-1000,lastBpm:83,trace:[{offsetMs:2000,bpm:80,segment:0},{offsetMs:9000,bpm:83,segment:0}],observedCount:2,watchState:'recording'};
+ bridge.set({...available,capture});render(<WatchHeartRatePanel bridge={bridge} storage={storage} workoutId="w" workoutPhase="started"/>);
+ expect(await screen.findByTestId('live-hr-plot')).toBeTruthy();expect(screen.getByTestId('live-hr-new-point')).toBeTruthy();expect(screen.getByText('Heart rate trace · Apple Watch')).toBeTruthy();expect(screen.getByText('Received BPM samples. Gaps stay blank. Not an ECG.')).toBeTruthy();
+ expect(bridge.beginSession).not.toHaveBeenCalled();
+});

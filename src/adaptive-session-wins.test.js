@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptiveProgressionAdvice,adaptivePreviousContext} from './adaptive-ledger.js';
 import {rememberAdaptiveLoadStep,loadStepKey} from './adaptive-load-steps.js';
 import {exerciseTitle} from './exercise-how.js';
-import {sessionWins,winsLines,progressLines,gymWeek,gymDaysTrained,trainedIn} from './adaptive-session-wins.js';
+import {sessionWins,winsLines,finishWin,progressLines,gymWeek,gymDaysTrained,trainedIn} from './adaptive-session-wins.js';
 
 /* AFTER A WORKOUT: WHAT THE RECORD SAYS BACK (market-research priority 1, Claude, 1 January 2027). Invented athletes.
    The lines are read from the athlete's own record and change nothing. These tests hold the boundaries:
@@ -201,5 +201,49 @@ describe('Your workouts: the two lines at the top',()=>{
   expect(every.length).toBeGreaterThan(8);
   for(const x of every)expect(x).not.toMatch(NEVER);
   expect(say(skipped,fri1.date)[0]).toBe('Trained on 2 of 3 planned gym days this week.');
+ });
+});
+
+describe('The one line that comes first on the finish card',()=>{
+ const first=(l,date,opts={adult:true})=>finishWin(l,rec(l,date),opts);
+ const stepped=()=>rememberAdaptiveLoadStep(week1(),SQUAT,2.5);
+ it('first workout ever: done, and what it gave them',()=>{
+  const n=mon1.blocks.filter(b=>b.sets).length;
+  expect(first(train(base,mon1.date),mon1.date)).toEqual({kind:'first-workout',text:'First workout done.',more:`You now have a starting point for ${n} exercises.`});
+ });
+ it('a lift that is up comes before the week count, with both weights',()=>{
+  const l=train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?62.5:60});
+  expect(first(l,mon2.date)).toEqual({kind:'up',text:`${squatName}: 62.5 kg × ${squat.reps[1]}, up from 60 kg × ${squat.reps[1]}.`,more:null});
+ });
+ it('it is the same strict rule: over the app’s number, or a set short of its reserve, is not called up',()=>{
+  expect(first(train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?65:60}),mon2.date).kind).not.toBe('up');
+  expect(first(train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?62.5:60,rir:b=>b.effort?.method==='rir'?b.effort.min-1:null}),mon2.date).kind).not.toBe('up');
+ });
+ it('the last planned day of a week says the week is done',()=>{
+  expect(first(week1(),fri1.date)).toEqual({kind:'week',text:'All 3 gym days done this week.',more:null});
+  const one=appendAdaptivePlan(emptyAdaptiveLedger(),{...raw,id:'one',days:['mon']},{today:start,confirmed:true});
+  const two=train(train(one,start),'2027-01-04');expect(first(two,'2027-01-04').kind==='up'||first(two,'2027-01-04').text==='This week’s gym day is done.').toBe(true);
+ });
+ it('a lighter week is said as what it is',()=>{
+  const light=all.find(s=>s.phase==='recovery'),before=all.filter(s=>s.date<light.date),l=train(before.reduce((x,s)=>train(x,s.date),base),light.date),w=first(l,light.date);
+  expect(w).toEqual({kind:'lighter',text:'Lighter workout, done as planned.',more:null});
+ });
+ it('an ordinary middle day gets the plain count, and never a word about what was missed',()=>{
+  const l=train(train(base,mon1.date),wed1.date),w=first(l,wed1.date);
+  expect(['first-exercise','count']).toContain(w.kind);expect(`${w.text} ${w.more||''}`).not.toMatch(NEVER);
+ });
+ it('ended early for time: no “done”, only the count or a lift that is up',()=>{
+  const w=first(train(base,mon1.date,{stop:{at:mon1.blocks[1].id,why:'time'}}),mon1.date);
+  expect(w).toEqual({kind:'count',text:'Gym day 1 of 3 this week.',more:null});
+ });
+ it('pain, illness, nothing logged, or a workout still open: nothing',()=>{
+  for(const why of ['pain','illness'])expect(first(train(base,mon1.date,{stop:{at:mon1.blocks[1].id,why}}),mon1.date)).toBeNull();
+  expect(first(train(base,mon1.date,{stop:{at:mon1.blocks[0].id,why:'time'}}),mon1.date)).toBeNull();
+  expect(first(beginAdaptiveSession(base,mon1.date,{today:mon1.date,readiness:'G',cleared:true}),mon1.date)).toBeNull();
+  expect(finishWin(null,null)).toBeNull();
+ });
+ it('under 18 never sees a weight, and nothing is changed by asking',()=>{
+  const l=train(stepped(),mon2.date,{kg:b=>b.id===SQUAT?62.5:60}),was=JSON.stringify(l),w=first(l,mon2.date,{adult:false});
+  expect(`${w.text} ${w.more||''}`).not.toMatch(/kg|up from/i);expect(JSON.stringify(l)).toBe(was);
  });
 });

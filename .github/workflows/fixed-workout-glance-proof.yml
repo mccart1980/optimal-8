@@ -1,0 +1,39 @@
+name: Fixed workout glanceability proof
+on:
+  push:
+    branches: [fighter-visual-glance-jan2, 'fighter-iphone-beta-visual-hooks-jan2']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - name: Actual component and fixed exercise flow tests
+        run: npx vitest run src/workout-glance.test.jsx src/gym-page.test.jsx src/native-timer-ui.test.jsx src/readability.test.jsx src/spp-screens.test.jsx
+      - name: Build proposed and frozen baseline without signing
+        run: |
+          set -euo pipefail
+          npx vite build --base=/
+          git worktree add --detach "$RUNNER_TEMP/baseline" 2a825e4a651608e99bb160bb6be49a66ebfb4775
+          (cd "$RUNNER_TEMP/baseline" && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && npx vite build --base=/)
+      - name: Install browser driver
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-save playwright@1.56.1
+          command -v google-chrome >/dev/null || node "$RUNNER_TEMP/tools/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Capture before and after on browser phone layouts
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/baseline/dist" > "$RUNNER_TEMP/before.log" 2>&1 &
+          python3 -m http.server 4174 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/after.log" 2>&1 &
+          PLAYWRIGHT_FROM="$RUNNER_TEMP/tools" OUT="$RUNNER_TEMP/glance" CHROME="$(command -v google-chrome || true)" node scripts/workout-glance-proof.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-workout-glance-before-after
+          path: ${{ runner.temp }}/glance/
+          retention-days: 14

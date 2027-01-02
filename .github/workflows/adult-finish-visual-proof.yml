@@ -1,7 +1,7 @@
 name: Adult finish and Today visual proof
 on:
   push:
-    branches: ['fighter-next-adult-finish-today-jan2']
+    branches: ['fighter-next-adult-finish-today-jan2', 'fighter-iphone-beta-visual-hooks-jan2']
 permissions:
   contents: read
 jobs:

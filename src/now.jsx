@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import "./workout-glance.css";
 import { C, soft, tone as toneOf, dsp, bdy, mno, big, mmss, buzz, Fld, RAD, FS, CheckDot, Icon, words } from "./ui.jsx";
 import { beep as tone, play } from "./sound.js";
 import { holdScreen } from "./screen.js";
@@ -159,21 +160,22 @@ export function SetButtons({ n, sets, label, onTap, adjust, speed, watchSpeed, p
 
   return (
     <div className="o8-set-sheet" style={{ marginTop: 16 }}>
-      {branded?<div data-testid="workout-set-headings" style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr) 44px",gap:5,alignItems:"center",margin:"0 8px 5px",...mno,fontSize:FS.meta,fontWeight:700,color:C.ash}}><span>Set</span><span>Previous</span><span>Today</span><span/></div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
-      {branded&&editRow?<div data-testid="set-edit-hint" className="o8-sr">Tap the numbers to change them. Tap the circle to log the set.</div>:null}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {branded?<div data-testid="workout-set-headings" className="o8-set-glance-heading" style={{...mno,fontSize:FS.meta,fontWeight:700,color:C.ash}}>WORKING SETS</div>:<div className="o8-set-sheet-heading" style={{display:"none"}}>WORKING SETS</div>}
+      {branded&&editRow?<div data-testid="set-edit-hint" className="o8-sr">Tap the numbers to change them. Tap LOG to log the set or UNDO to remove a logged set.</div>:null}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {Array.from({ length: n }).map((_, i) => { const ok = !!(sets[i] && sets[i].ok), up = !ok && next === i, was = prev ? prev(i) : null;
           if(branded)return <div key={i} style={{minWidth:0}}>
-            <div data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 44px",gap:2,alignItems:"stretch",width:"100%",minHeight:58,borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line),padding:"2px 4px"}}>
-              <button type="button" data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} disabled={!editRow} onClick={()=>{onEditChange?.();setEditing(editing===i?null:i);setBulkOpen(false)}} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) minmax(0,1fr)",gap:5,alignItems:"center",minWidth:0,minHeight:52,textAlign:"left",border:"none",borderRadius:RAD.s,background:editing===i?soft(C.accent):"transparent",color:C.chalk,padding:"5px 4px",cursor:editRow?"pointer":"default"}}>
-                <span data-set-caption style={{...mno,fontSize:FS.body,fontWeight:800,color:C.ash}}>{i+1}</span>
-                <span data-set-prev style={{...mno,fontSize:FS.meta,fontWeight:600,color:C.ash,overflowWrap:"normal"}}>{was||"—"}</span>
-                <span style={{minWidth:0}}><span data-set-label style={{...big,fontSize:FS.body,fontWeight:800,color:C.chalk,overflowWrap:"normal"}}>{label(i)}</span>
-                  {ok&&editRow?<span style={{display:"block",...mno,fontSize:FS.meta,color:C.accent,fontWeight:700,marginTop:3}}>{editing===i?"Close editor":"Correct set"}</span>:null}
-                  {ok&&bests?.includes(i)?<span data-set-best style={{display:"block",...mno,fontSize:FS.micro,color:C.warn,fontWeight:800}}>NEW BEST</span>:null}
-                </span>
+            <div className="o8-set-glance" data-set-btn={i+1} data-set-logged={ok?"1":undefined} data-set-next={up?"1":undefined} style={{minWidth:0,borderRadius:RAD.s,background:ok?soft(C.accent):C.raise,color:C.chalk,border:"1px solid "+(up?C.accent:ok?C.doneEdge:C.line)}}>
+              <button className="o8-set-glance-edit" type="button" data-testid={!ok&&i===nextPending?"quick-adjust":"edit-set-"+(i+1)} aria-expanded={editing===i} aria-label={ok?"Correct logged set "+(i+1):i===nextPending?"Adjust next set":"Adjust set "+(i+1)} disabled={!editRow} onClick={()=>{onEditChange?.();setEditing(editing===i?null:i);setBulkOpen(false)}} style={{...mno,textAlign:"left",border:"none",borderRadius:RAD.s,background:editing===i?soft(C.accent):"transparent",color:C.chalk,cursor:editRow?"pointer":"default"}}>
+                <span data-set-caption className="o8-set-glance-caption" style={{...mno,fontSize:FS.meta,fontWeight:800,color:C.ash}}>SET {i+1}{up?" · NEXT":ok?" · LOGGED":""}</span>
+                <span className="o8-set-glance-prior"><span className="o8-set-glance-label">Previous</span><span data-set-prev style={{...big,fontWeight:700,color:C.ash}}>{was||"—"}</span></span>
+                <span className="o8-set-glance-today"><span className="o8-set-glance-label">{ok?"Recorded":"Today"}</span><span data-set-label style={{...big,fontWeight:850,color:C.chalk}}>{label(i)}</span></span>
+                {editRow?<span className="o8-set-glance-correct">{editing===i?"Close editor":ok?"Correct set":"Adjust"}</span>:null}
+                {ok&&bests?.includes(i)?<span data-set-best className="o8-set-glance-best">NEW BEST</span>:null}
               </button>
-              <button type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{if(onTap(i)!==false){onEditChange?.();setEditing(null)}else setEditing(i)}} style={{minWidth:44,minHeight:44,border:0,borderRadius:RAD.s,background:"transparent",color:C.chalk,display:"grid",placeItems:"center",cursor:"pointer",padding:0}}><CheckDot ok={ok} size={28}/></button>
+              <button className="o8-set-glance-log" type="button" data-set-log={i+1} aria-label={(ok?"Undo set ":"Log set ")+(i+1)+", "+label(i)} onClick={()=>{if(onTap(i)!==false){onEditChange?.();setEditing(null)}else setEditing(i)}} style={{borderRadius:RAD.s,background:ok?C.card:up?C.accent:C.card,color:ok?C.chalk:up?C.on:C.chalk,border:"1px solid "+(up?C.accent:C.line),cursor:"pointer",...dsp}}>
+                {ok?<Icon n="check" size={19}/>:null}<span>{ok?"UNDO":"LOG"}</span>
+              </button>
             </div>
             {editing===i&&editRow?editRow(i):null}
           </div>;
