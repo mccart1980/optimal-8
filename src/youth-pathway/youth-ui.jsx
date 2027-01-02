@@ -305,6 +305,24 @@ function ThisWeek({ record, week, today, busy, onSave }) {
 }
 
 /* ---------------- today ---------------- */
+// A saved receipt, not a reward for training when it would be unsafe.
+// The visual accent reflects the existing credit rule; it never changes the log.
+function YouthResult({ entry, week, plan, log, today, resultRef }) {
+  const trained=trainedForProgress(entry), partial=entry.reported==='partial', tone=entry.pain?C.bad:entry.reported==='all'&&entry.done?C.good:trained?C.accent:C.ring;
+  const trainedThisWeek=week.sessions.filter(s=>trainedForProgress(log[s.id])).length;
+  const next=plan.weeks.flatMap(w=>w.sessions).find(s=>s.date>today&&!log[s.id]);
+  const count=entry.reported!==undefined?entry.did.length+' of '+entry.planned.length+' exercises done.':null;
+  return <section ref={resultRef} tabIndex={-1} aria-label="Session result" data-testid="youth-session-result" style={{...card,gap:SP.x2,padding:SP.x3,minWidth:0,border:'1px solid '+C.line,borderTop:'4px solid '+tone,background:C.card,scrollMarginTop:'calc(12px + env(safe-area-inset-top))',overflowWrap:'anywhere'}}>
+    <P soft><span style={{fontSize:FS.cap,fontWeight:800,letterSpacing:'.06em',color:entry.pain?C.chalk:trained?tone:C.ash}}>SESSION LOGGED</span></P>
+    <h2 style={{margin:0,fontSize:FS.title,lineHeight:1.15,color:C.chalk}}>{entry.done?'Done for today':partial?'Partly completed today':'Left out today'}</h2>
+    {entry.pain?<P>Pain recorded. Stop today and tell a parent or carer and your coach.</P>:entry.done?<>{count?<P><strong>{count}</strong></P>:<P>Logged.</P>}</>:partial&&trained?<P>{count} That counts as training.</P>:<P>That’s fine. Don’t make it up.</P>}
+    {count&&(partial&&!trained||entry.pain)?<P soft>{count}</P>:null}
+    <div style={{display:'grid',gap:4,minWidth:0,padding:'10px 0',borderTop:'1px solid '+C.line,borderBottom:'1px solid '+C.line}}>
+      <P><strong style={{color:trained?tone:C.chalk}}>{trainedThisWeek} of {week.sessions.length} extra sessions trained this week.</strong></P>
+      {next?<P><strong>{entry.pain?'Next planned: ':'Next: '}{day(next.date)} · {next.minutes} min.</strong></P>:<P>No further extra sessions planned.</P>}
+    </div>{entry.done&&!entry.pain?<P soft>Eat, drink and get to bed on time.</P>:null}
+  </section>;
+}
 export function YouthToday(props) {
   // Reset transient answers, ticks and practice on date, plan or scheduled-session changes before rendering the new day.
   const {record,today}=props, week=record.plan.weeks.find(w=>today>=w.monday&&today<=addDays(w.monday,6)), session=week?.sessions.find(s=>s.date===today);
@@ -313,11 +331,16 @@ export function YouthToday(props) {
 function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }) {
   const plan = record.plan, week = plan.weeks.find((w) => today >= w.monday && today <= addDays(w.monday, 6)), session = week?.sessions.find((s) => s.date === today) || null, entry = session && record.log[session.id];
   const [ans, setAns] = useState({}), [ticks, setTicks] = useState({}), [show, setShow] = useState(null), [learn, setLearn] = useState(null), [effort, setEffort] = useState(null), [pain, setPain] = useState(null), [weekAt, setWeekAt] = useState(null), [moved, setMoved] = useState(false), [got, setGot] = useState(''), [whole,setWhole]=useState(false);
+  const resultRef=useRef(null),pendingResult=useRef(false);
+  useEffect(()=>{if(entry&&pendingResult.current&&resultRef.current){pendingResult.current=false;resultRef.current.focus({preventScroll:true});resultRef.current.scrollIntoView?.({block:'start',behavior:'auto'});}},[entry]);
+  const saveResult=async(next)=>{pendingResult.current=true;const saved=await onSave(next);if(saved===false)pendingResult.current=false;return saved;};
   const shut = headShut(record, today), stopped = dayStopped(record, today), word = SPORT_WORD[record.answers.sport ?? 'combat'];
   const effective = effectiveWeekDays(record, week), weekday = WEEKDAYS[(new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7], clubToday = effective.combat[weekday].effort !== 'none', runToday = effective.ownRuns[weekday] > 0;
   const noExtra = clubToday && runToday ? 'Your ' + word + ' and your own run are today’s work.' : clubToday ? 'Your ' + word + ' is today’s work.' : runToday ? 'Your own run is today’s work.' : 'Rest is part of the plan.';
   const stops = youthStops({ ...record.answers, screenedOn: record.screenedOn }, today), r = todayFor(session, ans, shut || null, stopped), need = session ? DAY_QUESTIONS.filter((q) => q.id !== 'adult' || session.blocks.some((b) => b.loaded || b.adult)) : [];
   const completed=r.session?.blocks.flatMap((b,i)=>ticks[i]?[{index:i,...ticks[i]}]:[])||[], allDone=!!r.session&&((whole&&completed.length===0)||completed.length===r.session.blocks.length);
+  const nextPlanned=plan.weeks.flatMap(w=>w.sessions).find(s=>s.date>today&&!record.log[s.id]);
+  const todayCard={...card,gap:SP.x2,minWidth:0,borderTop:'3px solid '+C.accent,overflowWrap:'anywhere'};
   const last = week && week.week > 1 ? weekReview(plan.weeks[week.week - 2], record.log) : null, learning = teachingNow(record.answers.moves).now.filter((m) => LEARN[m]), at = weekAt ?? (week ? week.week : 1);
   // A head knock closes everything here, learning included, and it's saved the moment it's reported.
   if (shut) return <HeadGate record={record} today={today} busy={busy} onSave={onSave} />;
@@ -331,10 +354,10 @@ function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }
   if (weekNeedsDays(record, week) || (moved && week)) return <section style={stack} aria-label="Youth training"><ThisWeek record={record} week={week} today={today} busy={busy} onSave={async (n) => { const saved = await onSave(n); if (saved !== false) setMoved(false); return saved; }} />{moved ? <button type="button" style={wide} onClick={() => setMoved(false)}>BACK</button> : null}</section>;
   return <section style={stack} aria-label="Youth training">
     {last && last.signs.length + (last.pain ? 1 : 0) ? <div role="status" style={{ ...card, background: soft(C.warn) }}><strong>Last week</strong><P>{last.say}</P></div> : null}
-    {!week ? <div style={card}><P>{today < plan.start ? 'Your plan starts on ' + day(plan.start) + '.' : 'Your twelve weeks are done. Take one or two easy weeks, then make a new plan.'}</P></div>
-      : !session ? <div style={card}><H>Nothing extra today</H><P>{noExtra}</P></div>
-      : entry ? <div style={card}><H>{entry.done ? 'Done for today' : entry.reported==='partial'?'Partly completed today':'Left out today'}</H><P>{entry.pain?'Pain recorded. Stop today and tell a parent or carer and your coach.':entry.done?'Logged. Eat, drink and get to bed on time.':entry.reported==='partial'&&trainedForProgress(entry)?entry.did.length+' of '+entry.planned.length+' exercises done. That counts as training.':'That’s fine. Don’t make it up.'}</P>{entry.reported==='partial'&&!trainedForProgress(entry)?<P soft>{entry.did.length} of {entry.planned.length} exercises done.</P>:null}<P>{week.sessions.filter(s=>trainedForProgress(record.log[s.id])).length} of {week.sessions.length} extra sessions trained this week.</P>{(()=>{const next=plan.weeks.flatMap((w)=>w.sessions).find((s)=>s.date>today&&!record.log[s.id]);return <P>{next?'Next: '+day(next.date)+' · '+next.minutes+' min.':'No further extra sessions planned.'}</P>;})()}</div>
-      : <><H>{session.title}</H><P soft>{session.minutes} min · {session.when}</P>
+    {!week ? <div style={todayCard}><P>{today < plan.start ? 'Your plan starts on ' + day(plan.start) + '.' : 'Your twelve weeks are done. Take one or two easy weeks, then make a new plan.'}</P>{today<plan.start&&nextPlanned?<P><strong>Next: {day(nextPlanned.date)} · {nextPlanned.minutes} min.</strong></P>:null}</div>
+      : !session ? <div style={todayCard}><P soft>TODAY</P><H>Nothing extra today</H><P>{noExtra}</P>{nextPlanned?<P><strong>Next: {day(nextPlanned.date)} · {nextPlanned.minutes} min.</strong></P>:<P soft>No further extra sessions planned.</P>}</div>
+      : entry ? <YouthResult entry={entry} week={week} plan={plan} log={record.log} today={today} resultRef={resultRef}/>
+      : <><div style={todayCard}><P soft>TODAY · PLANNED</P><H>{session.title}</H><P>{session.minutes} min · {session.when}</P></div>
         <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { if(ans[q.id]!==v){setTicks({});setWhole(false);setEffort(null);setPain(null);setGot('');} setAns({ ...ans, [q.id]: v }); if (v === 'yes' && ['ill', 'pain'].includes(q.id)) onSave(stopDay(record, today, q.id)); }} /></div>)}</div>
         {ans.head === 'yes' ? <KnockConfirm busy={busy} onYes={reportKnock} onNo={() => setAns({ ...ans, head: undefined })} /> : null}
         {r.state === 'ask' ? null : <div role="status" style={{ ...card, background: r.state === 'go' ? soft(C.accent) : soft(C.warn) }}><P>{r.say}</P></div>}
@@ -343,8 +366,8 @@ function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }
           <div style={card}><strong>{r.session.cool.name} · {r.session.cool.minutes} min</strong><P>{r.session.cool.how}</P></div>
           <div style={card}><strong>What did you actually do?</strong><P>{completed.length} of {r.session.blocks.length} exercises ticked.</P>{!completed.length?<label style={selectedTick(whole)}><input type="checkbox" style={box} checked={whole} onChange={e=>setWhole(e.target.checked)}/> I completed the whole session as written, including warm-up and cool-down, but didn’t tick the exercises.</label>:null}<P soft>Only log what you did. It’s fine to stop early or skip today.</P><strong>How hard was the training you did? 1 is resting, 10 is flat out.</strong><Pick name="Effort" value={effort} options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)])} on={setEffort} /><P>Any pain?</P><Pick name="Pain" value={pain} options={YESNO} on={setPain} />
             {r.session.blocks.some((b) => b.check) ? <label style={{ display: 'grid', gap: 4 }}>Your fitness check, round by round<input style={field} value={got} maxLength={80} placeholder="620, 610, 600 m" onChange={(e) => setGot(e.target.value)} /></label> : null}
-            <button type="button" style={main} disabled={busy || !pain || pain==='no'&&allDone&&effort==null} onClick={() => onSave(logSession(record, r.session, { done: allDone&&pain==='no', effort: completed.length||whole?effort:null, pain: pain === 'yes', eased: r.state === 'easier', reportedBlocks:completed, whole, ...(got.trim() ? { check: got.trim() } : {}) }))}>{pain==='yes'?'SAVE AND STOP':allDone?'FINISH':completed.length?'SAVE PARTIAL':'SAVE NOT DONE'}</button></div></> : null}
-        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => onSave(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' || stopped === 'pain', reportedBlocks:[],whole:false }))}>OK, NOT TODAY</button> : null}</>}
+            <button type="button" style={main} disabled={busy || !pain || pain==='no'&&allDone&&effort==null} onClick={() => saveResult(logSession(record, r.session, { done: allDone&&pain==='no', effort: completed.length||whole?effort:null, pain: pain === 'yes', eased: r.state === 'easier', reportedBlocks:completed, whole, ...(got.trim() ? { check: got.trim() } : {}) }))}>{pain==='yes'?'SAVE AND STOP':allDone?'FINISH':completed.length?'SAVE PARTIAL':'SAVE NOT DONE'}</button></div></> : null}
+        {r.state === 'stop' || (r.state === 'easier' && !r.session) ? <button type="button" style={wide} disabled={busy} onClick={() => saveResult(logSession(record, session, { done: false, effort: null, pain: ans.pain === 'yes' || stopped === 'pain', reportedBlocks:[],whole:false }))}>OK, NOT TODAY</button> : null}</>}
     {learning.length && stopped ? <div style={card}><strong>No practice today</strong><P>{entry || !session ? DAY_SAY[stopped] : 'Learning is closed until you’re right again.'} The app asks again tomorrow.</P></div> : null}
     {learning.length && !stopped ? <div style={card}><strong>Learning now</strong>{learning.map((m) => { const s = learnState(m, record.practices[m], { age }); return <button type="button" key={m} style={wide} onClick={() => openLearn(m)}>{MOVES[m].name} · {s.done ? 'ready' : 'step ' + s.step + ' of ' + s.of}</button>; })}</div> : null}
     {plan.weeks.length ? <><div style={row}><button type="button" style={btn} disabled={at <= 1} onClick={() => setWeekAt(at - 1)}>EARLIER WEEK</button><button type="button" style={btn} disabled={at >= plan.weeks.length} onClick={() => setWeekAt(at + 1)}>LATER WEEK</button></div><WeekView week={plan.weeks[at - 1]} title={'Week ' + at} today={today} /></> : null}

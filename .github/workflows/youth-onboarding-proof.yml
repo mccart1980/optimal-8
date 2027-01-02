@@ -1,7 +1,7 @@
 name: Youth onboarding native browser proof
 on:
   push:
-    branches: [fighter-beta15-youth-onboarding-jan2, fighter-iphone-beta-onboarding-logging-jan2, fighter-beta15-youth-blockers-jan2, fighter-beta15-youth-extra-jan2, fighter-beta15-youth-display-jan2]
+    branches: [fighter-beta15-youth-onboarding-jan2, fighter-iphone-beta-onboarding-logging-jan2, fighter-beta15-youth-blockers-jan2, fighter-beta15-youth-extra-jan2, fighter-beta15-youth-display-jan2, fighter-next-youth-finish-jan2]
 permissions:
   contents: read
 jobs:
