@@ -42,8 +42,9 @@ function DayNutrition({day,today}){
 }
 // This projection is read-only, scoped by the authenticated local service.
 // Never retain stale data while refreshing, on member/role changes or error.
-export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKey,refreshNonce=0,busy=false,onClose}){
- const [week,setWeek]=useState(todayWeek),[data,setData]=useState(null),[error,setError]=useState(''),[checking,setChecking]=useState(true),[refresh,setRefresh]=useState(0);
+export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKey,refreshNonce=0,busy=false,onClose,referenceDate=null}){
+ const referenceWeek=()=>date(referenceDate)?monday(referenceDate):todayWeek();
+ const [week,setWeek]=useState(referenceWeek),[data,setData]=useState(null),[error,setError]=useState(''),[checking,setChecking]=useState(true),[refresh,setRefresh]=useState(0);
  const [checkedAt,setCheckedAt]=useState(null);
  useEffect(()=>{
   let alive=true;setData(null);setError('');setCheckedAt(null);setChecking(true);
@@ -56,7 +57,7 @@ export function CoachAthleteWeek({controller,team,athlete,athleteLabel,refreshKe
  return <section aria-label="Selected athlete week" style={{background:C.card,border:'1px solid '+C.line,borderRadius:RAD.m,padding:SP.x3,marginBottom:SP.x3,display:'grid',gap:SP.x2}}>
   <Lab>Training and nutrition review</Lab><h3 style={{fontSize:FS.title,margin:0,overflowWrap:'anywhere'}}>{athleteLabel}</h3>
   <Note>Only the athlete's selected programme for this team and deliberately shared summaries are shown. No private training log, body data or food diary.</Note>
-  <div style={{display:'flex',flexWrap:'wrap',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(todayWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:6}}><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,-7))}>PREVIOUS</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(referenceWeek())}>THIS WEEK</Btn><Btn s={compact} dis={busy||checking} on={()=>navigate(add(week,7))}>NEXT</Btn></div>
   <label>Week of (Monday; UTC development calendar)<input type="date" style={field} value={week} disabled={busy||checking} onChange={e=>{if(date(e.target.value))navigate(monday(e.target.value));}}/></label>
   <div style={{display:'flex',flexWrap:'wrap',gap:6}}><Btn s={{...compact,flex:'1 1 130px'}} dis={busy||checking} on={()=>{setChecking(true);setData(null);setRefresh(v=>v+1);}}>REFRESH WEEK</Btn><Btn s={{...compact,flex:'1 1 130px'}} on={onClose}>CLOSE REVIEW</Btn></div>
   {busy||checking?<p role="status">Checking current access…</p>:error?<p role="status">{error}</p>:shown?<>
