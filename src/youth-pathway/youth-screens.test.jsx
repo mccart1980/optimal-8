@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import { YouthPathway, YouthSetup, YouthToday, youthPathwayOn, UNDER_18_LINE } from './youth-ui.jsx';
-import { YOUTH_KEY, makePlan, savedYouth, emptyYouth, holdHead, clearHead } from './youth-store.js';
+import { YOUTH_KEY, makePlan, savedYouth, emptyYouth, holdHead, clearHead, logSession } from './youth-store.js';
 import { HEALTH } from './youth-intake.js';
 import { WEEKDAYS, movesFor } from './youth-kit.js';
 import App from '../App.jsx';
@@ -26,16 +26,19 @@ describe('the youth screens', () => {
     expect(screen.getByRole('button', { name: 'SAVE NOT DONE' })).toBeDisabled();fireEvent.click(screen.getByLabelText(/I completed the whole session as written/)); fireEvent.click(within(screen.getByRole('group', { name: 'Effort' })).getByRole('button', { name: '5' })); fireEvent.click(within(screen.getByRole('group', { name: 'Pain' })).getByRole('button', { name: 'No' })); press('FINISH');
     await screen.findByText('Done for today'); expect(Object.values(JSON.parse(s.box[YOUTH_KEY]).log)[0]).toMatchObject({ done: true, effort: 5, pain: false });
   });
-  it.each([['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['all',-1,'FINISH',true]])('logs only %s reported exercises; unknown duration and backup reopen',async(mode,ticks,button,done)=>{
+  it.each([['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['partial',-2,'SAVE PARTIAL',false],['all',-1,'FINISH',true]])('logs only %s reported exercises; unknown duration and backup reopen',async(mode,ticks,button,done)=>{
     const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();
     const buttons=screen.getAllByRole('button',{name:'DONE',exact:true});expect(buttons.length).toBeGreaterThan(1);
-    for(const b of ticks===-1?buttons:buttons.slice(0,ticks))fireEvent.click(b);
+    const n=ticks===-2?Math.ceil(buttons.length/2):ticks===-1?buttons.length:ticks;for(const b of buttons.slice(0,n))fireEvent.click(b);
     pick('Pain','No');if(done)pick('Effort','5');press(button);await waitFor(()=>expect(Object.keys(JSON.parse(d.box[YOUTH_KEY]).log)).toHaveLength(1));
-    const entry=Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0];expect(entry).toMatchObject({done,reported:mode,minutes:null});expect(entry.did).toHaveLength(ticks===-1?buttons.length:ticks);expect(entry.planned).toHaveLength(buttons.length);expect(entry.plannedMinutes).toBeGreaterThan(0);
+    const entry=Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0];expect(entry).toMatchObject({done,reported:mode,minutes:null});expect(entry.did).toHaveLength(n);expect(entry.planned).toHaveLength(buttons.length);expect(entry.plannedMinutes).toBeGreaterThan(0);const trained=done||mode==='partial'&&n>=Math.ceil(buttons.length/2);await screen.findByText(new RegExp('^'+(trained?1:0)+' of \\d+ extra sessions trained this week\\.$'));if(mode==='partial'){expect(screen.getByText(trained?n+' of '+buttons.length+' exercises done. That counts as training.':'That’s fine. Don’t make it up.')).toBeInTheDocument();}fireEvent.click(screen.getByText('What you’ve done ('+(trained?1:0)+' trained)',{exact:true}));if(mode==='partial'&&trained)expect(screen.getByText(/Partly completed · counts as training/)).toBeInTheDocument();
     cleanup();render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);expect(await screen.findByText(done?'Done for today':mode==='partial'?'Partly completed today':'Left out today')).toBeInTheDocument();
   });
   it('a pain stop is saved without effort or whole completion',async()=>{
-    const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();press('DONE');pick('Pain','Yes');press('SAVE AND STOP');await waitFor(()=>expect(JSON.parse(d.box[YOUTH_KEY]).dayCheck?.stop).toBe('pain'));expect(Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0]).toMatchObject({done:false,reported:'partial',pain:true,effort:null,minutes:null});
+    const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();press('DONE');pick('Pain','Yes');press('SAVE AND STOP');await waitFor(()=>expect(JSON.parse(d.box[YOUTH_KEY]).dayCheck?.stop).toBe('pain'));expect(Object.values(JSON.parse(d.box[YOUTH_KEY]).log)[0]).toMatchObject({done:false,reported:'partial',pain:true,effort:null,minutes:null});expect(await screen.findByText(/Pain recorded. Stop today/)).toBeInTheDocument();expect(screen.getByText(/^0 of \d+ extra sessions trained this week\.$/)).toBeInTheDocument();
+  });
+  it('legacy completed entry is displayed as trained without rewriting prior records',async()=>{
+    const r=record(),session=r.plan.weeks[0].sessions.find(s=>s.date==='2027-01-07'),legacy=logSession(r,session,{done:true,effort:5,pain:false}),d=disk(JSON.stringify(legacy));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Done for today');expect(screen.getByText(/^1 of \d+ extra sessions trained this week\.$/)).toBeInTheDocument();fireEvent.click(screen.getByText('What you’ve done (1 trained)',{exact:true}));expect(screen.getByText(session.minutes+' min · effort 5')).toBeInTheDocument();expect(JSON.parse(d.box[YOUTH_KEY]).log).toEqual(legacy.log);
   });
   it('does not carry yesterday’s answers or practice into a different day or plan', () => {
     const r=record(), onSave=vi.fn();
@@ -127,7 +130,7 @@ describe('the youth screens', () => {
   });
   it('morning availability is explicit only for overlapping days; a real No gives useful free-day guidance',()=>{
     render(<YouthSetup age={16} today="2027-01-06" saved={null} onSave={()=>{}}/>);pick('Sport','Boxing, kickboxing, Muay Thai, K1 or MMA');press('NEXT');pick('Sport days','Tuesday');pick('Tuesday fight training','Medium');pick('Usual sport duration','90');pick('Schedule','Same days');pick('Fight round format','3 × 3 min');pick('Keep my own runs','No');press('NEXT');pick('Extra training days','Tuesday');pick('Usual extra duration','20 min');
-    const g=within(screen.getByRole('group',{name:'Mornings'}));expect(g.getByRole('button',{name:'No'})).toHaveAttribute('aria-pressed','false');expect(g.getByRole('button',{name:'Yes'})).toHaveAttribute('aria-pressed','false');press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/morning/);pick('Mornings','No');expect(screen.getByText(/All your chosen extra days already have sport or runs/)).toHaveTextContent('Saturday');press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/Extra training doesn’t fit/);const add=within(screen.getByRole('alert')).getAllByRole('button',{name:/^Add /})[0];expect(add.textContent).toMatch(/20 min/);fireEvent.click(add);expect(g.getByRole('button',{name:'No'})).toHaveAttribute('aria-pressed','true');press('NEXT');expect(screen.getByText('4 of 6')).toBeInTheDocument();
+    const g=within(screen.getByRole('group',{name:'Mornings'}));expect(g.getByRole('button',{name:'No'})).toHaveAttribute('aria-pressed','false');expect(g.getByRole('button',{name:'Yes'})).toHaveAttribute('aria-pressed','false');press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/morning/);pick('Mornings','No');expect(screen.queryByText(/Otherwise keep your answers/)).toBeNull();press('NEXT');expect(screen.getByRole('alert')).toHaveTextContent(/Extra training doesn’t fit/);const add=within(screen.getByRole('alert')).getAllByRole('button',{name:/^Add /})[0];expect(add.textContent).toMatch(/20 min/);fireEvent.click(add);expect(g.getByRole('button',{name:'No'})).toHaveAttribute('aria-pressed','true');press('NEXT');expect(screen.getByText('4 of 6')).toBeInTheDocument();
   });
   it('clearing and re-adding own runs resets stale intensity and recent-run pace',()=>{
     const saved={...record().answers,ownRuns:Object.fromEntries(WEEKDAYS.map(d=>[d,d==='wed'?40:0])),ownRunEffort:{wed:'easy'},run:{known:true,km:5,minutes:30,felt:'easy',perWeek:3,weekKm:15,longestKm:6,weeks:8}};

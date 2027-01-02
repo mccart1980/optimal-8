@@ -44,10 +44,10 @@ try{
    if(!club){
     let page=await p.reopen(first.date+'T09:00:00');await page.getByText('Before you start',{exact:true}).waitFor();const gate=page.getByText('Before you start',{exact:true}).locator('..');for(const q of await gate.getByRole('group').all()){const no=q.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
     await page.getByText('Good to go.',{exact:true}).waitFor();await page.getByLabel(/I completed the whole session as written/).check();await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:'No',exact:true}).click();await page.getByRole('button',{name:'FINISH',exact:true}).click();
-    await page.getByText('Done for today',{exact:true}).waitFor();await page.getByText('1 of '+r.rec.plan.weeks[0].sessions.length+' extra sessions completed this week.',{exact:true}).waitFor();await page.getByText(/^Next: /).waitFor();const e=p.record(YOUTH_KEY).log[first.id];assert.equal(e.done,true);assert.equal(e.reported,'all');assert.equal(e.minutes,null);assert.equal(e.did.length,e.planned.length);await p.shot('first-finished');results.push({firstWorkoutSaved:true,nextShown:true,offlineNativeBridge:true,wholeConfirmed:true,unknownDuration:true});
+    await page.getByText('Done for today',{exact:true}).waitFor();await page.getByText('1 of '+r.rec.plan.weeks[0].sessions.length+' extra sessions trained this week.',{exact:true}).waitFor();await page.getByText(/^Next: /).waitFor();const e=p.record(YOUTH_KEY).log[first.id];assert.equal(e.done,true);assert.equal(e.reported,'all');assert.equal(e.minutes,null);assert.equal(e.did.length,e.planned.length);await p.shot('first-finished');results.push({firstWorkoutSaved:true,nextShown:true,offlineNativeBridge:true,wholeConfirmed:true,unknownDuration:true});
     const baseline=p.record(YOUTH_KEY), second=baseline.plan.weeks.flatMap(w=>w.sessions).find(s=>s.date>first.date&&s.blocks.length>1);
     assert.ok(second,'need actual multi-block session for partial log');
-    for(const [kind,n,button,hasPain] of [['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['all',-1,'FINISH',false],['partial',1,'SAVE AND STOP',true]]){
+    for(const [kind,n,button,hasPain] of [['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['partial',2,'SAVE PARTIAL',false],['all',-1,'FINISH',false],['partial',1,'SAVE AND STOP',true]]){
       await p.close();p.disk[YOUTH_KEY]=JSON.stringify(baseline);p.now=second.date+'T09:00:00';page=await p.open();const before=page.getByText('Before you start',{exact:true});await before.waitFor();for(const q of await before.locator('..').getByRole('group').all()){const no=q.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
       await page.getByText('Good to go.',{exact:true}).waitFor();const btns=await page.getByRole('button',{name:'DONE',exact:true}).all();assert.ok(btns.length>1);
       for(let i=0;i<(n===-1?btns.length:n);i++)await page.getByRole('button',{name:'DONE',exact:true}).first().click();
@@ -55,7 +55,13 @@ try{
       await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:hasPain?'Yes':'No'}).click();await page.getByRole('button',{name:button,exact:true}).click();
       await page.getByText(kind==='all'?'Done for today':kind==='partial'?'Partly completed today':'Left out today',{exact:true}).waitFor();
       const record=p.record(YOUTH_KEY),e=record.log[second.id];assert.equal(e.reported,kind);assert.equal(e.done,kind==='all');assert.equal(e.pain,hasPain);assert.equal(e.minutes,null);assert.equal(e.did.length,n===-1?btns.length:n);assert.equal(e.planned.length,btns.length);assert.deepEqual(record.log[first.id],baseline.log[first.id]);if(hasPain)assert.equal(record.dayCheck.stop,'pain');
-      await p.shot('log-'+kind+(hasPain?'-pain':''));page=await p.reopen();await page.getByTestId('youth-shell').waitFor();assert.deepEqual(p.record(YOUTH_KEY).log[second.id],e);results.push({newLog:kind,pain:hasPain,reportedBlocks:e.did.length,plannedBlocks:e.planned.length,unknownDuration:true,reopen:true});
+      const trained=!hasPain&&(kind==='all'||kind==='partial'&&e.did.length>=Math.ceil(e.planned.length/2)),week=record.plan.weeks.find(w=>w.sessions.some(s=>s.id===second.id)),previous=week.sessions.some(s=>s.id===first.id)?1:0;
+      await page.getByText((previous+(trained?1:0))+' of '+week.sessions.length+' extra sessions trained this week.',{exact:true}).waitFor();
+      if(kind==='partial'&&trained)await page.getByText(e.did.length+' of '+e.planned.length+' exercises done. That counts as training.',{exact:true}).waitFor();
+      if(kind==='partial'&&!trained&&!hasPain)await page.getByText('That’s fine. Don’t make it up.',{exact:true}).waitFor();
+      if(hasPain)await page.getByText(/Pain recorded. Stop today/).waitFor();
+      await page.getByText('What you’ve done ('+(1+(trained?1:0))+' trained)',{exact:true}).click();if(kind==='partial'&&trained)await page.getByText(/Partly completed · counts as training/).waitFor();
+      await p.shot('log-'+kind+'-'+n+(hasPain?'-pain':''));page=await p.reopen();await page.getByTestId('youth-shell').waitFor();assert.deepEqual(p.record(YOUTH_KEY).log[second.id],e);results.push({newLog:kind,pain:hasPain,reportedBlocks:e.did.length,plannedBlocks:e.planned.length,trainedDisplay:trained,unknownDuration:true,reopen:true});
     }
 
    }else{
@@ -78,7 +84,7 @@ try{
    await b('NEXT').click();await pick('Focus','A bit of everything');await pick('Extra training days','Tuesday');await pick('Usual extra duration','20 min');
    for(const n of ['Yes','No'])assert.equal(await g('Mornings').getByRole('button',{name:n,exact:true}).getAttribute('aria-pressed'),'false');
    await b('NEXT').click();await shell.getByRole('alert').getByText(/morning on sport or run days/).waitFor();await pick('Mornings','No');
-   await shell.getByText(scenario==='six-long'?/All your chosen extra days already have sport or runs/:/You already have sport or runs on every day/).waitFor();await p.shot('morning-no');
+   assert.equal(await shell.getByText(/Otherwise keep your answers|You already have sport or runs on every day/).count(),0);
    await b('NEXT').click();const alert=shell.getByRole('alert');await alert.getByText(/Your week is already full/).waitFor();await shell.getByText('3 of 6',{exact:true}).waitFor();assert.equal(await g('Space').count(),0);assert.equal(await g('Head knock').count(),0);assert.equal(await b('USE THIS PLAN').count(),0);assert.equal(p.record(YOUTH_KEY)?.plan??null,null);await p.shot('no-extra-early');
    await b('BACK').click();await shell.getByText('2 of 6',{exact:true}).waitFor();if(runs)assert.equal(await shell.getByLabel('Tuesday, minutes',{exact:true}).inputValue(),'40');else assert.equal(await g('Tuesday fight training').getByRole('button',{name:'Medium',exact:true}).getAttribute('aria-pressed'),'true');
    await b('NEXT').click();await g('Mornings').waitFor();assert.equal(await g('Mornings').getByRole('button',{name:'No',exact:true}).getAttribute('aria-pressed'),'true');assert.deepEqual(p.problems,[]);results.push({scenario,explicitMorning:true,calmLimit:true,noPlanSaved:true,changeAnswers:true,earlyStop:true});
