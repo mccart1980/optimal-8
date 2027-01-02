@@ -20,17 +20,18 @@ export function hardCombatNear(plan,day){
  return c[day]==='hard'?'today':c[WEEKDAYS[(i+1)%7]]==='hard'?'tomorrow':c[WEEKDAYS[(i+6)%7]]==='hard'?'yesterday':null;
 }
 const WHEN={today:'you have hard combat training today',tomorrow:'you have hard combat training tomorrow',yesterday:'you had hard combat training yesterday'};
-// The builder's reason for missing kit covers two cases in one long line. The plan says which one this athlete has, so
-// only that one is said, with where to change it. Every other reason is given in the builder's own words.
+// The builder's reason for missing kit covers two cases in one long line. The plan says what this athlete has not
+// confirmed, so that is what is said, with where to change it. Every other reason is given in the builder's own words.
 const NO_KIT=/^there is no confirmed medicine ball and throwing wall/;
-const gapReason=(why,plan)=>!NO_KIT.test(why)?why+'.':(plan.equipment||[]).includes('landing-ready')
- ?'you have not confirmed a medicine ball and a throwing wall, and jumps are not put on a day that also has combat training. You can change your kit on Today, under “Change my training plan”.'
- :'you have not confirmed a medicine ball and a throwing wall, or a safe landing for jumps. You can change your kit on Today, under “Change my training plan”.';
+const gapLine=(why,plan)=>!NO_KIT.test(why)?'No jumps or throws this week. The main reason in your plan: '+why+'.'
+ :'No jumps or throws this week. You have not confirmed a medicine ball and a throwing wall'+((plan.equipment||[]).includes('landing-ready')?', and jumps are not put on a day that also has combat training.':', or a safe landing for jumps.')+' To change your kit, tap “Change my training plan”.';
 const sentence=t=>t[0].toUpperCase()+t.slice(1)+'.';
 // eased: today's session is not the planned one (an amber or red check). Then only what is still true is said.
 // held: training is stopped today, for any reason.
 // liftsToday: today's own session, after the check, still has lifting in it.
-export function dayWhy(plan,session,{eased=false,held=false,liftsToday=true}={}){
+// planWide: also say why the whole week has no jumps or throws. That is for Today. Above the workout only the day's own
+// reasons are said, so the exercises are not pushed down the page.
+export function dayWhy(plan,session,{eased=false,held=false,liftsToday=true,planWide=true}={}){
  const week=weekOf(plan,session);if(held||!week||plan.coachSource||!Array.isArray(session.blocks))return [];
  const notes=Array.isArray(session.warnings)?session.warnings:[],noted=re=>notes.some(t=>re.test(t)),adjusted=String(session.adjustment||'');
  const out=[],hard=Object.values(plan.profile?.combat||{}).includes('hard'),near=hardCombatNear(plan,session.day),works=session.blocks.some(b=>['strength','accessory','power','interval'].includes(b.kind));
@@ -47,7 +48,7 @@ export function dayWhy(plan,session,{eased=false,held=false,liftsToday=true}={})
  else if(works&&hard&&ENOUGH_HARD.test(adjusted))out.push('Today is kept moderate: your week already has enough hard training in it.');
  if(hard&&!eased&&works){
   if(near&&noted(POWER_HELD))out.push((out.length?'That is also why there are no jumps or throws today.':'No jumps or throws today: '+WHEN[near]+'.')+' Don’t add them on another day.');
-  else if(!(week.sessions||[]).some(s=>s.blocks.some(explosive))){const why=(plan.warnings||[]).map(t=>GAP.exec(t)?.[1]).find(Boolean);if(why)out.push('No jumps or throws this week. The main reason in your plan: '+gapReason(why,plan));}
+  else if(planWide&&!(week.sessions||[]).some(s=>s.blocks.some(explosive))){const why=(plan.warnings||[]).map(t=>GAP.exec(t)?.[1]).find(Boolean);if(why)out.push(gapLine(why,plan));}
  }
  if(!out.length&&!eased&&noted(SHORTER))out.push('Today is shorter than the time you gave, on purpose, to protect your recovery. You don’t need to fill the rest.');
  return out.slice(0,2);

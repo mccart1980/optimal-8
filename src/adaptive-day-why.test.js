@@ -34,13 +34,15 @@ describe('Why today looks like this',()=>{
     if(/^Today is an easy day in your plan/.test(t)){stated++;expect(t).not.toMatch(/because|on purpose|between/);}
     if(/no jumps or throws today/i.test(t))expect(s.warnings.some(x=>/^Dedicated power work withheld on or adjacent to hard combat/.test(x))).toBe(true);
     // the plan's one reason covers the plan, so it is never said to be this week's own
-    if(/No jumps or throws this week/.test(t))expect(t).toMatch(/No jumps or throws this week\. The main reason in your plan: /);}}
+    if(/No jumps or throws this week/.test(t))expect(t).toMatch(/No jumps or throws this week\. (The main reason in your plan: |You have not confirmed )/);}}
   expect(caused).toBeGreaterThan(100);expect(stated).toBeGreaterThan(20);
  },120000);
  it('missing kit: says which part this athlete has not confirmed, and where to change it',()=>{
   const line=p=>days(p).flatMap(({s})=>dayWhy(p,s)).find(t=>/medicine ball/.test(t)),bare=full.filter(x=>!['medball','wall'].includes(x));
   const a=plan({equipment:bare.filter(x=>x!=='landing-ready')});
-  expect(line(a)).toBe('No jumps or throws this week. The main reason in your plan: you have not confirmed a medicine ball and a throwing wall, or a safe landing for jumps. You can change your kit on Today, under “Change my training plan”.');
+  expect(line(a)).toBe('No jumps or throws this week. You have not confirmed a medicine ball and a throwing wall, or a safe landing for jumps. To change your kit, tap “Change my training plan”.');
+  // above the workout the week's reason is left to Today; the day's own reasons stay
+  for(const {s} of days(a)){const t=dayWhy(a,s),w=dayWhy(a,s,{planWide:false});expect(w.some(x=>/this week\./.test(x)&&/No jumps/.test(x))).toBe(false);expect(t.filter(x=>!/^No jumps or throws this week/.test(x))).toEqual(w);}
   let onACombatDay=0;for(const [combat,combatMinutes] of others)for(const d of [['mon','wed','sat'],['mon','wed','fri','sat'],['tue','thu','sat']]){const b=plan({equipment:bare,combat,combatMinutes,days:d}),t=line(b);if(!t)continue;onACombatDay++;
    expect(t).toMatch(/medicine ball and a throwing wall, and jumps are not put on a day that also has combat training/);expect(b.equipment).toContain('landing-ready');}
   expect(onACombatDay).toBeGreaterThan(0);
