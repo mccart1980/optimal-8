@@ -5,6 +5,8 @@ import {Lab,Note,Btn,C,bdy,dsp} from '../ui.jsx';
 import {classifyStrapMeasurement,countStrapRejection,STRAP_REJECTION_LIMIT,STRAP_REJECTION_LABELS} from './heart-rate-protocol.js';
 import {STRAP_CAPTURE,MORNING_QUICK_PROTOCOL,startStrapCapture,acceptStrapCapturePacket,interruptStrapCapture,strapCaptureActive,strapCaptureSecondsRemaining} from './guided-strap-capture.js';
 import {holdScreen} from '../screen.js';
+import {LiveHeartRateTrace} from '../live-heart-rate-trace.jsx';
+import {liveTracePointFrame,sensorTraceName,strapStatusPoint} from '../live-heart-rate-trace.js';
 import {isTestApp} from '../beta-report.js';
 import {newMorningValidation,appendMorningValidation,morningValidationFile} from './hrv-validation-export.js';
 import {strapMorningPair} from '../native-morning-observation.js';
@@ -57,15 +59,18 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
  const auditAllowed=inline&&isTestApp();
  const auditOptIn=useRef(false),auditTrace=useRef(null);
  const [auditArmed,setAuditArmed]=useState(false),[auditShared,setAuditShared]=useState('');
- const [scanRequested,setScanRequested]=useState(false),[manualDeviceChoice,setManualDeviceChoice]=useState(false),[beats,setBeats]=useState([]);
- const publishMorning=s=>{if(s.phase==='idle'||s.phase==='retake'){auditTrace.current=null;auditOptIn.current=false;if(live.current){setAuditArmed(false);setAuditShared('');}}morningRef.current=s;morningDraft=s;if(live.current)setMorning(s);};
- const clearPacket=()=>{packet.current=null;if(live.current){setReading(null);setBeats([]);}};
+ const [scanRequested,setScanRequested]=useState(false),[manualDeviceChoice,setManualDeviceChoice]=useState(false),[beats,setBeats]=useState([]),[liveTrace,setLiveTrace]=useState(null),[workoutTrace,setWorkoutTrace]=useState(null);
+ const publishMorning=s=>{if(s.phase==='idle'||s.phase==='retake'){auditTrace.current=null;auditOptIn.current=false;if(live.current){setAuditArmed(false);setAuditShared('');setLiveTrace(null);}}morningRef.current=s;morningDraft=s;if(live.current)setMorning(s);};
+ const clearPacket=()=>{packet.current=null;if(live.current){setReading(null);setBeats([]);setLiveTrace(null);}};
  const interrupt=reason=>{if(strapCaptureActive(morningRef.current))publishMorning(interruptStrapCapture(morningRef.current,reason));};
  const applyState=s=>{
   if(!s||!Number.isInteger(s.stateVersion)||s.stateVersion<ref.current.stateVersion)return;
   if(s.connectionId!==ref.current.connectionId){lastReceipt.current=null;lastBeat.current=null;if(live.current)setRejections({});}
   if(s.phase!=='connected'||s.connectionId!==ref.current.connectionId||s.workoutProof?.active){clearPacket();interrupt('Sensor changed or contact was lost. Retake the morning reading.');}
-  ref.current=s;if(live.current)setState(s);
+  ref.current=s;if(live.current){setState(s);
+   const p=s.workoutProof,now=Date.now(),point=s.phase==='connected'?strapStatusPoint(p,now):null;
+   if(p?.active&&p.sessionId)setWorkoutTrace(old=>liveTracePointFrame(old,{source:'chest-strap',session:p.sessionId,name:sensorTraceName('chest-strap',s.devices?.find(x=>x.id===s.selectedId)?.name),point,fresh:!!point,reason:point?'':'Waiting for a fresh strap reading.',now}));else setWorkoutTrace(null);
+  }
  };
  useEffect(()=>{
   let disposed=false;live.current=true;const handles=[];
@@ -92,6 +97,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
    if(inline&&d.rrAvailable)setBeats(old=>[...old,...d.rrTicks.map((tick,i)=>({id:p.sequence+'-'+i,ms:tick*1000/1024}))].slice(-12));
    if(strapCaptureActive(morningRef.current)){
     const previous=morningRef.current,next=acceptStrapCapturePacket(previous,p);
+    if(inline&&next.phase!=='retake')setLiveTrace(old=>liveTracePointFrame(old,{source:'chest-strap',session:previous.sessionId||p.connectionId,name:sensorTraceName('chest-strap',s.devices?.find(x=>x.id===s.selectedId)?.name),point:{at:p.receivedAt,bpm:d.bpm,segment:0},fresh:true,now}));
     if(auditAllowed&&auditTrace.current)auditTrace.current=appendMorningValidation(auditTrace.current,previous,next,d.rrTicks);
     publishMorning(next.phase==='captured'?{...next,measuredAt:p.receivedAt}:next);
    }
@@ -204,6 +210,8 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
     <div><div style={{color:C.ash,fontSize:14}}>HR · bpm</div><strong style={{...dsp,fontSize:28}}>{reading?.bpm??'—'}</strong></div>
     <div><div style={{color:C.ash,fontSize:14}}>HRV · ms</div><strong style={{...dsp,fontSize:28}}>{morning.phase==='recording'?'…':'—'}</strong></div>
    </div>
+   {liveTrace?<LiveHeartRateTrace frame={liveTrace} compact/>:null}
+   <div style={{fontSize:14,color:C.ash,textAlign:"left"}}>Received beat intervals · last {beats.length} (not ECG)</div>
    <style>{'@media (prefers-reduced-motion: no-preference) { .fighter-rr-beat { transition: transform 220ms ease-out; } }'}</style><svg viewBox="0 0 240 28" width="100%" height="28" role="img" aria-label="Received heartbeat intervals" style={{display:'block',marginTop:6}}>{beats.map((beat,i)=><rect key={beat.id} x={0} className="fighter-rr-beat" style={{transform:'translateX('+(240-(beats.length-i)*20+7)+'px)'}} y={28-Math.min(25,Math.max(5,beat.ms/70))} width="6" height={Math.min(25,Math.max(5,beat.ms/70))} rx="3" fill={C.accent} opacity={.25+.75*(i+1)/beats.length}/>)}</svg>
    <div style={{fontSize:14,color:C.ash}}>{morning.phase==='settling'?'Sit still and breathe normally.':'Keep still · HRV calculating'}</div>
    <Btn small s={full} on={cancelInline}>CANCEL SCAN</Btn>
@@ -259,6 +267,7 @@ export function StrapHeartRatePanel({workoutId=null,workoutPhase=null,mode=worko
   {mode!=='morning'&&allowed&&connected&&!proof&&!morningActive&&!morningDone?<><Lab>Workout heart rate</Lab><label style={{...bdy}}>Confirmed maximum HR (optional; don't guess)<input type="text" inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} style={{display:'block',width:'100%',minHeight:44}}/></label><Btn dis={busy} s={full} on={beginWorkout}>START WORKOUT HR CAPTURE</Btn><Note>Stop when finished; four-hour safeguard. Linked readings are checkpointed privately; a forced closure can leave a partial reading. Standalone unsaved observations may be lost. Gaps are never filled.</Note></>:null}
   {proof?<div><Lab>{active?'Workout capture running':'Workout capture finished'}</Lab>{workoutId&&proof.workoutId!==workoutId?<Note>This capture belongs to another workout and stays linked to it.</Note>:null}
    <div style={{...dsp,fontSize:24,color:C.chalk}}>{active&&proof.currentBpm!=null?rounded(proof.currentBpm)+' bpm':'No live reading'}</div>
+   {workoutTrace?<LiveHeartRateTrace frame={workoutTrace} compact/>:null}
    <Note>{proof.observedCount} observations · sampled mean {rounded(proof.meanSampledBpm)} bpm · observed peak {rounded(proof.observedPeakBpm)} bpm</Note>
    <Note>{seconds(proof.sampledCoverageMs)} sampled of {seconds(proof.elapsedMs)} · {proof.interruptions} disconnects · {proof.invalidCount} invalid packets</Note>
    <RejectionDetails counts={proof.rejectionCounts} connected={active&&connected} liveReading={proof.currentBpm!=null} total={proof.invalidCount}/>

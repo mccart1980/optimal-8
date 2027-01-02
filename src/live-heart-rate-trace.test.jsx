@@ -1,0 +1,62 @@
+import React from 'react';
+import {afterEach,describe,expect,it,vi} from 'vitest';
+import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
+import {LIVE_TRACE_LIMIT,liveTracePointFrame,strapStatusPoint,watchTraceFrame,traceGeometry,inactiveTraceFrame,sensorTraceName} from './live-heart-rate-trace.js';
+import {LiveHeartRateTrace} from './live-heart-rate-trace.jsx';
+import {WorkoutMonitorLine} from './workout-monitor-line.jsx';
+import {readAutoWorkoutHR,observeLinkedWorkoutHR} from './native-workout-heart-rate.js';
+vi.mock('@capacitor/core',()=>({Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios'},registerPlugin:()=>({})}));
+vi.mock('./native-workout-heart-rate.js',()=>({readAutoWorkoutHR:vi.fn(),observeLinkedWorkoutHR:vi.fn()}));
+afterEach(()=>{cleanup();vi.unstubAllEnvs();vi.useRealTimers();vi.clearAllMocks();});
+const NOW=Date.parse('2027-01-02T12:00:00Z');
+const base={source:'chest-strap',session:'capture-a',name:'Polar H10',now:NOW};
+const point=(at,bpm=75,segment=0)=>({at,bpm,segment});
+const h10=(now,extra={})=>({sessionId:'capture-a',workoutId:'w',sourceKind:'chest-strap',active:true,startedAt:NOW-10000,elapsedMs:now-(NOW-10000),receiptAgeMs:200,currentBpm:75,interruptions:0,...extra});
+describe('display uses only already received timestamped heart-rate readings',()=>{
+ it('derives actual H10 receipt timestamp, rejects bad age/time and names genuine source only',()=>{
+  expect(strapStatusPoint(h10(NOW),NOW)).toEqual(point(NOW-200));
+  expect(strapStatusPoint(h10(NOW,{receiptAgeMs:5001}),NOW)).toBeNull();
+  expect(strapStatusPoint(h10(NOW,{elapsedMs:30}),NOW)).toBeNull();
+  expect(strapStatusPoint(h10(NOW,{startedAt:NOW-50000}),NOW)).toBeNull();
+  expect(strapStatusPoint(h10(NOW,{currentBpm:0}),NOW)).toBeNull();
+  expect(strapStatusPoint(h10(NOW,{active:false}),NOW)).toBeNull();
+  expect(sensorTraceName('chest-strap','Polar H10 12')).toBe('Polar H10');expect(sensorTraceName('chest-strap','Other device')).toBe('Chest strap');expect(sensorTraceName('manual')).toBe('Manual entry');
+ });
+ it('does not duplicate samples, retains chronological points and disconnect gaps, caps memory',()=>{
+  let f=liveTracePointFrame(null,{...base,point:point(NOW-4000),fresh:true});
+  f=liveTracePointFrame(f,{...base,point:point(NOW-4000),fresh:true});expect(f.points).toHaveLength(1);
+  f=liveTracePointFrame(f,{...base,point:point(NOW-2000,80),fresh:true});expect(f.points).toHaveLength(2);
+  f=inactiveTraceFrame(f,'Signal unavailable',NOW);expect(f.fresh).toBe(false);
+  f=liveTracePointFrame(f,{...base,now:NOW+2000,point:point(NOW+1800,81),fresh:true});
+  expect(traceGeometry(f).groups.map(g=>g.length)).toEqual([2,1]);
+  const other=liveTracePointFrame(f,{...base,session:'other',now:NOW+2000,point:point(NOW+1900),fresh:true});expect(other.points).toHaveLength(1);
+  for(let i=0;i<200;i++)f=liveTracePointFrame(f,{...base,now:NOW+3000+i*200,point:point(NOW+3000+i*200,75),fresh:true});
+  expect(f.points.length).toBeLessThanOrEqual(LIVE_TRACE_LIMIT);
+  f=inactiveTraceFrame(f,'No signal',NOW+200000);expect(f.points).toHaveLength(0);
+ });
+ it('uses Watch recorded offsets, breaks time/segment gaps, suppresses stale marker and keeps no fake ECG',()=>{
+  const c={sessionId:'watch-1',startedAt:NOW-50000,lastMeasuredAt:NOW-1000,lastBpm:91,trace:[{offsetMs:0,bpm:70,segment:0},{offsetMs:1000,bpm:71,segment:0},{offsetMs:30000,bpm:90,segment:1},{offsetMs:49000,bpm:91,segment:2}]};
+  const f=watchTraceFrame(c,{now:NOW,fresh:true});expect(f.points.map(p=>p.at)).toEqual([NOW-50000,NOW-49000,NOW-20000,NOW-1000]);expect(traceGeometry(f).groups.map(g=>g.length)).toEqual([2,1,1]);
+  const {rerender}=render(<LiveHeartRateTrace frame={f}/>);expect(screen.getByTestId('live-hr-new-point')).toBeTruthy();expect(screen.getByText('Received BPM samples. Gaps stay blank. Not an ECG.')).toBeTruthy();
+  rerender(<LiveHeartRateTrace frame={watchTraceFrame(c,{now:NOW+20000,fresh:false,reason:'No recent sample'})}/>);expect(screen.queryByTestId('live-hr-new-point')).toBeNull();expect(screen.getByText('No recent sample')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:/Heart rate trace/}));expect(screen.queryByTestId('live-hr-plot')).toBeNull();
+ });
+ it('real monitor entry reuses existing status polling, no fake values after conflict or owner change',async()=>{
+  vi.stubEnv('MODE','native');vi.useFakeTimers();vi.setSystemTime(NOW);
+  readAutoWorkoutHR.mockResolvedValue({enabled:true,source:'chest-strap'});
+  let cap=h10(NOW),actual={owner:{sourceKind:'chest-strap',capture:cap},s:{phase:'connected',selectedId:'d',devices:[{id:'d',name:'Polar H10'}],workoutProof:cap},w:{},conflict:false,uncertain:false};
+  observeLinkedWorkoutHR.mockImplementation(async()=>actual);
+  const {unmount}=render(<WorkoutMonitorLine active workoutId="w"/>);
+  await act(async()=>{await Promise.resolve();await Promise.resolve();});
+  expect(screen.getByTestId('workout-monitor')).toHaveAttribute('data-recording','1');expect(screen.getByTestId('live-hr-new-point')).toBeTruthy();expect(screen.getByText('Heart rate trace · Polar H10')).toBeTruthy();
+  expect(observeLinkedWorkoutHR).toHaveBeenCalledTimes(1);
+  cap=h10(NOW+4000,{currentBpm:83});actual={...actual,owner:{sourceKind:'chest-strap',capture:cap},s:{...actual.s,workoutProof:cap}};
+  await act(async()=>{await vi.advanceTimersByTimeAsync(4000);});expect(observeLinkedWorkoutHR).toHaveBeenCalledTimes(2);expect(screen.getByTestId('live-hr-plot').querySelectorAll('polyline')).toHaveLength(1);
+  actual={...actual,owner:null,conflict:true};await act(async()=>{await vi.advanceTimersByTimeAsync(4000);});
+  expect(screen.queryByTestId('live-hr-new-point')).toBeNull();expect(screen.getByTestId('workout-monitor')).not.toHaveAttribute('data-recording');
+  const cw={sessionId:'watch-b',workoutId:'w',mode:'heart-rate',active:true,startedAt:NOW,lastMeasuredAt:NOW+11000,lastBpm:90,trace:[{offsetMs:11000,bpm:90,segment:0}]};
+  actual={owner:{sourceKind:'apple-watch',capture:cw},s:{},w:{capture:cw,reachable:true},conflict:false,uncertain:false};
+  await act(async()=>{await vi.advanceTimersByTimeAsync(4000);});expect(screen.getByText('Heart rate trace · Apple Watch')).toBeTruthy();expect(screen.getByTestId('live-hr-plot').querySelectorAll('polyline')).toHaveLength(0);
+  unmount();await act(async()=>{await vi.advanceTimersByTimeAsync(8000);});expect(observeLinkedWorkoutHR).toHaveBeenCalledTimes(4);
+ });
+});
