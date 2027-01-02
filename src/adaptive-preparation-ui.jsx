@@ -18,9 +18,10 @@ export const prepWords=cue=>SHORT[cue]||cue;
 export function WarmUpGuide({session,steps=false}){
  return <>{steps?null:<p>Warm up: {session.warmUpMinutes} minutes.</p>}{session.warmUpSteps?.map((s,i)=><p key={i}>{s.minutes} min · {prepWords(s.cue)}</p>)}</>;
 }
-// The lighter sets that come before the first real one. Said once, in order, and gone once a set is logged.
+// The lighter sets that come before the first real one. A ball has no "working weight": the easy reps are gentler throws.
+// Said once, in order, and gone once a set is logged.
 export function RampGuide({block}){
  if(!block.rampPrep?.length)return null;
  const total=block.rampPrep.reduce((n,r)=>n+r.seconds,0);
- return <div aria-label="Before work sets"><p><strong>Build up first</strong> · about {total<60?total+' seconds':Math.round(total/30)/2+' min'} with rests, not logged</p><ol style={{margin:'4px 0 0',paddingLeft:22,lineHeight:1.4}}>{block.rampPrep.map((r,i)=><li key={i}>{r.reps} easy reps{block.unilateral?' each side':''}: {prepWords(r.cue)}</li>)}</ol></div>;
+ return <div aria-label="Before work sets"><p><strong>Build up first</strong> · about {total<60?total+' seconds':Math.round(total/30)/2+' min'} with rests, not logged</p><ol style={{margin:'4px 0 0',paddingLeft:22,lineHeight:1.4}}>{block.rampPrep.map((r,i)=><li key={i}>{r.reps} easy reps{block.unilateral?' each side':''}: {/^ball-/.test(block.id)?'gentle throws with the same light ball':prepWords(r.cue)}</li>)}</ol></div>;
 }

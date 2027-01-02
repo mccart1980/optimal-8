@@ -3,6 +3,7 @@ import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
 import {AdaptiveAthleteToday,AdaptiveProgressPanel,workSaid} from './adaptive-athlete-ui.jsx';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
+import {RampGuide} from './adaptive-preparation-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
 import {lastNormalSession} from './adaptive-last-normal.js';
 
@@ -69,4 +70,9 @@ it('a first-ever lift on an eased day is told to start light',async()=>{
  const day=plan().plans[0].weeks[0].sessions[0],l=beginAdaptiveSession(plan(),day.date,{today:day.date,readiness:'Y',cleared:true});render(<AdaptiveWorkoutPanel ledger={l} session={day} athleteGate={{cleared:true,level:'Y'}} today={day.date} onChange={async()=>({})} onClose={()=>{}}/>);
  fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);const a=document.querySelector('[data-exercise="back-squat"]'),shut=within(a).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(shut)fireEvent.click(shut);
  expect((await within(a).findByTestId('eased-word')).textContent).toBe('First time, on an easier day. Start light and stay light.');
+});
+it('the easy reps before a throw are gentle throws, not a "lighter working weight"',()=>{
+ const block=id=>({id,rampPrep:[{seconds:90,reps:4,cue:'Use a much lighter load than intended work, practise the movement and recover; increase only when comfortable.'}]});
+ render(<RampGuide block={block('ball-chest')}/>);expect(screen.getByLabelText('Before work sets').textContent).toMatch(/4 easy reps: gentle throws with the same light ball/);cleanup();
+ render(<RampGuide block={block('goblet')}/>);expect(screen.getByLabelText('Before work sets').textContent).toMatch(/4 easy reps: much lighter than your working weight/);
 });
