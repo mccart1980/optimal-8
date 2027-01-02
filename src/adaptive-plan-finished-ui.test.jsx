@@ -3,7 +3,8 @@ import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
 import {AdaptiveAthleteToday,AdaptiveProgressPanel,workSaid} from './adaptive-athlete-ui.jsx';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
-import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession} from './adaptive-ledger.js';
+import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
+import {lastNormalSession} from './adaptive-last-normal.js';
 
 /* THE WHOLE TWELVE WEEKS (Claude, 2 January 2027). Invented athletes trained a full plan through the real screens;
    these are the places the screens let them down. Display only: no dose, weight rule or saved record is changed. */
@@ -11,7 +12,7 @@ const input={id:'season',version:1,start:'2026-12-28',age:30,days:['mon','wed','
 const plan=()=>({...appendAdaptivePlan(emptyAdaptiveLedger(),input,{today:'2026-12-28',confirmed:true}),screening:{date:'2026-12-28',status:'no-concerns'}});
 const show=(l,today,more={})=>render(<AdaptiveAthleteToday ledger={l} today={today} athlete={{age:30}} view="today" openSetup={()=>{}} onCommit={async()=>{}} {...more}/>);
 const train=(l,date,kg)=>{let out=beginAdaptiveSession(l,date,{today:date,readiness:'G',cleared:true});const s=adaptiveDay(out,date).session;
- for(const b of out.sessions[s.id].dose.blocks)if(b.sets)for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg,reps:b.reps?.[1]??null,rir:b.effort?.min??3,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});else if(!b.intervals)out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:b.minutes*60,completed:true});
+ for(const b of out.sessions[s.id].dose.blocks)if(b.sets)for(let i=0;i<b.sets;i++)out=logAdaptiveSet(out,s.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:kg,reps:b.reps?.[1]??null,rir:b.effort?.min??3,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});else if(b.intervals)for(let i=0;i<b.intervals.count;i++)out=logAdaptiveInterval(out,s.id,{exerciseId:b.id,index:i,workSeconds:b.intervals.workSeconds,recoverySeconds:i===b.intervals.count-1?0:b.intervals.restSeconds,completed:true});else out=logAdaptiveBlock(out,s.id,{exerciseId:b.id,seconds:b.minutes*60,completed:true});
  try{return completeAdaptiveSession(out,s.id);}catch{return stopAdaptiveSession(out,s.id,'time');}};
 afterEach(cleanup);
 
@@ -34,18 +35,25 @@ it('a cardio day says what was done, not "0 sets logged"; a lifting day still co
  const g=train(plan(),lift.date,60);expect(workSaid(g.sessions[lift.id])).toMatch(/^\d+ sets logged$/);
  const empty=beginAdaptiveSession(plan(),lift.date,{today:lift.date,readiness:'G',cleared:true});expect(workSaid(empty.sessions[lift.id])).toBe('0 sets logged');
 });
-it('after a lighter week, where no weight is given, the full session before it is on the card as a record',()=>{
- const weeks=plan().plans[0].weeks,light=weeks.find(w=>w.phase==='recovery').week;let l=plan();
+it('after a lighter week, where no weight is given, the full session before it is on that card as a record, and on no other',async()=>{
+ const weeks=plan().plans[0].weeks,light=weeks.find(w=>w.phase==='recovery').week,day=weeks.find(w=>w.week===light+1).sessions[0];let l=plan();
  for(const w of weeks.filter(w=>w.week<=light))for(const s of w.sessions)l=train(l,s.date,w.week===light?54:60);
- const seen=[];
- for(const s of weeks.find(w=>w.week===light+1).sessions){
-  const now=beginAdaptiveSession(l,s.date,{today:s.date,readiness:'G',cleared:true});render(<AdaptiveWorkoutPanel ledger={now} session={s} athleteGate={{cleared:true,level:'G'}} today={s.date} onChange={async()=>({})} onClose={()=>{}}/>);fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
-  // one exercise is open at a time, so look at each in turn
-  const cards=s.blocks.filter(b=>b.sets).length;for(let i=0;i<cards;i++){const shut=screen.getAllByRole('article').filter(a=>within(a).queryByRole('button',{name:/^(LOG \d+ SETS?|HIDE DETAILS)$/}))[i],open=shut&&within(shut).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(open)fireEvent.click(open);
-   const x=screen.queryByTestId('last-full-session');if(!x||seen.includes(x.textContent+s.date+i))continue;const box=x.closest('[aria-label="Previous exercise record"]');seen.push(x.textContent+s.date+i);
-   expect(box.textContent).toMatch(/Last time · .*54 kg/);expect(x.textContent).toMatch(/^That was a lighter day\. Last full session · \d+ \w+ · 60 kg × .*That’s your record, not a target for today\.$/);
-   // a record, never advice: the line that says what to do today carries no weight
-   expect(box.querySelector('strong').textContent).not.toMatch(/\d kg/);}
-  cleanup();l=train(l,s.date,60);}
- expect(seen.length).toBeGreaterThan(0);
+ l=beginAdaptiveSession(l,day.date,{today:day.date,readiness:'G',cleared:true});
+ // the case itself, before any screen: the squat has no weight today and a full 60 kg session behind a 54 kg lighter one
+ const squat=day.blocks.find(b=>b.id==='back-squat'),row=day.blocks.find(b=>b.id==='chest-row'),ask=b=>adaptiveProgressionAdvice(l,b.id,day.date,b,{readiness:'G',increment:null});
+ expect(Object.values(l.sessions).every(r=>!['pain','illness','other'].includes(r.stopReason)&&r.readiness==='G'&&r.dose.actualDose==='normal'&&r.dose.returningAfterBreak!==true)).toBe(true);
+ const last=adaptivePreviousContext(l,'back-squat',day.date),full=lastNormalSession(l,squat,day.date);
+ expect([day.date,last.date,last.sets.map(x=>x.weight)]).toEqual(['2027-01-25','2027-01-18',[54]]);expect(full.date).toBe('2027-01-11');expect(full.sets.length).toBeGreaterThan(0);expect(full.sets.every(x=>x.weight===60)).toBe(true);
+ expect(ask(squat).suggestion).toBeNull();expect(ask(squat).guide).toBeUndefined();
+ // the row does get a weight today, so its card must not show the older session
+ expect(ask(row).suggestion.kg).toBe(60);expect(lastNormalSession(l,row,day.date)).not.toBeNull();
+ render(<AdaptiveWorkoutPanel ledger={l} session={day} athleteGate={{cleared:true,level:'G'}} today={day.date} onChange={async()=>({})} onClose={()=>{}}/>);
+ // the cards are drawn only once the workout has been resumed
+ fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);
+ const card=async id=>{const a=document.querySelector('[data-exercise="'+id+'"]');expect(a).not.toBeNull();const shut=within(a).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(shut)fireEvent.click(shut);await within(a).findByLabelText('Previous exercise record');return a;};
+ const a=await card('back-squat'),line=within(a).getByTestId('last-full-session'),box=line.closest('[aria-label="Previous exercise record"]');
+ expect(box.textContent).toMatch(/Last time · 18 Jan · 54 kg/);expect(line.textContent).toMatch(/^That was a lighter day\. Last full session · 11 Jan · 60 kg × .*That’s your record, not a target for today\.$/);
+ // a record, never advice: the line that says what to do today carries no weight
+ expect(box.querySelector('strong').textContent).toBe('Start light and find today’s weight.');
+ const b=await card('chest-row');expect(b.textContent).toMatch(/Today: 60 kg again/);expect(within(b).queryByTestId('last-full-session')).toBeNull();
 });
