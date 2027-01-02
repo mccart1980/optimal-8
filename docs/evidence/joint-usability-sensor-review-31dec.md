@@ -1,8 +1,0 @@
-# 31 December joint usability and sensor follow-up
-Base: Claude usability candidate f85b4408c6b8510bd7c236b35d2999d086cca7dc, descendant of the released HRV-validation candidate 1033ec4. Exact base regression, iPhone bundle and unsigned archive runs passed.
-- Preserve the comparison export and HRV calculation; the displayed numbers are not yet physically validated.
-- Watch status requires a matching active heart-rate capture, fresh valid sample and no storage fault. No sample and stale receipt are not confirmation of a stop. Source and workout identifiers remain isolated.
-- Morning/measurement copy is shorter; Settings keeps source controls visible and folds connection/distance tests. No training prescription changed.
-- Youth daily transient answers reset on day/plan/session change. General health expiry gates learning and completed writes, independently of the head-injury and daily illness/pain safeguards. Supervision and release review remain necessary.
-- A fixed deferred interval can start a separate linked capture after the gym session is completed, an explicit new readiness confirmation and a saved actual start. Morning records are not reused. No automatic Apple Fitness export for the later block. On a restart/restored record the app cannot initiate a new capture without the original current-run confirmed start. A missing signal creates no invented heart rate.
-- Synthetic fixture: morning 09:00–10:30; later 14:30. Unit UI test uses stand-in bridge, proves distinct workout identity, independent bounds and unchanged morning workout/diary. Built bundle journey verifies no-signal fallback. Actual iPhone, Watch, strap, VoiceOver and HRV reference comparison remain separate physical checks.
