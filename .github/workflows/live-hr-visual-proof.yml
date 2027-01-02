@@ -42,10 +42,16 @@ jobs:
           window.budget=()=>{const start=performance.now();let f=null;for(let i=0;i<2000;i++)f=liveTracePointFrame(f,{...base,now:now+i*200,point:{at:now+i*200,bpm:70+i%20,segment:0},fresh:true});return {elapsedMs:performance.now()-start,points:f.points.length,limit:LIVE_TRACE_LIMIT}};
           createRoot(document.getElementById('root')).render(<Fixture/>);
           JSX
-          npx vite --host 127.0.0.1 --port 4178 --strictPort > "$RUNNER_TEMP/live-hr-proof/server.log" 2>&1 &
+          cat > live-trace-proof.config.mjs <<'CONFIG'
+          import {defineConfig} from 'vite';
+          import react from '@vitejs/plugin-react';
+          export default defineConfig({plugins:[react()],base:'/',build:{outDir:'live-trace-dist',rolldownOptions:{input:'live-trace-proof.html'}}});
+          CONFIG
+          npx vite build --config live-trace-proof.config.mjs --mode native
+          python3 -m http.server 4178 --bind 127.0.0.1 --directory live-trace-dist > "$RUNNER_TEMP/live-hr-proof/server.log" 2>&1 &
           server=$!
-          trap 'kill "$server" || true; rm -f live-trace-proof.html live-trace-proof.jsx' EXIT
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4178/optimal-8/live-trace-proof.html >/dev/null && break; sleep 1; done
+          trap 'kill "$server" || true; rm -f live-trace-proof.html live-trace-proof.jsx live-trace-proof.config.mjs' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4178/live-trace-proof.html >/dev/null && break; sleep 1; done
           cat > "$RUNNER_TEMP/live-hr-proof.mjs" <<'NODE'
           import assert from 'node:assert/strict';
           import {writeFileSync} from 'node:fs';
@@ -56,7 +62,7 @@ jobs:
           try{
            for(const width of [320,375,430]){
             const page=await browser.newPage({viewport:{width,height:800},isMobile:true,deviceScaleFactor:2,hasTouch:true,reducedMotion:'reduce'});
-            await page.goto('http://127.0.0.1:4178/optimal-8/live-trace-proof.html');await page.getByTestId('live-hr-plot').waitFor();
+            await page.goto('http://127.0.0.1:4178/live-trace-proof.html');await page.getByTestId('live-hr-plot').waitFor();
             const layout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,panel:document.querySelector('[data-testid=live-hr-trace]').getBoundingClientRect().width,animation:getComputedStyle(document.querySelector('[data-testid=live-hr-new-point]')).animationName,segments:document.querySelectorAll('[data-testid=live-hr-plot] polyline').length}));
             assert.equal(layout.width,width);assert.equal(layout.scroll,width);assert.ok(layout.panel<=width);assert.equal(layout.animation,'none');assert.equal(layout.segments,2);
             await page.screenshot({path:process.env.RUNNER_TEMP+'/live-hr-proof/width-'+width+'.png'});
