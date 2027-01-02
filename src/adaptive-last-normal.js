@@ -52,6 +52,9 @@ export function easedWord(ledger,previous,block,date){
  if(now.dose?.phase==='recovery')return on(ledger,previous.date)?.dose?.phase==='recovery'?'Lighter week: no more than last time.':'Lighter week: go lighter than last time.';
  return null;
 }
+export function firstOnEasedDay(ledger,block,date){
+ const d=on(ledger,date)?.dose;return !!d&&!block.unloaded&&block.effort?.method==='rir'&&!!block.reps&&['strength','accessory'].includes(block.kind)&&(d.actualDose==='reduced'||d.returningAfterBreak===true||d.phase==='recovery');
+}
 // The saved note of an eased day is written for coaches. The same note in the athlete's words; any other is left alone.
 const PLAIN={'Reduce the work and keep rest periods; hold progression.':'Fewer sets than planned, with the same rests. Don’t add weight today.','Return-to-training period: about half the work sets (at least one where retained), no high-intensity work, keep rest and use easier loads. Hold progression.':'You’re easing back in: about half the sets, lighter weights, nothing hard. Don’t add weight yet.'};
 export const plainNote=note=>PLAIN[note]||note;

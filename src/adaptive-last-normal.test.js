@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
-import {lastNormalSession,fullButDifferent,whyUnderLastTime,easedWord,plainNote} from './adaptive-last-normal.js';
+import {lastNormalSession,fullButDifferent,whyUnderLastTime,easedWord,firstOnEasedDay,plainNote} from './adaptive-last-normal.js';
 const start='2026-12-28',plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'full',version:1,start,age:30,days:['mon','thu'],minutes:60,priority:'strength',experience:'some',equipment:['barbell','rack','bench-adjustable','dumbbells','trapbar','space'],combat:{}},{today:start,confirmed:true});
 const all=l=>l.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase,week:w.week})));
 const train=(l,date,kg,{readiness='G',stop=null,returning=false}={})=>{
@@ -85,6 +85,10 @@ it('an eased day says one true thing about the weight, in words and never a numb
  // nothing on a normal day, with no record, or where there is no weight to speak of
  expect(word(begin(some,last),last)).toBe(null);expect(easedWord(begin(some,last,{readiness:'Y'}),null,b,last)).toBe(null);expect(easedWord(begin(some,last,{readiness:'Y'}),adaptivePreviousContext(some,t.lift,last),{...b,unloaded:true},last)).toBe(null);
  for(const w of ['Lighter week: go lighter than last time.','Easier today: no more than last time.'])expect(w).not.toMatch(/\d/);
+});
+it('a lift done for the first time on an eased day is told to start light; on a normal day the usual guidance stands',()=>{
+ const t=story(),b=lift(t),d=t.normal[0].date,at=(o={})=>beginAdaptiveSession(t.l,d,{today:d,readiness:o.readiness||'G',cleared:true,returningAfterBreak:o.back===true});
+ expect(firstOnEasedDay(at({readiness:'Y'}),b,d)).toBe(true);expect(firstOnEasedDay(at({back:true}),b,d)).toBe(true);expect(firstOnEasedDay(at(),b,d)).toBe(false);expect(firstOnEasedDay(t.l,b,d)).toBe(false);expect(firstOnEasedDay(at({readiness:'Y'}),{...b,unloaded:true},d)).toBe(false);
 });
 it('the saved note of an eased day is shown in plain words, and nothing saved is changed',()=>{
  const t=story(),d=t.normal[1].date,l=train(t.l,t.normal[0].date,60);

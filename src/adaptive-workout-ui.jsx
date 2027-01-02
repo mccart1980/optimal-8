@@ -26,7 +26,7 @@ import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {dayHelp} from './adaptive-day-help.js';
 import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {resumeState} from './adaptive-resume.js';
-import {lastNormalSession,fullButDifferent,whyUnderLastTime,easedWord,plainNote} from './adaptive-last-normal.js';
+import {lastNormalSession,fullButDifferent,whyUnderLastTime,easedWord,firstOnEasedDay,plainNote} from './adaptive-last-normal.js';
 import {markAdaptiveShort,clearAdaptiveShort,finishAdaptiveShort,swapAdaptiveBlockToday,unswapAdaptiveBlockToday} from './adaptive-records.js';
 import {kitSwapFor,plannedLiftView,standInDayBefore,kitSwapCreation,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 import {shortPlan,shortSessionDone} from './adaptive-short-session.js';
@@ -121,6 +121,8 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'unconfirmed-sets':'Your previous sets did not establish a reliable working weight. Start light, keep the requested reps in hand and log your actual weight, reps and effort. Do not force an increase.'
  }[context];
  const why={minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta};
+ // a lift done for the first time on an eased day had no word about the weight at all
+ if(!previous&&!readOnly&&!standIn&&!contextText&&!guideText&&firstOnEasedDay(ledger,block,date))return <div aria-label="Starting load guidance"><p style={{color:C.chalk}}><strong data-testid="eased-word">First time, on an easier day. Start light and stay light.</strong></p></div>;
  if(!previous)return !readOnly&&(contextText||guideText)?<div aria-label="Starting load guidance"><p style={{color:C.chalk}}><strong data-testid={guideShort?'load-guide':undefined}>{guideShort?'First time. '+guideShort[0].toUpperCase()+guideShort.slice(1)+'.':startShort[context]||'Start light and find today’s weight.'}</strong></p><details><summary style={why}>How to find your weight</summary><p>{guideText||contextText}</p></details></div>:null;
  const microStep=suggestion?.kg>0?Math.floor(suggestion.kg*5+1e-8)/100:0;
  const microAdvice=microStep>=0.01?` If the equipment safely allows it, confirm a change of ${microStep} kg or less (5% of this logged load, rounded down). Otherwise keep this load and review with a coach.`:' Otherwise keep this load and review a suitable alternative with a coach.';

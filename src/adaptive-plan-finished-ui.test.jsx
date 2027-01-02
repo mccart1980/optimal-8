@@ -65,3 +65,8 @@ it('an eased day has one line on the card about the weight, and its note is in p
   const a=document.querySelector('[data-exercise="back-squat"]'),shut=within(a).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(shut)fireEvent.click(shut);await within(a).findByLabelText('Previous exercise record');
   expect(within(a).getByTestId('eased-word').textContent).toBe(line);expect(screen.getByText(note)).toBeTruthy();expect(document.body.textContent).not.toMatch(/old progression/);cleanup();}
 });
+it('a first-ever lift on an eased day is told to start light',async()=>{
+ const day=plan().plans[0].weeks[0].sessions[0],l=beginAdaptiveSession(plan(),day.date,{today:day.date,readiness:'Y',cleared:true});render(<AdaptiveWorkoutPanel ledger={l} session={day} athleteGate={{cleared:true,level:'Y'}} today={day.date} onChange={async()=>({})} onClose={()=>{}}/>);
+ fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);const a=document.querySelector('[data-exercise="back-squat"]'),shut=within(a).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(shut)fireEvent.click(shut);
+ expect((await within(a).findByTestId('eased-word')).textContent).toBe('First time, on an easier day. Start light and stay light.');
+});
