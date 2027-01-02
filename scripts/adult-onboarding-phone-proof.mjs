@@ -65,34 +65,19 @@ try{
    await ready.getByRole('button',{name:'SAVE READINESS CHECK'}).click();await day.getByText('Ready for the planned session.').first().waitFor();
    const open=day.getByRole('button',{name:/^(OPEN WORKOUT|CARRY ON)/});if(await open.count())await open.first().click();
    await day.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();
-   const workout=page.getByRole('region',{name:'Adaptive workout'});await workout.getByText(/\\d+ of \\d+ exercises logged/).first().waitFor();
+   const workout=page.getByRole('region',{name:'Adaptive workout'});await workout.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
    const active=()=>Object.values(p.record('o8s-adaptive-ledger').ledger.sessions).find(x=>x.status==='started');
    const block=active().dose.blocks.find(x=>x.sets);assert.ok(block,'first workout has no set fixture');
    const card=workout.locator('article').filter({has:page.getByRole('heading',{name:exerciseTitle(block),exact:true})}).first();
-   if(!await card.getByRole('button',{name:'HIDE DETAILS'}).count())await card.getByRole('button',{name:/^LOG (\\d+ SETS?|INTERVALS|TIME)$/}).first().click();
+   if(!await card.getByRole('button',{name:'HIDE DETAILS'}).count())await card.getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();
    const field=card.locator('fieldset').first(),value=block.reps?block.reps[1]:block.holdSeconds||block.distanceM;
    if(block.reps&&!block.unloaded)await field.locator('input').first().fill('5');
-   await field.getByLabel(new RegExp(block.reps?'Reps({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true,firstWorkoutLoggedAndReopened:true});
-  }finally{await p.context?.close();}
- }
- console.log(JSON.stringify({passed:true,results},null,2));if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'adult-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));}
-}finally{await browser.close();app.close();}
-:block.holdSeconds?'Seconds held({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true});
-  }finally{await p.context?.close();}
- }
- console.log(JSON.stringify({passed:true,results},null,2));if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'adult-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));}
-}finally{await browser.close();app.close();}
-:'Metres carried({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true});
-  }finally{await p.context?.close();}
- }
- console.log(JSON.stringify({passed:true,results},null,2));if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'adult-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));}
-}finally{await browser.close();app.close();}
-)).fill(String(value));
+   await field.getByLabel(new RegExp(block.reps?'Reps$':block.holdSeconds?'Seconds held$':'Metres carried$')).fill(String(value));
    const rir=field.getByLabel(/RIR$/);if(await rir.count())await rir.fill(String(block.effort?.min||3));
    await field.getByRole('button',{name:'LOG SET'}).click();await field.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();
    const record=structuredClone(active());assert.equal(Object.keys(record.sets).length,1);await p.shot('first-saved-set');
    page=await p.reopen();assert.deepEqual(p.record('o8s-adaptive-ledger').ledger.sessions[record.id].sets,record.sets);assert.deepEqual(p.problems,[]);
-   results.push({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true});
+   results.push({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true,firstWorkoutLoggedAndReopened:true});
   }finally{await p.context?.close();}
  }
  console.log(JSON.stringify({passed:true,results},null,2));if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'adult-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));}
