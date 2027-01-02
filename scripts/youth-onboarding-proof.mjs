@@ -25,7 +25,7 @@ async function setup(p,age,club){
  await click(g('Space').getByRole('button').first());await pick('Safe place to run','No');
  if(!club){await click(b('NEXT'),true);await shell.getByText(/Choose No equipment or select the equipment/).waitFor();await shell.getByText('4 of 6',{exact:true}).waitFor();}
  await click(b('No equipment'));await selected(b('No equipment'));await snapshot('04-kit');await click(b('NEXT'));
- await click(b('Use simpler options for unanswered movements'));await pick('Good push-ups','0');await selected(g('Good push-ups').getByRole('button',{name:'0'}));await snapshot('05-movements');await click(b('NEXT'));
+ await click(b('Use simpler options for unanswered movements'));await pick('Good push-ups','0');await selected(g('Good push-ups').getByRole('button',{name:'0',exact:true}));await snapshot('05-movements');await click(b('NEXT'));
  assert.equal(await shell.getByRole('button',{name:/none apply/i}).count(),0);
  for(const q of HEALTH)await pick(q.ask,'No');await pick('Head knock','No');
  if(!club){await pick(HEALTH[0].ask,'Yes',true);await click(b('SEE MY PLAN'),true);await shell.getByRole('alert').waitFor();assert.equal(await b('USE THIS PLAN').count(),0);await pick(HEALTH[0].ask,'No',true);}
