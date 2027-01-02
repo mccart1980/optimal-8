@@ -27,13 +27,17 @@ export function AthleteIdentityEditor({value,onSave,setup=false,compact=false}){
  return <section data-testid="athlete-profile-editor" style={{background:C.card,border:"1px solid "+C.line,borderRadius:RAD.l,padding:16,marginBottom:14}}>
   <Eye c={C.accent}>ATHLETE PROFILE</Eye>
   <h2 style={{...dsp,fontSize:22,color:C.chalk,margin:"4px 0"}}>Start with you</h2>
-  <Note>{compact?"Age and training experience are needed for your plan. Choose your discipline if relevant. Body measurements and competition details can be added later.":"This shapes your plan. Skip anything you like."}</Note>
+  <Note>{compact?"Choose your lifting experience.":"This shapes your plan. Skip anything you like."}</Note>
   {!compact?gender:null}
   {field("age","Age (years)","number",{min:13,max:100})}
   {!compact?body:null}
-  <div style={{marginTop:14}}><Lab>Your discipline</Lab></div>
+  {compact?<details><summary style={{minHeight:44,padding:'10px 0'}}>Optional: discipline</summary>  <div style={{marginTop:14}}><Lab>Your discipline</Lab></div>
   <div role="group" aria-label="Discipline" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8}}>
   {DISCIPLINES.map(([id,label])=><button type="button" key={id} aria-pressed={d.discipline===id} style={choiceStyle(d.discipline===id)} onClick={()=>change({discipline:id})}>{label}</button>)}</div>
+</details>:<>  <div style={{marginTop:14}}><Lab>Your discipline</Lab></div>
+  <div role="group" aria-label="Discipline" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8}}>
+  {DISCIPLINES.map(([id,label])=><button type="button" key={id} aria-pressed={d.discipline===id} style={choiceStyle(d.discipline===id)} onClick={()=>change({discipline:id})}>{label}</button>)}</div>
+</>}
   <div style={{marginTop:14}}><Lab>Training experience</Lab></div>
   <div role="group" aria-label="Training experience" style={{display:"grid",gap:6,marginTop:8}}>{EXPERIENCE.map(([id,label])=><button type="button" key={id} aria-pressed={d.experience===id} style={choiceStyle(d.experience===id)} onClick={()=>change({experience:id})}>{label}</button>)}</div>
   {compact?<details open={optionalOpen} onToggle={e=>setOptionalOpen(e.currentTarget.open)} style={{marginTop:12,borderTop:"1px solid "+C.line}}><summary style={{minHeight:48,padding:"12px 0",boxSizing:"border-box",cursor:"pointer",fontWeight:700}}>Optional: body measurements and competition category</summary>{gender}{body}{competition}</details>:competition}

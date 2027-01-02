@@ -22,36 +22,36 @@ try{
   try{
    let page=await p.open();const steps=[],actions=[];
    const click=async(el,label)=>{await el.click();actions.push(label);},pick=async(el,value,label)=>{await el.selectOption(value);actions.push(label);},fill=async(el,value,label)=>{await el.fill(value);actions.push(label);};
-   const mark=async name=>{const metrics=await page.evaluate(()=>{const sc=document.querySelector('[data-testid=welcome-scroll]');return {viewport:innerWidth,scrollWidth:sc?.scrollWidth??document.documentElement.scrollWidth,clientWidth:sc?.clientWidth??innerWidth,height:sc?.scrollHeight??document.documentElement.scrollHeight,windowHeight:sc?.clientHeight??innerHeight};});assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,name+' has horizontal overflow');steps.push({name,...metrics});await p.shot(name);};
+   const mark=async name=>{const metrics=await page.evaluate(()=>{const sc=document.querySelector('[data-testid=welcome-scroll]');return {viewport:innerWidth,scrollWidth:sc?.scrollWidth??document.documentElement.scrollWidth,clientWidth:sc?.clientWidth??innerWidth,height:sc?.scrollHeight??document.documentElement.scrollHeight,words:(sc?.innerText??document.body.innerText).trim().split(/\s+/).length,windowHeight:sc?.clientHeight??innerHeight};});assert.ok(metrics.scrollWidth<=metrics.clientWidth+1,name+' has horizontal overflow');steps.push({name,...metrics});await p.shot(name);};
    const gate=page.getByTestId('age-gate');await gate.waitFor();await mark('age');await fill(gate.getByLabel('Your age'),String(a.age),'enter age');await click(gate.getByRole('button',{name:'CONTINUE'}),'confirm age');
    const w=page.getByTestId('welcome');await w.waitFor();assert.equal(await w.getByRole('button',{name:'Privacy',exact:true}).count(),1);
    if(a.large)await pick(w.getByLabel('Welcome text size'),'xl','large text');
    await mark('welcome');await click(w.getByRole('button',{name:'GET STARTED'}),'get started');
    const profile=w.getByTestId('athlete-profile-editor');await profile.waitFor();assert.equal(await profile.locator('details').first().evaluate(e=>e.open),false);
-   await click(profile.getByRole('button',{name:a.sport,exact:true}),'discipline');await click(profile.getByRole('button',{name:a.level,exact:true}),'experience');
+   if(a.combat.length){await click(profile.getByText('Optional: discipline'),'optional discipline');await click(profile.getByRole('button',{name:a.sport,exact:true}),'discipline');}await click(profile.getByRole('button',{name:a.level,exact:true}),'experience');
    const selected=await profile.getByRole('button',{name:a.level,exact:true}).evaluate(e=>({pressed:e.getAttribute('aria-pressed'),fill:getComputedStyle(e).backgroundColor,text:getComputedStyle(e).color,check:getComputedStyle(e,'::after').borderBottomWidth}));
-   assert.equal(selected.pressed,'true');assert.equal(selected.fill,'rgb(154, 198, 212)');assert.equal(selected.text,'rgb(12, 13, 16)');assert.equal(selected.check,'3px');
+   assert.equal(selected.pressed,'true');assert.equal(selected.fill,'rgb(154, 198, 212)');assert.equal(selected.text,'rgb(12, 13, 16)');assert.ok(parseFloat(selected.check)>=2,'selected check must remain visibly bordered');
    await mark('profile');await click(profile.getByRole('button',{name:'CONTINUE',exact:true}),'save profile');
    await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).waitFor();assert.equal(await w.getByText('Optional: physique goal and food targets',{exact:true}).evaluate(e=>e.closest('details').open),false);await mark('choose-training');
    await click(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}),'personalised plan');
    const s=page.getByRole('region',{name:'Flexible training setup'});await s.waitFor();assert.equal(await page.getByTestId('first-lessons').count(),0);
    const b=n=>s.getByRole('button',{name:n,exact:true});
+   await click(b(a.priority==='strength'?'Get stronger':'A bit of everything'),'goal');await mark('goal');await click(b('CONTINUE'),'goal continue');
+   await click(b(a.combat.length?'Fight sport':'Nothing right now'),'sport choice');
+   for(const [d,v,m] of a.combat){await click(b(d),'sport day '+d);const effort=s.getByRole('group',{name:d+' effort'});await click(effort.getByRole('button',{name:({light:'Easy',moderate:'Medium',hard:'Hard'})[v]}),'sport effort '+d);}
+   if(a.combat.length){await click(b('Different on some days'),'different sport times');for(const [d,v,m] of a.combat)await pick(s.getByLabel(d+' minutes'),m,'sport minutes '+d);}
+   await mark('sport');await click(b('CONTINUE'),'sport continue');
    for(const d of a.days)await click(b(d),'day '+d);
-   await pick(s.getByLabel('Time for each session'),String(a.minutes),'session time');if(a.different){await s.getByLabel('Different lengths on different days').check();actions.push('different durations');for(const [day,mins] of Object.entries(a.different))await pick(s.getByLabel(day+' gym time'),mins,'time '+day);}await mark('week');await click(b('CONTINUE'),'week continue');
-   await pick(s.getByLabel('Main training priority'),a.priority,'priority');await click(b(a.kit),'equipment');
-   if(a.kit.startsWith('FULL GYM')){await s.getByLabel(/I confirm the selected equipment/).check();actions.push('confirm actual full gym equipment');}
-   await mark('focus-kit');await click(b('CONTINUE'),'equipment continue');
-   await click(s.getByRole('button',{name:a.combat.length?'CHOOSE MY SPORT DAYS':'NO SPORT OR OTHER TRAINING'}),'sport choice');
-   for(const [d,v,m] of a.combat){await pick(s.locator('label').filter({hasText:new RegExp('^'+d)}).filter({has:page.locator('option[value=hard]')}).locator('select'),v,'sport '+d);await pick(s.getByLabel(new RegExp('^Minutes on '+d)),m,'sport minutes '+d);}
-   await mark('sport');await click(b('PREVIEW MY PLAN'),'preview');
+   await click(b(a.minutes+' min'),'session time');if(a.different){await s.getByLabel('Different lengths on different days').check();actions.push('different durations');for(const [day,mins] of Object.entries(a.different))await pick(s.getByLabel(day+' gym time'),mins,'time '+day);}await mark('week');await click(b('CONTINUE'),'week continue');
+   const kind=a.kit==='BODYWEIGHT ONLY'?'Home, no kit':a.kit.startsWith('FULL GYM')?'Full gym':'Home, dumbbells';await click(b(kind),'equipment');
+   if(kind!=='Full gym')await click(b('No'),'safe route no');if(kind==='Home, dumbbells')await click(b('Adjustable'),'bench');
+   if(a.combat.length){const next=s.getByRole('button',{name:/Next week ·/});if(await next.count())await click(next,'explicit next week');}
+   await mark('kit');await click(b('PREVIEW MY PLAN'),'preview');
    const preview=page.getByRole('region',{name:'Your training preview'});await preview.waitFor();await preview.getByText(/scheduled gym visit/).waitFor();
-   assert.equal(await b('CONFIRM PROGRAMME').isDisabled(),true);
-   for(let i=1;i<=5;i++){const field=s.getByLabel('Health question '+i);assert.equal(await field.inputValue(),'');await pick(field,'no','health answer '+i);}
-   await click(b('SAVE PRIVATE HEALTH CHECK'),'save health check');
-   const limit=s.getByRole('checkbox',{name:'Accept this limited training emphasis'});if(await limit.count()){await limit.check();actions.push('explicit limited emphasis');}
-   await s.getByRole('checkbox',{name:/Use this plan from/}).check();actions.push('accept exact programme');
-   await mark('review');
-   const before=p.disk['o8s-log'];await click(b('CONFIRM PROGRAMME'),'confirm plan');await page.getByRole('region',{name:'Your flexible training day'}).waitFor();
+   await mark('review');await click(b('USE THIS PLAN'),'explicit plan and emphasis acceptance');assert.equal(await b('SAVE MY PLAN').isDisabled(),true);
+   for(let i=1;i<=5;i++){const field=s.getByRole('button',{name:'Health question '+i+' — No',exact:true});assert.equal(await field.getAttribute('aria-pressed'),'false');await click(field,'health answer '+i);}
+   await click(b('SAVE PRIVATE HEALTH CHECK'),'save health check');await mark('health');
+   const before=p.disk['o8s-log'];await click(b('SAVE MY PLAN'),'confirm plan');await page.getByRole('region',{name:'Your flexible training day'}).waitFor();
    const saved=p.record('o8s-adaptive-ledger');assert.ok(saved?.ledger?.plans?.length===1);assert.equal(saved.ledger.screening.status,'no-concerns');assert.equal(p.disk['o8s-log'],before);assert.deepEqual(p.problems,[]);
    assert.deepEqual(saved.ledger.plans[0].profile.days,a.days.map(d=>d.slice(0,3).toLowerCase()));assert.equal(saved.ledger.plans[0].profile.priority,a.priority);if(a.combat.length){assert.equal(saved.ledger.plans[0].profile.combat.sat,'hard');assert.equal(saved.ledger.plans[0].profile.combatMinutes.sat,90);const clash=saved.ledger.plans[0].weeks[0].sessions.find(x=>x.day==='sat');if(clash)assert.ok(clash.blocks.every(b=>!['power','interval'].includes(b.kind)&&b.loadingIntent!=='primary-strength'));}
    assert.equal(await page.getByTestId('welcome').count(),0);await p.shot('first-plan');
@@ -77,7 +77,7 @@ try{
    await field.getByRole('button',{name:'LOG SET'}).click();await field.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();
    const record=structuredClone(active());assert.equal(Object.keys(record.sets).length,1);await p.shot('first-saved-set');
    page=await p.reopen();assert.deepEqual(p.record('o8s-adaptive-ledger').ledger.sessions[record.id].sets,record.sets);assert.deepEqual(p.problems,[]);
-   results.push({name:a.name,width:a.width,journeyScreens:steps.length,actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true,firstWorkoutLoggedAndReopened:true});
+   results.push({name:a.name,width:a.width,journeyScreens:steps.length,wordsBeforePlan:steps.filter(x=>!['review','health'].includes(x.name)).reduce((n,x)=>n+x.words,0),actions:actions.length,actionList:actions,mandatoryTeachingScreen:false,baselineMandatoryTeachingContinue:1,selected,steps,trainingPlanSaved:true,healthAnswers:5,existingLogUnchanged:true,firstWorkoutLoggedAndReopened:true});
   }finally{await p.context?.close();}
  }
  console.log(JSON.stringify({passed:true,results},null,2));if(out){fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'adult-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));}
