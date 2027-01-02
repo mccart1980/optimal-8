@@ -5,7 +5,7 @@ name: Test a branch
 # deployed from here: only main deploys (deploy.yml).
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, media-pixel-proof-c9-jan2]
 
 permissions:
   contents: read

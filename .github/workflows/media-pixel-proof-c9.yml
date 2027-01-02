@@ -1,0 +1,61 @@
+name: Exact c9 decoded uniform film pixel audit (Linux only)
+on:
+  push:
+    branches: [media-pixel-proof-c9-jan2]
+    paths: ['.github/workflows/media-pixel-proof-c9.yml']
+permissions:
+  contents: read
+jobs:
+  pixel-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: c9cbbf0579d3fe811675101b5eb80478715442fb
+          persist-credentials: false
+      - name: Verify exact source and install Ubuntu FFmpeg
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c9cbbf0579d3fe811675101b5eb80478715442fb"
+          git rev-parse HEAD
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Check actual decoded asset streams and distinguish static holds from moving pixels
+        run: |
+          command -v ffprobe
+          command -v ffmpeg
+          python3 - <<'PY'
+          import json, subprocess, collections, hashlib
+          from pathlib import Path
+          root=Path("public/uniform")
+          files=sorted(root.rglob("*.mp4"))
+          assert len(files)>100
+          manifest=json.loads(Path("src/studio-uniform-sha.json").read_text())
+          rows=[]
+          for f in files:
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==manifest["uniform/"+str(f.relative_to(root))],str(f)
+              metadata=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(f)]))
+              videos=[s for s in metadata["streams"] if s["codec_type"]=="video"]
+              if len(videos)!=1: raise ValueError(f"{f}: expected single video stream")
+              v=videos[0]
+              duration=float(v.get("duration") or metadata["format"]["duration"])
+              if not duration>0: raise ValueError(f"{f}: no positive duration")
+              raw=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-i",str(f),"-vf","fps=2,scale=64:64:flags=area,format=gray","-an","-f","rawvideo","-"])
+              if not raw:
+                  raw=subprocess.check_output(["ffmpeg","-v","error","-threads","1","-i",str(f),"-vf","scale=64:64:flags=area,format=gray","-frames:v","1","-an","-f","rawvideo","-"])
+              if len(raw)%4096 or len(raw)<4096: raise ValueError(f"{f}: no decoded sample frame")
+              frames=[raw[i:i+4096] for i in range(0,len(raw),4096)]
+              adjacent=[sum(abs(x-y) for x,y in zip(a,b))/4096 for a,b in zip(frames,frames[1:])]
+              rows.append({"path":str(f.relative_to(root)),"codec":v.get("codec_name"),"pixelFormat":v.get("pix_fmt"),"size":[v.get("width"),v.get("height")],"rate":v.get("avg_frame_rate"),"duration":round(duration,3),"audioStreams":sum(s["codec_type"]=="audio" for s in metadata["streams"]),"sampleFrames":len(frames),"sampleUnique":len(set(frames)),"peakAdjacentGrayMAE":round(max(adjacent,default=0),3)})
+          # This measures decoded pixel change only, not biomechanics or user-visible playback.
+          # Held positions may intentionally be static; report candidates for visual review instead of declaring faults.
+          print(json.dumps({"sampleMethod":"ffmpeg 2 fps at 64x64 grayscale; max adjacent pixel mean absolute error, not biomechanics","films":len(rows),"codecs":dict(collections.Counter(r["codec"] for r in rows)),"pixelFormats":dict(collections.Counter(r["pixelFormat"] for r in rows)),"sizes":dict(collections.Counter("x".join(map(str,r["size"])) for r in rows)),"rates":dict(collections.Counter(r["rate"] for r in rows)),"audioStreams":sum(r["audioStreams"] for r in rows),"nearStatic":[r for r in rows if r["peakAdjacentGrayMAE"]<0.5]},indent=2))
+          Path("uniform-media-audit.json").write_text(json.dumps(rows,indent=2))
+          
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uniform-stream-and-pixel-audit
+          path: uniform-media-audit.json
+          retention-days: 7
