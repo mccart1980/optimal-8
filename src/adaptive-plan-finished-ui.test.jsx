@@ -57,3 +57,11 @@ it('after a lighter week, where no weight is given, the full session before it i
  expect(box.querySelector('strong').textContent).toBe('Start light and find today’s weight.');
  const b=await card('chest-row');expect(b.textContent).toMatch(/Today: 60 kg again/);expect(within(b).queryByTestId('last-full-session')).toBeNull();
 });
+it('an eased day has one line on the card about the weight, and its note is in plain words',async()=>{
+ const first=plan().plans[0].weeks[0].sessions[0],day=plan().plans[0].weeks[1].sessions[0];const done=train(plan(),first.date,60);
+ for(const [o,line,note] of [[{readiness:'Y'},'Easier today: no more than last time.',/Fewer sets than planned, with the same rests/],[{readiness:'G',returningAfterBreak:true},'First weeks back: go lighter than last time.',/You’re easing back in/]]){
+  const l=beginAdaptiveSession(done,day.date,{today:day.date,cleared:true,...o});render(<AdaptiveWorkoutPanel ledger={l} session={day} athleteGate={{cleared:true,level:o.readiness,returning:o.returningAfterBreak===true}} today={day.date} onChange={async()=>({})} onClose={()=>{}}/>);
+  fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));await screen.findByText(/0 of \d+ exercises logged/);
+  const a=document.querySelector('[data-exercise="back-squat"]'),shut=within(a).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(shut)fireEvent.click(shut);await within(a).findByLabelText('Previous exercise record');
+  expect(within(a).getByTestId('eased-word').textContent).toBe(line);expect(screen.getByText(note)).toBeTruthy();expect(document.body.textContent).not.toMatch(/old progression/);cleanup();}
+});

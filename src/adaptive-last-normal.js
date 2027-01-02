@@ -21,6 +21,8 @@ export function lastNormalSession(ledger,block,date){
   const r=on(view,at.date),b=r?.dose.blocks.find(x=>x.id===exerciseId);
   if(!r||!b||(at.variant??null)!==variant)return null;   // the same form of the lift as today's, all the way back
   if(lighter(r)||r.status!=='completed'||at.sets.length!==b.sets||!at.sets.every(s=>s.weight>0))continue;
+  // only worth a line when it was heavier than what "Last time" already shows
+  if(!(Math.max(...at.sets.map(s=>s.weight))>Math.max(...last.sets.map(s=>s.weight||0))))return null;
   return clear(at.date)?{date:at.date,sets:at.sets}:null;
  }
  return null;
@@ -41,3 +43,15 @@ export function whyUnderLastTime(ledger,previous,suggestion,benchmarkDate,block)
  const said=block.restSeconds<was.restSeconds?'You rest less between sets today':block.sets>was.sets?'There are more sets today':block.reps?.[0]>was.reps?.[0]||block.reps?.[1]>was.reps?.[1]?'The reps are higher today':'Today’s sets are not the same as last time';
  return {said,date:benchmarkDate};
 }
+// On an eased day the app gives no weight, and the card used to say nothing at all under "Last time · 50 kg × 12".
+// This says the one thing that is always true of such a day, in words. It never gives a number.
+export function easedWord(ledger,previous,block,date){
+ const now=on(ledger,date);if(!now||!previous||block.unloaded||block.effort?.method!=='rir'||!previous.sets.some(s=>s.weight>0))return null;
+ if(now.dose?.returningAfterBreak===true)return 'First weeks back: go lighter than last time.';
+ if(now.dose?.actualDose==='reduced')return 'Easier today: no more than last time.';
+ if(now.dose?.phase==='recovery')return on(ledger,previous.date)?.dose?.phase==='recovery'?'Lighter week: no more than last time.':'Lighter week: go lighter than last time.';
+ return null;
+}
+// The saved note of an eased day is written for coaches. The same note in the athlete's words; any other is left alone.
+const PLAIN={'Reduce the work and keep rest periods; hold progression.':'Fewer sets than planned, with the same rests. Don’t add weight today.','Return-to-training period: about half the work sets (at least one where retained), no high-intensity work, keep rest and use easier loads. Hold progression.':'You’re easing back in: about half the sets, lighter weights, nothing hard. Don’t add weight yet.'};
+export const plainNote=note=>PLAIN[note]||note;

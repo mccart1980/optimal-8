@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
-import {lastNormalSession,fullButDifferent,whyUnderLastTime} from './adaptive-last-normal.js';
+import {lastNormalSession,fullButDifferent,whyUnderLastTime,easedWord,plainNote} from './adaptive-last-normal.js';
 const start='2026-12-28',plan=()=>appendAdaptivePlan(emptyAdaptiveLedger(),{id:'full',version:1,start,age:30,days:['mon','thu'],minutes:60,priority:'strength',experience:'some',equipment:['barbell','rack','bench-adjustable','dumbbells','trapbar','space'],combat:{}},{today:start,confirmed:true});
 const all=l=>l.plans[0].weeks.flatMap(w=>w.sessions.map(s=>({...s,phase:w.phase,week:w.week})));
 const train=(l,date,kg,{readiness='G',stop=null,returning=false}={})=>{
@@ -72,3 +72,23 @@ it('a weight under last time comes with its reason, and only when the reason is 
  expect(as({sets:2,reps:[5,8],restSeconds:120},{sets:2,reps:[6,10],restSeconds:120})).toBe('The reps are higher today');
  expect(as({sets:3,reps:[6,10],restSeconds:90},{sets:2,reps:[6,10],restSeconds:120})).toBe('Today’s sets are not the same as last time');
 });
+it('an eased day says one true thing about the weight, in words and never a number',()=>{
+ const t=story(),b=lift(t),last=t.normal.at(-1).date,day=t.easy[0].date,base=before(t);
+ const begin=(l,date,o={})=>beginAdaptiveSession(l,date,{today:date,readiness:o.readiness||'G',cleared:true,returningAfterBreak:o.back===true});
+ const word=(l,date)=>easedWord(l,adaptivePreviousContext(l,t.lift,date),b,date);
+ // the plan's lighter week: lighter than the full session, then no more than the lighter one
+ expect(word(begin(base,day),day)).toBe('Lighter week: go lighter than last time.');
+ const one=train(base,day,54);if(t.easy[1])expect(word(begin(one,t.easy[1].date),t.easy[1].date)).toBe('Lighter week: no more than last time.');
+ // an eased day and the first weeks back, in a normal week
+ const some=t.normal.slice(0,-1).reduce((a,s)=>train(a,s.date,60),t.l);
+ expect(word(begin(some,last,{readiness:'Y'}),last)).toBe('Easier today: no more than last time.');expect(word(begin(some,last,{back:true}),last)).toBe('First weeks back: go lighter than last time.');
+ // nothing on a normal day, with no record, or where there is no weight to speak of
+ expect(word(begin(some,last),last)).toBe(null);expect(easedWord(begin(some,last,{readiness:'Y'}),null,b,last)).toBe(null);expect(easedWord(begin(some,last,{readiness:'Y'}),adaptivePreviousContext(some,t.lift,last),{...b,unloaded:true},last)).toBe(null);
+ for(const w of ['Lighter week: go lighter than last time.','Easier today: no more than last time.'])expect(w).not.toMatch(/\d/);
+});
+it('the saved note of an eased day is shown in plain words, and nothing saved is changed',()=>{
+ const t=story(),d=t.normal[1].date,l=train(t.l,t.normal[0].date,60);
+ for(const o of [{readiness:'Y'},{readiness:'G',back:true}]){const s=beginAdaptiveSession(l,d,{today:d,readiness:o.readiness,cleared:true,returningAfterBreak:o.back===true}),note=Object.values(s.sessions).find(r=>r.date===d).dose.note;expect(note).toMatch(/old progression/);expect(plainNote(note)).toMatch(/Don’t add weight/);expect(plainNote(note)).not.toMatch(/progression|period|intensity|loads/);}
+ expect(plainNote('Something else.')).toBe('Something else.');expect(plainNote(undefined)).toBe(undefined);
+});
+it('the older full session is left out when it was no heavier than last time',()=>{const t=story();let l=before(t);for(const s of t.easy)l=train(l,s.date,60);expect(lastNormalSession(l,lift(t),t.after.date)).toBe(null);});
