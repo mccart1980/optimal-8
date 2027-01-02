@@ -2,6 +2,10 @@ import {registerPlugin} from '@capacitor/core';
 import {getSensorDiaryGeneration,saveWorkoutReading,saveWristTrialReading,saveBarSpeedReading} from './performance-lab/sensor-diary.js';
 const defaultBridge=()=>registerPlugin('FighterWatch');
 export const WATCH_MODES=['heart-rate','wrist-motion'];
+// An unstarted request is not a completed or interrupted set. An exact final receipt with zero
+// unresolved attempts may clear normally; only actual unfinished/ambiguous packets stay pending.
+export const unresolvedLinkedBar=c=>!!c?.workoutId&&((Number.isInteger(c.unresolvedBarAttempts)&&c.unresolvedBarAttempts>0)||(c.barProgress?.length||0)>0);
+export const unresolvedLinkedWrist=c=>c?.mode==='wrist-motion'&&unresolvedLinkedBar(c);
 export const STOPPED_WORKOUT_PHASES=['completed','cancelled','ended','closed','stopped'];
 // The Watch can drop out of live reach for a moment: wrist down, or a phone that has only just woken. The Fitness save needs
 // it live, and a plain stop throws the whole real workout away. So wait a few seconds for it. Never longer: a late save would

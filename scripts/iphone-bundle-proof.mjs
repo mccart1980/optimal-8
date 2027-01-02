@@ -75,7 +75,7 @@ const cardOf=(page,w,b)=>w.locator('article').filter({has:page.getByRole('headin
 const openCard=async art=>{if(!(await art.getByRole('button',{name:'HIDE DETAILS'}).count()))await art.getByRole('button',{name:/^LOG (\d+ SETS?|INTERVALS|TIME)$/}).first().click();};
 async function stopEarly(d){const f=d.locator('details').filter({hasText:'Stopping early?'}).first();if(!(await f.evaluate(e=>e.open)))await f.locator('summary').first().click();await d.getByLabel('End early and keep records').selectOption('time');await d.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'}).click();await d.getByText(/Ended early/).first().waitFor();}
 // Logs the whole workout as an athlete would. miss: leave this many sets out at the end.
-async function train(p,{kg=20,miss=0,stopAfter=null}={}){
+async function train(p,{kg=20,miss=0,stopAfter=null,prescribedReserve=false}={}){
  const page=p.page,d=await toWorkout(page);
  await d.getByRole('button',{name:/^(START|RESUME) WORKOUT$/}).click();const w=region(page,'Adaptive workout');await w.getByText(/\d+ of \d+ exercises logged/).first().waitFor();
  const rec=()=>Object.values(ledger(p).sessions).find(s=>s.status==='started');
@@ -87,7 +87,7 @@ async function train(p,{kg=20,miss=0,stopAfter=null}={}){
    const f=art.locator('fieldset').nth(i),name=n=>f.getByLabel(n);
    if(b.reps&&!b.unloaded){const wt=f.locator('input').first();await wt.fill(String(b.unilateral?kg/2:kg));}
    const want=b.reps?b.reps[1]:b.holdSeconds||b.distanceM,box=f.getByLabel(new RegExp(b.reps?'Reps$':b.holdSeconds?'Seconds held$':'Metres carried$'));await box.fill(String(want));
-   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill('2');
+   const rir=f.getByLabel(/RIR$/);if(await rir.count())await rir.fill(String(prescribedReserve?b.effort.min:2));
    await f.getByRole('button',{name:'LOG SET'}).click();await f.getByRole('button',{name:'UPDATE LOGGED SET'}).waitFor();logged++;
   }
  }
@@ -303,6 +303,106 @@ async function finishAll(p){
  for(const b of s.dose.blocks.filter(b=>!b.sets)){const art=cardOf(page,w,b);await openCard(art);await art.getByRole('button',{name:/^DONE · /}).first().click();await art.getByRole('img',{name:'Done'}).waitFor();}
  await w.getByRole('button',{name:'FINISH WORKOUT'}).click();await w.getByText('Workout finished').first().waitFor();return w;
 }
+
+// An actual first week through all three pre-booked visits. The time is the
+// engine's estimate including preparation, rest and buffers, not timed human exercise.
+for(const [label,athlete,width] of [['dumbbells and bench',novice,390],['bodyweight only',bodyweight,375]])await journey('novice first three sessions: '+label+' with durable progress',async({phone,facts})=>{
+ const p=phone({width});let page=await p.open();await firstOpening(page,athlete);await planSetup(page,athlete,{guided:true});
+ const plan=ledger(p).plans[0],sessions=plan.weeks[0].sessions;assert.equal(sessions.length,3);const finished=[];
+ facts.visitEstimates=[];facts.feedback=[];facts.viewport=width;await p.shot('plan-confirmed');
+ for(const [i,planned] of sessions.entries()){
+  page=await p.reopen(planned.date+'T09:00:00');const day=region(page,'Your flexible training day');await day.waitFor();
+  const duration=planned.warmUpMinutes+planned.coolDownMinutes+planned.setupBufferMinutes+planned.blocks.reduce((n,b)=>n+b.minutes,0);
+  assert.equal(duration,planned.plannedMinutes);assert.ok(duration<=athlete.minutes,'planned visit exceeds the athlete-selected booking');
+  assert.match(await day.innerText(),new RegExp(duration+' min'));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Today overflows the mobile viewport');
+  facts.visitEstimates.push({date:planned.date,available:athlete.minutes,plannedMinutes:duration,warm:planned.warmUpMinutes,cool:planned.coolDownMinutes,buffer:planned.setupBufferMinutes,exerciseMinutes:planned.blocks.reduce((n,b)=>n+b.minutes,0),exercises:planned.blocks.map(exerciseTitle)});
+  await checks(page);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'Train overflows the mobile viewport');const done=await train(p,{kg:label==='bodyweight only'?0:6,prescribedReserve:true});
+  assert.equal(done.logged,done.total);
+  const w=await finishAll(p);const saved=structuredClone(ledger(p).sessions[planned.id]);assert.equal(saved.status,'completed');
+  assert.equal(Object.values(saved.sets).filter(s=>s.completed).length,done.total);
+  for(const b of saved.dose.blocks){
+   if(b.sets){for(let j=0;j<b.sets;j++){const row=saved.sets[b.id+':'+j];assert.equal(row.completed,true);
+    if(b.reps)assert.ok(row.reps>=b.reps[0]);if(b.effort?.method==='rir')assert.ok(row.rir>=b.effort.min);
+    if(b.holdSeconds)assert.ok(row.seconds>=b.holdSeconds);if(b.distanceM)assert.ok(row.distanceM>=b.distanceM);
+   }}else {assert.equal(saved.blocks[b.id].completed,true);assert.ok(saved.blocks[b.id].seconds>=b.minutes*60);}
+  }
+  if(label==='bodyweight only')assert.doesNotMatch((await w.innerText()),/dumbbell|barbell|\bbench\b|cable|machine|kettlebell/i);
+  const wins=w.getByTestId('session-wins');await wins.waitFor();const text=await wins.innerText();
+  assert.match(text,new RegExp('Trained on '+(i+1)+' of 3 planned gym days this week'));
+  if(done.total>0)assert.match(text,new RegExp(done.total+' sets? logged'));
+  const kg=Math.round(Object.values(saved.sets).reduce((n,r)=>n+(r.weight||0)*(r.reps||0),0));
+  if(kg)assert.ok(text.includes('Total lifted: '+kg.toLocaleString('en-GB')+' kg.'));else assert.doesNotMatch(text,/Total lifted/);
+  if(i===0)assert.match(text,/First time logged:/);
+  assert.doesNotMatch(text,/Up from last time:/,'same weight and prescribed reps cannot imply progress');
+  facts.feedback.push({date:planned.date,sets:done.total,text});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'completed session feedback overflows the mobile viewport');await p.shot('session-'+(i+1)+'-feedback');
+  finished.push(saved);
+  page=await p.reopen();for(const old of finished)assert.deepEqual(ledger(p).sessions[old.id],old,'finished record changed on reopening');
+  await tab(page,'Progress');const progress=region(page,'Flexible training progress');await progress.getByText(new RegExp('^'+(i+1)+' finished')).waitFor();assert.match(await progress.innerText(),new RegExp('Gym days trained so far: '+(i+1)));
+  await p.shot('session-'+(i+1)+'-progress');
+ }
+ facts.durationMeaning='planned minutes, not real elapsed training or proof of physiological improvement';
+});
+
+// A congested fighting week with an actual hard combat day and a workout on
+// that day. The visible line must refer to the recorded combat decision;
+// no claim about the athlete being fully rested or physiological outcomes.
+await journey('combat restriction is visible on Today and Train without opening notes',async({phone,facts})=>{
+ const a={...trained,days:['Monday','Wednesday','Saturday'],combat:[['Monday','hard',90],['Wednesday','hard',90],['Friday','hard',90]]};
+ const p=phone({width:375});let page=await p.open();await firstOpening(page,a);await planSetup(page,a,{guided:true});
+ const plan=ledger(p).plans[0],s=plan.weeks[0].sessions.find(x=>x.day==='mon');
+ assert.equal(plan.profile.combat.mon,'hard');assert.ok(s);assert.equal(s.stress,'easy');assert.ok(!s.blocks.some(b=>['strength','accessory','interval'].includes(b.kind)||b.kind==='power'&&!b.techniqueOnly));
+ const read=async()=>{const reason=region(page,'Your flexible training day').getByTestId('day-why');await reason.waitFor();assert.match(await reason.innerText(),/hard combat training today|hard sport today|hard combat today/i);return (await reason.innerText()).trim();};
+ facts.planReason={adjustment:s.adjustment,warnings:s.warnings,planWarnings:plan.warnings.filter(w=>/No jumps or throws|combat schedule/.test(w))};
+ facts.today=await read();await p.shot('today-reason');await tab(page,'Train');facts.train=await read();assert.equal(facts.train,facts.today);await p.shot('train-reason');
+});
+await journey('pain held partial workout is review-only, with no writable resume after reopening',async({phone,facts})=>{
+ const p=phone({width:375});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});
+ await checks(page);await train(p,{kg:6,stopAfter:1,prescribedReserve:true});const before=structuredClone(Object.values(ledger(p).sessions)[0]);assert.equal(before.status,'started');assert.equal(Object.keys(before.sets).length,1);
+ const d=region(page,'Your flexible training day');await d.getByRole('button',{name:'REVIEW MY CHECKS'}).click();const q=d.getByRole('group',{name:'Readiness before training'});
+ await q.getByRole('button',{name:/Any new, sharp or worsening.* Yes$/}).click();await q.getByRole('button',{name:'SAVE READINESS CHECK'}).click();
+ await d.getByText(/New, sharp or worsening pain reported/).first().waitFor();assert.deepEqual(ledger(p).sessions[before.id],before);
+ await tab(page,'Today');assert.equal(await d.getByRole('button',{name:'CARRY ON',exact:true}).count(),0,'held workout promises continuation on Today');
+ assert.match(await d.innerText(),/pain|not cleared|review/i);await p.shot('hold-today');
+ page=await p.reopen();await tab(page,'Train');const workout=region(page,'Adaptive workout');const resume=workout.getByRole('button',{name:'RESUME WORKOUT',exact:true});
+ if(await resume.count())assert.equal(await resume.isEnabled(),false,'held workout can resume');
+ const log=workout.getByRole('button',{name:/^(LOG SET|UPDATE LOGGED SET|START REST|OPEN NEXT EXERCISE|I HAVE TIME FOR ALL OF IT)$/});for(const button of await log.all())assert.equal(await button.isEnabled(),false,'held workout offers writable action '+await button.innerText());
+ for(const card of await workout.locator('article[data-exercise]').all()){
+  const see=card.getByRole('button',{name:'SEE DETAILS',exact:true});if(await see.count())await see.click();
+  assert.equal(await card.getByTestId('inline-studio').count(),0,'held workout auto-plays a film');
+  const noVideo=card.getByTestId('adaptive-no-video');if(await noVideo.count())assert.doesNotMatch(await noVideo.innerText(),/Follow the coaching instructions/i);
+  assert.equal(await card.getByLabel('Before work sets').count(),0,'held workout invites a warm-up lift');
+ }
+ assert.deepEqual(ledger(p).sessions[before.id],before);assert.match(await workout.innerText(),/pain|not cleared|do not train/i);await p.shot('hold-train');
+ Object.assign(facts,{held:true,loggedBeforeHold:Object.keys(before.sets).length,recordUnchanged:true});
+});
+
+
+await journey('native live workout animates only its selected approved film and labels missing film',async({phone,facts})=>{
+ const p=phone({width:375});let page=await p.open();await firstOpening(page,novice);await planSetup(page,novice,{guided:true});await checks(page);
+ const day=await toWorkout(page);await day.getByRole('button',{name:'START WORKOUT'}).click();const w=region(page,'Adaptive workout');
+ const missing=w.locator('article[data-exercise="goblet"]'),mapped=w.locator('article[data-exercise="chest-row"]');
+ await missing.waitFor();await openCard(missing);assert.match(await missing.getByTestId('adaptive-no-video').innerText(),/No video for this exercise yet/);assert.equal(await missing.getByRole('button',{name:'SHOW ME'}).count(),0);
+ assert.equal(await w.getByTestId('inline-studio').count(),0);await openCard(mapped);const v=mapped.getByTestId('inline-studio');await v.waitFor();
+ const state=await v.evaluate(e=>({src:e.getAttribute('src'),muted:e.muted}));assert.match(state.src,/uniform\/cs_row-u1\/quarter\.mp4$/);assert.equal(state.muted,true);assert.equal(await w.getByTestId('inline-studio').count(),1);
+ assert.equal(await mapped.getByTestId('adaptive-no-video').count(),0);await p.shot('selected-approved');await mapped.getByRole('button',{name:'HIDE DETAILS'}).click();assert.equal(await w.getByTestId('inline-studio').count(),0);
+ facts.activeFilm=state;facts.missingExercise='Goblet squat: instruction-only fallback as no approved clip';facts.scope='DOM-selected clip ownership only; actual iPhone playback still not proven';
+});
+await journey('fresh native 375px welcome permits largest text and readable optional privacy before profile',async({phone,facts})=>{
+ const p=phone({width:375,height:667});let page=await p.open();await pastAge(page,30);const shell=page.getByTestId('welcome');await shell.waitFor();assert.deepEqual(await shell.evaluate(el=>({opacity:getComputedStyle(el).opacity,animation:getComputedStyle(el).animationName})),{opacity:'1',animation:'none'},'native Welcome exposes the fixed programme behind it while fading');
+ const confirm=()=>page.getByTestId('welcome'),info=()=>confirm().getByTestId('welcome-information');
+ await info().getByLabel('Welcome text size').selectOption('xl');await page.waitForTimeout(250);
+ const noOverflow=async label=>{const bad=await confirm().evaluate(e=>{const sc=e.querySelector('[data-testid=welcome-scroll]');return sc.scrollWidth>sc.clientWidth+1||document.documentElement.scrollWidth>innerWidth+1;});assert.equal(bad,false,label+' overflows 375px at largest text');};
+ await noOverflow('welcome');assert.equal(p.record('o8s-settings').textSize,'xl');await p.shot('largest-welcome');
+ const before=JSON.stringify(p.disk);
+ const privacy=info().getByRole('button',{name:'Privacy',exact:true});await privacy.click();
+ const panel=info().getByRole('region',{name:'Privacy information'});await panel.waitFor();assert.match(await panel.innerText(),/Apple Watch workout to Apple Fitness/);await noOverflow('privacy');await p.shot('privacy',true);
+ const terms=info().getByRole('button',{name:'Terms & Conditions',exact:true});await terms.click();await info().getByTestId('terms-page').waitFor();assert.equal(await panel.count(),0);assert.match(await info().getByTestId('terms-page').innerText(),/test version/);await noOverflow('terms');await p.shot('terms',true);
+ await terms.click();assert.equal(JSON.stringify(p.disk),before,'reading privacy and terms changed local records');
+ page=await p.reopen();assert.equal(await info().getByLabel('Welcome text size').inputValue(),'xl');assert.equal(await confirm().getByRole('button',{name:'GET STARTED'}).isEnabled(),true);
+ await firstOpening(page,novice);await planSetup(page,novice,{guided:true});assert.equal(p.record('o8s-settings').textSize,'xl');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await p.shot('first-plan-largest');Object.assign(facts,{viewport:'375 x 667',textSize:'largest',disclosures:'optional and read-only',persisted:true});
+});
 await journey('no equipment: a bodyweight plan from first opening to a finished workout, every exercise one the athlete can do',async({phone,facts})=>{
  const p=phone();let page=await p.open();await firstOpening(page,bodyweight);await planSetup(page,bodyweight,{guided:true});
  const l=ledger(p),first=l.plans[0].weeks[0].sessions[0];

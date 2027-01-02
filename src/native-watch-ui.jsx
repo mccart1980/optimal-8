@@ -4,7 +4,7 @@ import {withHeartRateStart} from './native-hr-start-lock.js';
 import {C,Btn,Note,Lab,bdy,dsp} from './ui.jsx';
 import {normalizeWorkoutReading} from './performance-lab/sensor-diary.js';
 import {SENSOR_SOURCE_PREFERENCE_KEY,readWorkoutFitnessPreference,setWorkoutFitnessPreference} from './native-sensor-source-preference.js';
-import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading} from './native-watch.js';
+import {STOPPED_WORKOUT_PHASES,stopWatchWorkoutForRecord,beginWatchCapture,saveWatchCapture,currentWatchReading,unresolvedLinkedBar} from './native-watch.js';
 import {SetLine} from './watch-speed-ui.jsx';
 export {stopWatchWorkoutForRecord,prepareWatchProfileReplacement,clearWatchCapture} from './native-watch.js';
 const full={width:'100%',marginTop:8};
@@ -22,10 +22,10 @@ function WristTrials({trials=[]}){
 function BarSets({sets=[]}){
  return sets.length?<div data-testid="bar-sets"><Lab>Sets from the Watch · test readings</Lab>{sets.slice().reverse().map(s=><SetLine key={s.id} set={s} name/>)}</div>:null;
 }
-function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},mode='heart-rate',automaticWorkoutHR=false}){
+function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,setIndex=null,bridge:providedBridge,storage=globalThis.window?.storage,replacementPending=()=>false,beforeStart=async()=>{},mode='heart-rate',automaticWorkoutHR=false,recoveryOnly=false}){
  const bridge=useRef(providedBridge||registerPlugin('FighterWatch')).current;
- const context=useRef(null);context.current={workoutId,workoutPhase,mode};
- const stillHere=()=>live.current&&context.current.workoutId===workoutId&&context.current.workoutPhase===workoutPhase&&context.current.mode===mode;
+ const context=useRef(null);context.current={workoutId,workoutPhase,mode,recoveryOnly};
+ const stillHere=()=>live.current&&context.current.workoutId===workoutId&&context.current.workoutPhase===workoutPhase&&context.current.mode===mode&&context.current.recoveryOnly===recoveryOnly;
  const [fitnessOptIn,setFitnessOptIn]=useState(false),[autoFitness,setAutoFitness]=useState(false);
  useEffect(()=>{if(mode!=='heart-rate'||workoutId)return;let mounted=true;const refresh=()=>Promise.resolve(storage?.get?.(SENSOR_SOURCE_PREFERENCE_KEY)).then(r=>{if(mounted)setAutoFitness(readWorkoutFitnessPreference(r?.value));}).catch(()=>{});refresh();const off=storage?.subscribe?.(keys=>{if(keys.includes(SENSOR_SOURCE_PREFERENCE_KEY))refresh();});return()=>{mounted=false;off?.();};},[mode,workoutId,storage]);
  const [state,setState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[max,setMax]=useState(''),[discard,setDiscard]=useState(false),[now,setNow]=useState(Date.now());
@@ -62,11 +62,23 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
   finally{pending.current=false;if(live.current)setBusy(false);}
  };
  const c=state?.capture,matching=!c||c.mode===mode,linkedElsewhere=workoutId&&c?.workoutId&&c.workoutId!==workoutId;
+ const receiptNeeded=mode==='heart-rate'||mode==='wrist-motion'&&!!c?.workoutId;
+ const unfinishedWrist=unresolvedLinkedBar(c);
  const reading=currentWatchReading(c,now);
+ const exportPending=()=>run(async()=>{
+  const fresh=(await bridge.status())?.capture;
+  if(!fresh||fresh.active||fresh.sessionId!==c?.sessionId||!Array.isArray(fresh.pendingBarReceipts)||!fresh.pendingBarReceipts.length)throw Error('Pending capture changed. Check Measurements again.');
+  const value=JSON.stringify({kind:'fighter-linked-bar-pending',version:1,sessionId:fresh.sessionId,workoutId:fresh.workoutId,payloadKind:'received Watch set summaries, not raw motion samples',overflow:fresh.pendingBarReceiptOverflow===true,receipts:fresh.pendingBarReceipts},null,2);
+  const file=new File([value],'fighter-pending-bar-diagnostics.json',{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})&&navigator.share)await navigator.share({files:[file]});
+  else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);setMessage('Pending bar diagnostics copied. Keep them private.');}
+  else throw Error('Private export is unavailable here. Keep the capture pending.');
+ });
  let summary=null;if(c&&!c.active&&c.trace?.length){try{summary=normalizeWorkoutReading(c);}catch{}}
- const canBegin=state?.activated&&state?.paired&&state?.watchInstalled&&!state?.storageFault&&!c&&(!workoutId||workoutPhase==='started');
+ const canBegin=state?.activated&&state?.paired&&state?.watchInstalled&&!state?.storageFault&&!c&&!recoveryOnly&&(!workoutId||workoutPhase==='started');
  const begin=()=>run(()=>{
   const task=async()=>{
+  if(recoveryOnly)throw Error('This panel only recovers an existing wrist recording. Start your chosen heart-rate source normally.');
   if(!stillHere())throw Error('The measurement screen changed. Open it again.');
   if(mode==='heart-rate')await beforeStart();
   if(!stillHere()||replacementPending())throw Error('The capture request changed. Start again.');
@@ -78,7 +90,7 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
  });
  return <section data-testid={mode==='heart-rate'?'watch-heart-rate-panel':'watch-motion-panel'} aria-label={mode==='heart-rate'?'Apple Watch heart rate':'Watch bar speed'} style={{marginTop:12}}>
   <Lab>{mode==='heart-rate'?'Apple Watch heart rate':'Bar speed on the Watch'}</Lab>
-  <Note>{mode==='heart-rate'?'Wear your paired Apple Watch, start here, and open Fighter on the Watch to accept and start the capture. Only observed heart rate is recorded; Apple Health HRV (SDNN) is a separate reading.':'Counts detected reps and shows diagnostic speed on your wrist, with an optional slowdown tap. It never changes a load. Start here, then open Fighter on the Watch, pick the lift and start the set. Pause for a moment at the top of each rep, and end the set once the bar is racked. It is a test reading, not validated bar speed. Reps slower than about 0.25 m/s can be missed, so stop on feel if it goes quiet. Close Spleeft first: a Watch runs one workout at a time.'}</Note>
+  <Note>{mode==='heart-rate'?'Wear your paired Apple Watch, start here, and open Fighter on the Watch to accept and start the capture. Only observed heart rate is recorded; Apple Health HRV (SDNN) is a separate reading.':recoveryOnly?'Recover a previous wrist-only capture here without starting a second Watch session.':'Counts detected reps and shows diagnostic speed on your wrist, with an optional slowdown tap. It never changes a load. Start here, then open Fighter on the Watch, pick the lift and start the set. Pause for a moment at the top of each rep, and end the set once the bar is racked. It is a test reading, not validated bar speed. Reps slower than about 0.25 m/s can be missed, so stop on feel if it goes quiet. Close Spleeft first: a Watch runs one workout at a time.'}</Note>
   <Note>On your phone only. No readiness or load changes. A physical paired-device test is required.</Note>
   {!state?<Note>Checking Watch connection…</Note>:!state.supported?<Note>Watch connectivity unavailable on this device.</Note>:!state.activated?<Note>Activating Watch connection…</Note>:!state.paired?<Note>Pair Apple Watch in iPhone Settings.</Note>:!state.watchInstalled?<Note>Install Fighter’s Watch companion from the Watch app.</Note>:<div role="status" style={{...bdy,color:C.chalk}}>{state.reachable?'Watch companion reachable':'Watch companion not currently reachable; transfers may be queued.'}</div>}
   {state?.paired&&!state.reachable&&!state.capture?<Note>If the Watch says “Requires iPhone App”: open this app here once, then restart the iPhone and the Watch and try again. Don't delete the iPhone app to fix it. That would delete your records.</Note>:null}
@@ -95,6 +107,7 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
    </div>:null}
    <Btn s={full} dis={busy} on={begin}>{mode==='heart-rate'?'START WATCH CAPTURE':'START BAR SPEED'}</Btn>
   </>:null}
+  {recoveryOnly&&!c?<Note>No prior wrist capture to recover. Start your selected heart-rate source normally above.</Note>:null}
   {c&&!matching?<Note>Finish and save or discard the existing {c.mode==='heart-rate'?'Watch heart-rate capture':'bar-speed recording'} before starting another.</Note>:null}
   {c&&matching?<div>
     {c.fitnessOptedIn?<Note>{c.active?'Apple Fitness opted in for this real session. Stop here to cancel export; finish the workout on iPhone to request a save.':c.fitnessFinishRequested?'Fitness save requested. Check the Watch and Apple Fitness for the result. Do not retry the same workout.':'Fitness export not requested (ended early, interrupted or Watch unavailable).'}</Note>:null}
@@ -107,9 +120,12 @@ function WatchCapturePanel({workoutId=null,workoutPhase=null,exerciseId=null,set
     <WristTrials trials={c.motionTrials}/>
     {c.active?<Btn s={full} dis={busy} on={()=>run(async()=>publish(await bridge.stopSession({sessionId:c.sessionId})))}>STOP WATCH CAPTURE</Btn>:<>
       {summary?<Note>Observed peak {summary.observedPeakBpm} bpm · sampled mean {summary.meanSampledBpm==null?'Not measured':Math.round(summary.meanSampledBpm)+' bpm'} · {Math.round(100*summary.sampledCoverageMs/summary.elapsedMs)}% time covered. Gaps are not filled.</Note>:null}
-      {mode==='heart-rate'&&c.transferComplete!==true?<><Note>Watch transfer is pending. Reopen Fighter on the Watch, reconnect, then check again. No pending samples will be deleted automatically. If you explicitly save received readings, incomplete coverage remains visible.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{publish(await bridge.retryTransfer({sessionId:c.sessionId}));setMessage('Asked Watch to finish transferring. Wait for confirmation.');})}>CHECK FOR WATCH TRANSFERS</Btn></>:<Note>Received readings can be saved privately; coverage excludes missing observations.</Note>}
-      {(c.trace?.length>0||c.motionTrials?.length>0||c.barSets?.length>0)?<Btn s={full} dis={busy||(mode==='heart-rate'&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)} on={()=>run(async()=>{if(mode==='heart-rate'&&c.transferComplete!==true&&!globalThis.confirm('Save only the Watch readings received so far and close this incomplete transfer? Missing readings will remain missing.'))return;publish(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending,requireTransferComplete:mode==='heart-rate'&&c.transferComplete===true}));setMessage('Received readings saved privately.');})}>SAVE RECEIVED READINGS</Btn>:<Note>No suitable reading received yet. Reopen Fighter on the Watch, wait for transfers, or discard and retry.</Note>}
-      {discard?<><Note>Discard only this pending capture? Any readings still queued on the Watch and any unconfirmed Fitness finish request may be lost.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{const s=await bridge.discardSession({sessionId:c.sessionId});if(s.capture||s.storageFault)throw Error('Could not discard capture.');publish(s);setDiscard(false);})}>CONFIRM DISCARD</Btn><Btn s={full} on={()=>setDiscard(false)}>CANCEL</Btn></>:<Btn s={full} dis={busy} on={()=>setDiscard(true)}>DISCARD CAPTURE…</Btn>}
+      {receiptNeeded&&c.transferComplete!==true?<><Note>Watch transfer is pending. Reopen Fighter on the Watch, reconnect, then check again. No pending samples will be deleted automatically. If you explicitly save received readings, incomplete coverage remains visible.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{publish(await bridge.retryTransfer({sessionId:c.sessionId}));setMessage('Asked Watch to finish transferring. Wait for confirmation.');})}>CHECK FOR WATCH TRANSFERS</Btn></>:<Note>Received readings can be saved privately; coverage excludes missing observations.</Note>}
+      {unfinishedWrist?<Note>An unfinished or ambiguous bar set remains. It cannot be saved as a completed set or produce a mean. Export received diagnostic summaries before deliberately closing it if you need them.</Note>:null}
+      {c.pendingBarReceiptOverflow?<Note>Pending diagnostic storage reached its limit. This transfer is not complete; some data may still be queued.</Note>:null}
+      {!c.active&&c.pendingBarReceipts?.length>0?<Btn s={full} dis={busy} on={exportPending}>EXPORT PENDING BAR DIAGNOSTICS</Btn>:null}
+      {(c.trace?.length>0||c.motionTrials?.length>0||c.barSets?.length>0)?<Btn s={full} dis={busy||(mode==='heart-rate'&&c.fitnessFinishRequested===true&&c.transferAcknowledged!==true)} on={()=>run(async()=>{if((receiptNeeded&&c.transferComplete!==true||unfinishedWrist)&&!globalThis.confirm(mode==='heart-rate'&&!unfinishedWrist?'Save only the Watch readings received so far and close this incomplete transfer? Missing readings will remain missing.':'Save only the completed Watch readings received so far and close this incomplete capture? Missing and unfinished readings will remain missing. Export any pending bar diagnostics first if needed.'))return;publish(await saveWatchCapture({bridge,storage,sessionId:c.sessionId,replacementPending,requireTransferComplete:receiptNeeded&&c.transferComplete===true}));setMessage('Received readings saved privately.');})}>SAVE RECEIVED READINGS</Btn>:<Note>No suitable reading received yet. Reopen Fighter on the Watch, wait for transfers, or discard and retry.</Note>}
+      {discard?<><Note>Discard only this pending capture? Any readings still queued on the Watch, pending bar diagnostics, and any unconfirmed Fitness finish request may be lost.</Note><Btn s={full} dis={busy} on={()=>run(async()=>{const s=await bridge.discardSession({sessionId:c.sessionId});if(s.capture||s.storageFault)throw Error('Could not discard capture.');publish(s);setDiscard(false);})}>CONFIRM DISCARD</Btn><Btn s={full} on={()=>setDiscard(false)}>CANCEL</Btn></>:<Btn s={full} dis={busy} on={()=>setDiscard(true)}>DISCARD CAPTURE…</Btn>}
     </>}
   </div>:null}
   {error?<p role="alert">{error}</p>:null}

@@ -1,5 +1,5 @@
 import React,{useRef,useState} from 'react';
-import {Btn,Note} from './ui.jsx';
+import {Btn,Note,toast} from './ui.jsx';
 import {BarSpeedValidation} from './bar-speed-validation.jsx';
 import {isTestApp} from './beta-report.js';
 import {Capacitor} from '@capacitor/core';
@@ -23,7 +23,7 @@ export async function stopNativeSensorsForWorkout(workoutId,{completed=false,sta
  if(!nativeSensorsAvailable()||!workoutId)return {stopped:true};
  await endAutoWorkoutStart(workoutId,{startMs,endMs});
  const results=await Promise.allSettled([stopStrapWorkoutForRecord(workoutId),completed===true?stopWatchWorkoutForRecord(workoutId,undefined,true):stopWatchWorkoutForRecord(workoutId)]);
- if(results.every(r=>r.status==='fulfilled')){try{await saveAutomaticWorkoutHR(workoutId,{startMs,endMs});await saveLinkedBarSpeed(workoutId);}catch{return {stopped:false};}}
+ if(results.every(r=>r.status==='fulfilled')){try{const hr=await saveAutomaticWorkoutHR(workoutId,{startMs,endMs}),bar=await saveLinkedBarSpeed(workoutId);if(hr?.pendingBar||bar?.pendingBar){if(completed===true)toast('Bar-speed capture pending — check Measurements.','warn');return {stopped:true,pendingBar:true};}}catch{return {stopped:false};}}
  return {stopped:results.every(r=>r.status==='fulfilled')};
 }
 export async function replaceNativeProfileSensorRecords(values,commit){

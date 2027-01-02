@@ -341,6 +341,8 @@ struct FighterBarSet: Codable, Equatable {
     }
     var firstTwo: Double? {
         guard complete == true, edited != true, lost == 0, motionEvidence?.sourceComplete != false, (motionEvidence?.sourceGapCount ?? 0)==0, reps.count >= 2, reps.allSatisfy({$0.valid && $0.meanMps >= 0.25}),
+              startedAt.isFinite, endedAt.isFinite, startedAt>=0, endedAt>startedAt,
+              reps.allSatisfy({$0.endS>0 && $0.endS<=(endedAt-startedAt)/1000+2}),
               zip(reps,reps.dropFirst()).allSatisfy({ $0.0.endS < $0.1.endS }) else { return nil }
         return (reps[0].meanMps + reps[1].meanMps) / 2
     }

@@ -13,6 +13,7 @@ import {adaptiveCoachingCue} from './adaptive-coaching-cues.js';
 import {loadStepKey,loadStepLabel,validLoadStep,rememberAdaptiveLoadStep,clearAdaptiveLoadStep} from './adaptive-load-steps.js';
 import {WarmUpGuide,RampGuide} from './adaptive-preparation-ui.jsx';
 import {ShowMe} from './showme.jsx';
+import {StudioInline} from './studio-preview.jsx';
 import {markActualHRWorkoutStart,actualHRWorkoutStart} from "./native-workout-heart-rate.js";
 import {adaptiveClockStart,adaptiveClockBounds,validAdaptiveClockPair,stampAdaptiveClockStart,stampAdaptiveClockEnd} from "./adaptive-workout-clock.js";
 import {useAutoWorkoutHR,useMonitoredWorkoutHR,WorkoutHeartRateSummary} from "./native-workout-heart-rate-ui.jsx";
@@ -287,7 +288,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
   const setsOf=b.sets?Array.from({length:b.sets},(_,i)=>actual.sets[b.id+':'+i]):[],lastKg=setsOf.reduce((w,x)=>x?.completed&&x.weight?x.weight:w,null);
   return <article key={b.id} data-exercise={b.id} data-done={done?'1':undefined} ref={el=>{if(el)nextRefs.current[b.id]=el;else delete nextRefs.current[b.id];}} style={card}>
    <div style={{display:'flex',alignItems:'center',gap:SP.x3,position:'relative'}}>
-    {clip&&hasThumb(clip)?<Still fig={{id:clip}} size={on?56:48}/>:null}
+    {clip?(open===b.id&&!closed&&writable&&!shut&&!onHold&&!done?<StudioInline key={clip} fig={{id:clip,flip:false}} size={56} fallback={hasThumb(clip)?<Still fig={{id:clip}} size={56}/>:null}/>:hasThumb(clip)?<Still fig={{id:clip}} size={on?56:48}/>:null):null}
     <div style={{flex:1,minWidth:0}}><h4 tabIndex={-1} style={{outline:'none',overflowWrap:'anywhere'}}>{title}</h4><p style={{...small,marginTop:2,color:on?C.chalk:C.ash,fontSize:on?FS.body:FS.meta,fontWeight:on?700:400}}>{learning&&!done?'Practice today, not sets':doseLine(b,{rest:pair?60:null})+(standInFor(b)?' · in place of '+exerciseTitle(standInFor(b)):'')}</p></div>
     {done?<span style={{color:C.accent,display:'flex'}} role="img" aria-label="Done"><Icon n="check" size={24} w={3}/></span>:null}
     {shut?null:<button type="button" aria-expanded={on} aria-label={on?'HIDE DETAILS':onHold?'SEE DETAILS':b.sets?`LOG ${b.sets} SET${b.sets===1?'':'S'}`:b.intervals?'LOG INTERVALS':'LOG TIME'} className="o8-open-exercise" style={{...button,width:'auto',minWidth:48,padding:'0 10px',flexShrink:0,fontWeight:800,fontSize:FS.meta,display:'flex',alignItems:'center',justifyContent:'center',gap:4,border:'none',background:'transparent',color:C.accent}} onClick={()=>setOpen(on?'':b.id)}>{!on&&n&&!done?n+' of '+b.sets:null}<Icon n={on?'up':'down'} size={22} w={2.6}/></button>}
@@ -307,6 +308,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
       <button type="button" style={button} onClick={()=>setKit(null)}>{'KEEP '+title.toUpperCase()}</button></div>
      :<button type="button" style={quiet} data-testid="kit-taken-ask" disabled={!writable||saveBusy} onClick={()=>setKit({id:b.id,to:kitSwapFor(archivedPlan,session.date,b.id,age)})}>Kit taken?</button>:null}
     {shut?null:<>
+     {!clip&&!['aerobic','interval','conditioning'].includes(b.kind)?<p data-testid="adaptive-no-video" style={{...small,margin:0}}>No video for this exercise yet.{!closed&&writable&&!onHold&&!done?' Follow the coaching instructions.':''}</p>:null}
      {steps?<ul aria-label="How to do it" style={{margin:0,paddingLeft:20,display:'grid',gap:4,lineHeight:1.4,color:C.chalk}}>{steps.map(x=><li key={x}>{x}</li>)}</ul>:null}{today?<p style={{color:C.chalk}}>{today}</p>:null}
      {b.sets?<PreviousExercise key={b.id+session.date} ledger={ledger} block={b} date={session.date} readiness={actual.readiness} readOnly={closed||!writable} standIn={!!standInFor(b)} onRemember={step=>operate(l=>rememberAdaptiveLoadStep(l,b.id,step))} onClear={()=>operate(l=>clearAdaptiveLoadStep(l,b.id))}/>:null}
      {b.sets&&!n&&!closed?<RampGuide block={b}/>:null}

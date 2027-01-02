@@ -23,7 +23,7 @@ export function StudioInline({fig,fallback,size=112}) {
   const start=()=>{const v=video.current;if(!v)return;v.muted=true;try{const p=v.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}};
   const badge=Math.max(22,Math.round(size*0.36));
   return <div data-testid="inline-studio-box" style={{position:"relative",width:size,height:size,flexShrink:0}}>
-    <video key={fig.id} ref={mark} data-testid="inline-studio" aria-hidden="true" style={style} src={asset("mp4")} poster={asset("jpg")} muted autoPlay={!reduced} loop playsInline preload="metadata" onPlaying={()=>setMoving(true)} onPause={()=>setMoving(false)} onError={()=>setFailed(true)}/>
+    <video key={fig.id} ref={mark} data-testid="inline-studio" aria-hidden="true" style={style} src={asset("mp4")} poster={asset("jpg")} muted autoPlay={!reduced} loop playsInline preload="metadata" onPlaying={()=>setMoving(true)} onWaiting={()=>setMoving(false)} onPause={()=>setMoving(false)} onError={()=>{setMoving(false);setFailed(true);}}/>
     {moving?null:<button type="button" data-testid="inline-studio-play" aria-label="Play the film" onClick={start} style={{position:"absolute",inset:0,width:"100%",height:"100%",padding:0,margin:0,border:"none",borderRadius:RAD.s,background:"transparent",cursor:"pointer",display:"flex",alignItems:"flex-end",justifyContent:"flex-end"}}>
       <span aria-hidden="true" style={{width:badge,height:badge,margin:3,borderRadius:"50%",background:ON_FILM.shade,border:"1px solid "+ON_FILM.ink,display:"flex",alignItems:"center",justifyContent:"center"}}>
         <svg width={Math.round(badge*0.46)} height={Math.round(badge*0.46)} viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z" fill={ON_FILM.ink}/></svg>

@@ -62,3 +62,32 @@ it('shows the next incomplete exercise immediately, opens its logging controls, 
  await waitFor(()=>expect(next.textContent).toMatch(/0 of \d+ exercises logged/));
  expect(within(next).getByText(/Next:/).textContent).toBe(firstName);
 });
+
+it('distinguishes approved active films, still previews and exercises without a film in a real workout UI route',async()=>{
+ render(<AdaptivePreviewPanel startDate="2026-12-28"/>);
+ fireEvent.click(screen.getByRole('button',{name:'PREVIEW MY WEEK'}));
+ fireEvent.click(screen.getByRole('button',{name:'USE THIS PLAN IN FICTIONAL TEST'}));
+ fireEvent.click(within(await screen.findByRole('region',{name:'Fictional active programme'})).getAllByRole('button')[0]);
+ fireEvent.change(screen.getByLabelText('Simulated readiness'),{target:{value:'G'}});
+ fireEvent.click(screen.getByRole('checkbox',{name:/Simulate clearance/}));
+ fireEvent.click(screen.getByRole('button',{name:'START TEST WORKOUT'}));
+ await waitFor(()=>expect(document.querySelector('article[data-exercise="goblet"]')).toBeTruthy());
+ const missing=document.querySelector('article[data-exercise="goblet"]'),mapped=document.querySelector('article[data-exercise="chest-row"]');
+ expect(mapped).toBeTruthy();
+ const openCard=(card)=>{const b=within(card).queryByRole('button',{name:/^LOG \d+ SETS?$/});if(b)fireEvent.click(b);};
+ openCard(missing);
+ expect(within(missing).getByTestId('adaptive-no-video')).toHaveTextContent('No video for this exercise yet');
+ expect(within(missing).getByRole('list',{name:'How to do it'})).toBeTruthy();
+ expect(within(missing).queryByRole('button',{name:'SHOW ME'})).toBeNull();
+ expect(within(mapped).queryByTestId('inline-studio')).toBeNull();
+ openCard(mapped);
+ const film=await within(mapped).findByTestId('inline-studio');
+ expect(film.getAttribute('src')).toMatch(/uniform\/cs_row-u1\/quarter\.mp4$/);
+ expect(film.muted).toBe(true);
+ expect(within(mapped).getByTestId('inline-studio-play')).toBeTruthy();
+ expect(within(mapped).queryByTestId('adaptive-no-video')).toBeNull();
+ expect(within(mapped).getByRole('button',{name:'SHOW ME'})).toBeTruthy();
+ expect(document.querySelectorAll('video[data-testid="inline-studio"]')).toHaveLength(1);
+ fireEvent.click(within(mapped).getByRole('button',{name:'HIDE DETAILS'}));
+ expect(within(mapped).queryByTestId('inline-studio')).toBeNull();
+});

@@ -1,7 +1,7 @@
 name: Optional weekly reminders native proof (unsigned)
 on:
   push:
-    branches: [fighter-training-reminder-jan1, fighter-iphone-beta-jan1-reminder-sensor-joint]
+    branches: [fighter-training-reminder-jan1, fighter-iphone-beta-jan1-reminder-sensor-joint, fighter-iphone-beta-overnight-integrated-jan2]
 permissions:
   contents: read
 jobs:

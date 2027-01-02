@@ -9,7 +9,7 @@ export function SetLine({set,n,name=false}){
  const title=name?WATCH_LIFTS[set.lift]+(linked?' · Set '+(set.link.setIndex+1):''):'Set '+n;
  if(knownIncompleteMotion(set)||!validWristRepTimeline(set))return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}><div style={text}><strong>{title}</strong> · {knownIncompleteMotion(set)?'Motion data incomplete':'Invalid motion timing or rep data'}</div><Note>No usable speed reading for this set.</Note></div>;
  return <div data-testid="watch-set" style={{borderTop:'1px solid '+C.line,padding:'10px 0'}}>
-  <div style={text}><strong>{title}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep':' reps')+' detected'+(best!==null?' · '+two(best)+' m/s, two fastest (legacy test)':''):'no reps counted'}</div>
+  <div style={text}><strong>{title}</strong> · {set.reps.length?set.reps.length+(set.reps.length===1?' rep':' reps')+' detected'+(best!==null?' · '+two(best)+' m/s, two fastest (legacy test)':''):set.motionEvidence?.sampleCount===0?'no motion samples received':set.motionEvidence?.movingSamples>5?'movement captured; no reps confirmed':'no reps counted'}</div>
   {set.reps.length?<div style={{...bdy,fontSize:14,color:C.ash}}>Each rep: {set.reps.map(r=>two(r.meanMps)).join(', ')}{drop!=null&&drop>0?' · last rep '+drop+'% slower than the first'+(drop>=WATCH_LIFT_STOP[set.lift]?' (stop line '+WATCH_LIFT_STOP[set.lift]+'%)':''):''}</div>:null}
   {name&&linked?<Note>First-two estimate is checked against the exact lift log, not inferred from this history.</Note>:null}
  </div>;

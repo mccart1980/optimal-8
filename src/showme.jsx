@@ -76,7 +76,8 @@ function OriginalShowMe({ fig, onClose }) {
       style={{ position: "fixed", inset: 0, zIndex: 80, background: C.ink, display: "flex", flexDirection: "column", justifyContent: "center", padding: "max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))", overflowY: "auto" }}>
       <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
         <h3 data-testid="showme-name" style={Object.assign({}, dsp, { margin: 0, fontSize: FS.name, fontWeight: 800, letterSpacing: -.6, lineHeight: 1.1, color: C.chalk })}>{move.name.toUpperCase() + (fig.flip ? " — LEFT SIDE" : "")}</h3>
-        <div style={{ position: "relative", marginTop: 12, borderRadius: RAD.l, overflow: "hidden", background: C.ink, aspectRatio: "1 / 1", maxHeight: "52vh", width: "100%" }}>
+        <p data-testid="showme-illustration" style={{ ...mno, color:C.ash, fontSize:FS.cap, margin:"8px 0 0" }}>{kind==="none"?"COACHING INSTRUCTIONS":"ORIGINAL ROTATABLE ILLUSTRATION · NOT A STUDIO VIDEO"}</p>
+        <div style={{ display:kind==="none"?"none":undefined, position: "relative", marginTop: 12, borderRadius: RAD.l, overflow: "hidden", background: C.ink, aspectRatio: "1 / 1", maxHeight: "52vh", width: "100%" }}>
           <canvas key={mode} ref={box} data-testid="showme-picture" onPointerDown={down} onPointerMove={moved} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}
             style={{ width: "100%", height: "100%", display: "block", touchAction: "none", transform: fig.flip ? "scaleX(-1)" : "none" }} />
         </div>
@@ -87,11 +88,11 @@ function OriginalShowMe({ fig, onClose }) {
             return <div key={i} data-cue={i + 1} style={Object.assign({}, bdy, { marginTop: i ? 8 : 0, paddingLeft: 12, borderLeft: "3px solid " + C.accent, fontSize: FS.lead, fontWeight: 700, lineHeight: 1.3, color: C.chalk })}>
               {lead}<span style={{ textTransform: "uppercase" }}>{t.charAt(0)}</span>{t.slice(1)}</div>; })}
         </div>
-        <p data-testid="showme-tags" style={Object.assign({}, mno, { margin: "6px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.ash, letterSpacing: .4 })}>{(angle ? ANGLES[angle] + " · " : "") + "DRAG THE PICTURE TO TURN IT"}</p>
-        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-          <button data-testid="showme-play" aria-pressed={!playing} style={btn(!playing)} onClick={() => { const on = !playing; setPlaying(on); if (p()) p().play(on); }}>{playing ? "PAUSE" : "PLAY"}</button>
-          <button data-testid="showme-slow" aria-pressed={slow} style={btn(slow)} onClick={() => { const on = !slow; setSlow(on); if (p()) p().slow(on); }}>SLOW</button>
-          <button data-testid="showme-angle" style={btn(false)} onClick={() => { if (p()) setAngle(p().view() || ""); }}>ANGLE</button>
+        <p data-testid="showme-tags" hidden={kind==="none"} style={Object.assign({}, mno, { margin: "6px 0 0", fontSize: FS.body, lineHeight: 1.5, color: C.ash, letterSpacing: .4 })}>{(angle ? ANGLES[angle] + " · " : "") + "DRAG THE PICTURE TO TURN IT"}</p>
+        <div style={{ display: kind==="none"?"none":"flex", gap: 8, marginTop: 14 }}>
+          <button disabled={kind==="none"} data-testid="showme-play" aria-pressed={!playing} style={btn(!playing)} onClick={() => { const on = !playing; setPlaying(on); if (p()) p().play(on); }}>{playing ? "PAUSE" : "PLAY"}</button>
+          <button disabled={kind==="none"} data-testid="showme-slow" aria-pressed={slow} style={btn(slow)} onClick={() => { const on = !slow; setSlow(on); if (p()) p().slow(on); }}>SLOW</button>
+          <button disabled={kind==="none"} data-testid="showme-angle" style={btn(false)} onClick={() => { if (p()) setAngle(p().view() || ""); }}>ANGLE</button>
         </div>
         <button data-testid="showme-close" style={Object.assign(btn(false), { width: "100%", marginTop: 8, background: C.accent, color: C.on })} onClick={onClose}>BACK TO THE CARD</button>
       </div>
