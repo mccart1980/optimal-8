@@ -18,11 +18,11 @@ Invented lifters whose real strength grows by about a fifth over two plans (24 w
 | Strong | squat 110, bench 80, dumbbells 32 | 98% | 13% higher |
 
 Why: dumbbells go 10, 12, 14 kg, which is a fifth or a sixth at a time, and the rules stop at 15%. A lifter who misses
-reps at 10 kg is sent down to 8 kg, and then cannot come back: one invented lifter stayed at 8 kg for twenty weeks while
-logging ten reps and ten more left, at every visit. Lifts with a 5-rep floor are worse: only steps of a twentieth are
+reps at 10 kg is sent down to 8 kg, and then cannot come back: one invented lifter stayed at 8 kg for about twenty weeks
+while logging ten reps with eight to ten more left. Lifts with a 5-rep floor are worse: only steps of a twentieth are
 open to them, so a 2.5 kg step is never allowed under 50 kg.
 
-These are the new, the small, the old and the young. They are most of the people who open a training app.
+Who lifts like this: many beginners, smaller people, older people. The app is meant to serve them too.
 
 ## The proposal
 
