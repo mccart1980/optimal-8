@@ -105,7 +105,9 @@ export function focusDelivery(plan){
  }
  const label={balanced:'Balanced performance',strength:'Strength',physique:'Physique',engine:'Engine / conditioning'}[kind]||'Training';
  const limited=issues.length>0;
- return {kind,limited,stats,...(dose?{doseTier:dose.tier,doseRange:dose.range,...(presentation.doseLabel?{doseLabel:presentation.doseLabel}:{})}:{}),text:`${label}: ${limited?issues.join(' ')+(focusGoalUnavailable(plan)?' Change availability/equipment/priority before confirming this goal. ':' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. '):''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`+(presentation?' '+presentation.text:'')};
+ // An engine goal with nowhere to do cardio can't be built. Say the one tick that opens it, as the power goal does.
+ const noCardioKit=kind==='engine'&&focusGoalUnavailable(plan)&&!['bike','treadmill','outdoor-route','skierg','space'].some(g=>(plan.equipment||[]).includes(g)),equipmentAlternative=noCardioKit?'This goal needs somewhere to do cardio. Tick one you have: a safe walking or running route, an exercise bike, a treadmill, a SkiErg, or clear indoor space. A route for brisk walks is enough.':null;
+ return {kind,limited,stats,...(equipmentAlternative?{equipmentAlternative}:{}),...(dose?{doseTier:dose.tier,doseRange:dose.range,...(presentation.doseLabel?{doseLabel:presentation.doseLabel}:{})}:{}),text:`${label}: ${limited?issues.join(' ')+(focusGoalUnavailable(plan)?' Change availability/equipment/priority before confirming this goal. ':' Review these limits, change availability/equipment/priority or knowingly accept this constrained plan. '):''}${stats} These are prescribed exposures, not a guarantee of sufficient performance or physique change. Recovery weeks intentionally reduce the dose.`+(presentation?' '+presentation.text:'')};
 }
 
 // A limited dose can be honestly reviewed, but an empty chosen goal cannot
