@@ -63,6 +63,7 @@ export function validateAdaptiveLedger(ledger,{syntheticOnly=false,excludeSynthe
   if(p.motionSafetySchema!==undefined&&p.motionSafetySchema!==1)fail();
   if(p.doseTierSchema!==undefined&&![1,2].includes(p.doseTierSchema))fail();
   if(p.phasePolicy!==undefined&&p.phasePolicy!==1)fail();
+  if(p.continuesFrom!==undefined&&!integer(p.continuesFrom,2,12))fail();
  if(p.noviceBarbellSchema!==undefined&&p.noviceBarbellSchema!==1)fail();
  if(p.coachAdjustments!==undefined&&(!validCoachEdits(p.coachAdjustments)||p.coachAdjustments.some(e=>!p.weeks.some(w=>w?.phase!=='recovery'&&Array.isArray(w?.sessions)&&w.sessions.some(s=>s?.date===e.date&&Array.isArray(s.blocks)&&s.blocks.some(b=>b?.id===(e.replacement||e.exerciseId)))))))fail();
  if(p.coachAmendment!==undefined){const a=p.coachAmendment;

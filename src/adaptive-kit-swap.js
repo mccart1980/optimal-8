@@ -28,7 +28,7 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Obje
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const sessionOn=(plan,date)=>(plan?.weeks||[]).flatMap(w=>w.sessions||[]).find(s=>s.date===date)||null;
 // the plan's own choices, as the builder was first given them
-const choicesOf=(plan,age,more=[])=>({id:plan.id,version:plan.version,start:plan.effective,age,days:plan.profile.days,minutes:plan.profile.minutes,priority:plan.profile.priority,experience:plan.profile.experience,equipment:[...plan.equipment,...more],combat:plan.profile.combat,...(plan.profile.combatMinutes?{combatMinutes:plan.profile.combatMinutes}:{}),...(plan.liftAfterHardDay===true?{liftAfterHardDay:true}:{})});
+const choicesOf=(plan,age,more=[])=>({id:plan.id,version:plan.version,start:plan.effective,age,days:plan.profile.days,minutes:plan.profile.minutes,priority:plan.profile.priority,experience:plan.profile.experience,equipment:[...plan.equipment,...more],combat:plan.profile.combat,...(plan.profile.combatMinutes?{combatMinutes:plan.profile.combatMinutes}:{}),...(plan.liftAfterHardDay===true?{liftAfterHardDay:true}:{}),...(plan.continuesFrom?{continuesFrom:plan.continuesFrom}:{})});
 
 // The stand-in the builder gives for this exercise on this date, or null. `age` is the athlete's, which the plan
 // does not keep.

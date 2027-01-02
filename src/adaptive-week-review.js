@@ -9,6 +9,7 @@
 //  - a lift counts as progress only inside the weight the app offered that day (liftRead);
 //  - weights are shown to adults only;
 //  - no made-up praise, no verdict on the athlete, no streaks. What held you back is stated once, as a fact.
+import {blockWeek} from './adaptive-plan-continuation.js';
 import {adaptiveCalendarDay,adaptiveCalendarWeek} from './adaptive-calendar.js';
 import {adaptiveDay,adaptiveProgressionAdvice,sessionMetInFull} from './adaptive-ledger.js';
 import {loadStepKey} from './adaptive-load-steps.js';
@@ -111,7 +112,7 @@ export function focusBlock(ledger,today,{adult=false}={}){
  try{
   const plan=planOf(ledger,today);if(!plan?.weeks?.length)return null;
   const lines=[],i=weekIndex(plan,today),sessions=plan.weeks.flatMap(w=>w.sessions||[]);
-  if(i>=0)lines.push({k:'week',text:`Week ${i+1} of ${plan.weeks.length}.`});
+  if(i>=0)lines.push({k:'week',text:`Week ${blockWeek(plan,i+1)} of ${plan.weeks.length}.`});
   const rec=s=>{const r=ledger.sessions?.[s.id];return r&&r.date===s.date?r:null;};
   const due=sessions.filter(s=>s.date<today||s.date===today&&trainedIn(rec(s))),done=due.filter(s=>trainedIn(rec(s))).length;
   if(!due.length){const first=sessions.find(s=>s.date>=today);if(first)lines.push({k:'plan',text:first.date===today?'Your first gym day is today.':`Your first gym day is ${dayLong(first.date)}.`});}
