@@ -301,6 +301,8 @@ describe("Fighter session-first dashboard and rest", () => {
     const changed=labels(card);
     fireEvent.click(within(card).getByRole("button",{name:"Correct logged set 1"}));
     fireEvent.click(within(card).getByTestId("quick-weight-minus"));
+    expect(labels(card)[0]).toBe(initial[0]);
+    fireEvent.click(within(card).getByRole("button",{name:"Save correction",exact:true}));
     expect(labels(card)[0]).not.toBe(initial[0]);
     expect(labels(card).slice(1)).toEqual(changed.slice(1));
     expect(setRows(card)[0]).toHaveAttribute("data-set-logged","1");

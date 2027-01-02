@@ -16,15 +16,14 @@ for(const a of [{kit:'DUMBBELLS + ADJUSTABLE BENCH',minutes:45,days:['Monday','W
  let disk={};const boot=()=>{window.storage=createNativeStorage({async write({values={},remove=[]}){Object.assign(disk,values);for(const k of remove)delete disk[k];}},disk);render(<App/>);};
  const ledger=()=>JSON.parse(disk[ADAPTIVE_ATHLETE_KEY]).ledger,click=(w,name)=>fireEvent.click(w.getByRole('button',{name,exact:true})),change=(el,value)=>fireEvent.change(el,{target:{value:String(value)}});
  boot();await answerAge(30);const w=within(await screen.findByTestId('welcome'));
- click(w,'GET STARTED');change(w.getByLabelText('Age (years)'),30);click(w,'General strength and fitness');click(w,'New to this training');click(w,'CONTINUE');click(w,'BUILD MY PERSONALISED PLAN');click(w,'CONTINUE');
+ change(w.getByLabelText('Age (years)'),30);fireEvent.click(w.getByText('Optional: discipline',{exact:true}));click(w,'General strength and fitness');click(w,'New to this training');click(w,'CONTINUE');
  const s=within(await w.findByRole('region',{name:'Flexible training setup'}));
+ click(s,'A bit of everything');click(s,'CONTINUE');click(s,'Nothing right now');click(s,'CONTINUE');
  for(const d of ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']){const b=s.getByRole('button',{name:d,exact:true});if((b.getAttribute('aria-pressed')==='true')!==a.days.includes(d))fireEvent.click(b);}
- change(s.getByLabelText(/^Time (per gym visit|for each session)/),a.minutes);click(s,'CONTINUE');change(s.getByLabelText('Main training priority'),'balanced');click(s,a.kit);click(s,'CONTINUE');
- fireEvent.click(s.getByRole('button',{name:/^NO (COMBAT TRAINING OUTSIDE THE GYM|SPORT OR OTHER TRAINING)$/}));click(s,'PREVIEW MY PLAN');
- const preview=within(await s.findByRole('region',{name:'Your training preview'}));
- for(let i=1;i<=5;i++)change(screen.getByLabelText('Health question '+i),'no');fireEvent.click(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'}));
- const limit=preview.queryByRole('checkbox',{name:'Accept this limited training emphasis'});if(limit)fireEvent.click(limit);
- fireEvent.click(preview.getByRole('checkbox',{name:/Use this plan from/}));click(preview,'CONFIRM PROGRAMME');
+ click(s,a.minutes+' min');click(s,'CONTINUE');
+ click(s,a.kit==='BODYWEIGHT ONLY'?'Home, no kit':'Home, dumbbells');click(s,'No');if(a.kit!=='BODYWEIGHT ONLY')click(s,'Adjustable');click(s,'PREVIEW MY PLAN');
+ const preview=within(await s.findByRole('region',{name:'Your training preview'}));click(preview,'USE THIS PLAN');
+ for(let i=1;i<=5;i++)click(s,'Health question '+i+' — No');click(s,'SAVE MY PLAN');
  await screen.findByRole('region',{name:'Your flexible training day'});
  const visits=ledger().plans[0].weeks[0].sessions;expect(visits).toHaveLength(3);const done=[];
  for(const [i,v] of visits.entries()){
