@@ -11,8 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: b35f1e3acc936062ce73d0b5c434f46dcc7c1acf
-      - run: test "$(git rev-parse HEAD)" = "b35f1e3acc936062ce73d0b5c434f46dcc7c1acf"
+          ref: 24d541701ea2d1ae4233885ad8072f45bc8635cc
+      - run: test "$(git rev-parse HEAD)" = "24d541701ea2d1ae4233885ad8072f45bc8635cc"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -74,7 +74,7 @@ jobs:
             await page.close();
            }
           }finally{await browser.close();}
-          writeFileSync(process.env.RUNNER_TEMP+'/live-hr-proof/results.json',JSON.stringify({source:'b35f1e3acc936062ce73d0b5c434f46dcc7c1acf',fixture:'invented presentation samples; not real hardware',facts},null,2));
+          writeFileSync(process.env.RUNNER_TEMP+'/live-hr-proof/results.json',JSON.stringify({source:'24d541701ea2d1ae4233885ad8072f45bc8635cc',fixture:'invented presentation samples; not real hardware',facts},null,2));
           console.log(JSON.stringify(facts,null,2));
           NODE
           CHROME="$(command -v google-chrome || true)" node "$RUNNER_TEMP/live-hr-proof.mjs"
