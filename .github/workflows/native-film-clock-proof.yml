@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: a6a98638b1070d2f9e6fd9c2f627ba82883a0371
+          ref: c9cbbf0579d3fe811675101b5eb80478715442fb
           persist-credentials: false
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: |
-          test "$(git rev-parse HEAD)" = "a6a98638b1070d2f9e6fd9c2f627ba82883a0371"
+          test "$(git rev-parse HEAD)" = "c9cbbf0579d3fe811675101b5eb80478715442fb"
           node --input-type=module <<'JS'
           import { STUDIO_UNIFORM } from "./src/studio-uniform.js";
           import { ADAPTIVE_CATALOG } from "./src/adaptive-catalog.js";
