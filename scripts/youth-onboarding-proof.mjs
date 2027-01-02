@@ -51,8 +51,8 @@ try{
       await p.close();p.disk[YOUTH_KEY]=JSON.stringify(baseline);p.now=second.date+'T09:00:00';page=await p.open();const before=page.getByText('Before you start',{exact:true});await before.waitFor();for(const q of await before.locator('..').getByRole('group').all()){const no=q.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
       await page.getByText('Good to go.',{exact:true}).waitFor();const btns=await page.getByRole('button',{name:'DONE',exact:true}).all();assert.ok(btns.length>1);
       for(const b of n===-1?btns:btns.slice(0,n))await b.click();
-      if(n===-1)await page.getByRole('group',{name:'Effort'}).getByRole('button',{name:'5',exact:true}).click();
-      await page.getByRole('group',{name:'Pain'}).getByRole('button',{name:hasPain?'Yes':'No'}).click();await page.getByRole('button',{name:button,exact:true}).click();
+      if(n===-1)await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();
+      await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:hasPain?'Yes':'No'}).click();await page.getByRole('button',{name:button,exact:true}).click();
       await page.getByText(kind==='all'?'Done for today':kind==='partial'?'Partly completed today':'Left out today',{exact:true}).waitFor();
       const record=p.record(YOUTH_KEY),e=record.log[second.id];assert.equal(e.reported,kind);assert.equal(e.done,kind==='all');assert.equal(e.pain,hasPain);assert.equal(e.minutes,null);assert.equal(e.did.length,n===-1?btns.length:n);assert.equal(e.planned.length,btns.length);assert.deepEqual(record.log[first.id],baseline.log[first.id]);if(hasPain)assert.equal(record.dayCheck.stop,'pain');
       await p.shot('log-'+kind+(hasPain?'-pain':''));page=await p.reopen();await page.getByTestId('youth-shell').waitFor();assert.deepEqual(p.record(YOUTH_KEY).log[second.id],e);results.push({newLog:kind,pain:hasPain,reportedBlocks:e.did.length,plannedBlocks:e.planned.length,unknownDuration:true,reopen:true});
