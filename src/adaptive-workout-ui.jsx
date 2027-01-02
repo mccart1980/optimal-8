@@ -26,6 +26,7 @@ import {SessionWins} from './adaptive-session-wins-ui.jsx';
 import {dayHelp} from './adaptive-day-help.js';
 import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {resumeState} from './adaptive-resume.js';
+import {lastNormalSession,fullButDifferent} from './adaptive-last-normal.js';
 import {markAdaptiveShort,clearAdaptiveShort,finishAdaptiveShort,swapAdaptiveBlockToday,unswapAdaptiveBlockToday} from './adaptive-records.js';
 import {kitSwapFor,plannedLiftView,standInDayBefore,kitSwapCreation,KIT_SWAP_KINDS,KIT_SWAPS_MOST} from './adaptive-kit-swap.js';
 import {shortPlan,shortSessionDone} from './adaptive-short-session.js';
@@ -66,22 +67,27 @@ function SetEntry({block:b,index,actual,carry=null,onSave,onUndo,onRest,readOnly
   </div>}</fieldset>;
 }
 // Today's weight in a few words. The full reasoning stays one tap away, word for word.
-const todayShort=x=>({increase:`try ${x.kg} kg`,'trial-increase':`try ${x.kg} kg on your first set`,reduce:`go down to ${x.kg} kg`,reps:(x.kg?`stay at ${x.kg} kg`:'same movement')+`, aim for ${x.targetReps} reps`,'quality-reps':`aim for ${x.targetReps} controlled reps`,'quality-review':'same again, clean reps','review-easier':'go lighter than last time',
+const todayShort=x=>({increase:`try ${x.kg} kg`,'trial-increase':`try ${x.kg} kg on your first set, ${x.targetReps} reps`,reduce:`go down to ${x.kg} kg`,reps:(x.kg?`stay at ${x.kg} kg`:'same movement')+`, aim for ${x.targetReps} reps`,'quality-reps':`aim for ${x.targetReps} controlled reps`,'quality-review':'same again, clean reps','review-easier':'go lighter than last time',
  'bridge-reps':`stay at ${x.kg} kg, try ${x.targetReps} reps`,'bridge-tempo':`stay at ${x.kg} kg and slow each rep down`,'bridge-control':`stay at ${x.kg} kg, ${x.targetReps} better reps`,'boundary-rep':`stay at ${x.kg} kg, up to ${x.targetReps} reps`,
- 'fixed-repeat':`${x.kg} kg again`,'fixed-reps':`stay at ${x.kg} kg, up to ${x.targetReps} reps`,'fixed-review':`stay at ${x.kg} kg`,'review-step':`stay at ${x.kg} kg`,'confirm-step':`ready to go up from ${x.kg} kg`,hold:`${x.kg} kg again, or go easier`}[x.kind]||(x.kg?`${x.kg} kg again`:'same again'));
+ 'fixed-repeat':`${x.kg} kg again`,'fixed-reps':`stay at ${x.kg} kg, up to ${x.targetReps} reps`,'fixed-review':`stay at ${x.kg} kg`,'review-step':`stay at ${x.kg} kg`,'confirm-step':`${x.kg} kg. You may be ready for more`,hold:`${x.kg} kg again, or go easier`}[x.kind]||(x.kg?`${x.kg} kg again`:'same again'));
 const startShort={'stand-in':'Stand-in for today. Start light and find today’s weight.','first-bodyweight':'First time. Start with a few easy reps.','first-record':'First time. Start light and build up in small steps.','stopped-symptoms':'Last time you stopped for pain or illness. Start from light.','current-set-below-target':'That set fell short. Don’t go up. Use less if you need to.','reduced-or-incomplete':'Last time was a lighter or shorter session. Find a manageable weight.'};
 const dayOf=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
 const setsLine=sets=>{const w=[...new Set(sets.map(s=>s.weight??null))],n=sets.map(s=>s.reps??(s.seconds!=null?s.seconds+' s':s.distanceM+' m'));return w.length===1?(w[0]?w[0]+' kg × ':'')+n.join(', '):sets.map((s,i)=>(s.weight?s.weight+' kg × ':'')+n[i]).join(' · ');};
 function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onClear,standIn=false}){
  const key=loadStepKey(block.id),saved=key?ledger.loadSteps?.[key]:undefined;
- const [step,setStep]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
+ const [draft,setDraft]=useState(saved??''),[fixedLoad,setFixedLoad]=useState(false);
+ // What is being typed is a draft. Advice only ever uses the saved step, so a half-typed 2.5 is never read as 2,
+ // and the box can't be taken away by the advice while they type in it.
+ const savedHere=React.useRef(false),summary=React.useRef(null),draftStep=draft===''?null:Number(draft),draftGood=draftStep!==null&&validLoadStep(draftStep);
  const priorStep=React.useRef({saved,key});
  // The initial state already reflects the saved value. A late first effect
  // must not reset a weight increment the athlete has just typed.
- useEffect(()=>{const previous=priorStep.current;priorStep.current={saved,key};if(previous.key!==key||!Object.is(previous.saved,saved))setStep(saved??'');},[saved,key]);
+ useEffect(()=>{const previous=priorStep.current;priorStep.current={saved,key};if(previous.key!==key||!Object.is(previous.saved,saved)){setDraft(saved??'');if(savedHere.current){savedHere.current=false;summary.current?.focus({preventScroll:true});}}},[saved,key]);
  const previous=adaptivePreviousContext(ledger,block.id,date);
  // A stand-in for today (kit taken) is never given a weight: no number is carried over from any other exercise or day.
- const {suggestion,benchmarkDate,context,guide}=standIn?{suggestion:null,benchmarkDate:null,context:'stand-in'}:adaptiveProgressionAdvice(plannedLiftView(ledger,block.id),block.id,date,block,{readiness,increment:step===''?null:Number(step),fixedLoad});
+ const {suggestion,benchmarkDate,context:reason,guide}=standIn?{suggestion:null,benchmarkDate:null,context:'stand-in'}:adaptiveProgressionAdvice(plannedLiftView(ledger,block.id),block.id,date,block,{readiness,increment:saved??null,fixedLoad});
+ // "Last time was a lighter or shorter session" is only said when it was. A full session with other sets or reps is that.
+ const context=reason==='reduced-or-incomplete'&&fullButDifferent(ledger,previous,block)?'different-dose':reason;
  // Cycle 10 guides: a plain repeat after rest, a ceiling for a recovery week, or how to find a first weight. Never progression.
  const guideShort=guide&&({'return-repeat':`${guide.kg} kg again, up to ${guide.targetReps} reps`,'return-repeat-amber':`${guide.kg} kg again, up to ${guide.targetReps} reps`,'recovery-load':`recovery week, no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,'limit-after-amber':`no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,'limit-after-rest':`no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,'limit-after-stop':`no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,'limit-after-eased-and-rest':`no more than ${guide.kg} kg, up to ${guide.targetReps} reps`,
   calibrate:`find your weight: ${guide.reps?.[0]} to ${guide.reps?.[1]} reps with ${guide.reserve?.[0]} to ${guide.reserve?.[1]} left`})[guide.kind];
@@ -140,22 +146,25 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'fixed-repeat':`Only the current weight is available today. Repeat ${suggestion.kg} kg within the planned rep range with comfortable reserve; record another matching session before extending the range.`,
   'fixed-reps':`Keep ${suggestion.kg} kg. Try up to ${suggestion.targetReps} controlled reps only if the prescribed reserve remains and the existing time allows. Do not shorten rests or add sets.`,
   'fixed-review':`Keep ${suggestion.kg} kg and the prescribed rep range. The next additional reps or slower tempo cannot be justified within this dose. Review a different future exercise or available equipment with your coach; do not force more work.`,
-  'confirm-step':`Top-range sets logged at ${suggestion.kg} kg. Confirm the smallest available change. Larger jumps need more evidence of comfortable performance; don't force a jump or guess the equipment step.`,
+  'confirm-step':`You did every rep at ${suggestion.kg} kg with enough left. Tell the app the smallest weight you can add and it works out today’s weight. Until then, stay at ${suggestion.kg} kg. A big jump needs two good sessions first.`,
   hold:`Repeat or use an easier load/variation; last logged ${suggestion.kg} kg. Keep the prescribed effort and range; never force reps.`
  })[suggestion.kind];
  const askStep=suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0);
+ // Only where no weight is given today: the full session before the lighter one, so the light weight isn't all they see.
+ const full=!readOnly&&!standIn&&!suggestion&&(!guide||guide.kind==='calibrate')&&['planned-recovery','reduced-or-incomplete','phase-change','different-plan','different-dose','older-history','missing-log'].includes(context)?lastNormalSession(ledger,block.id,date):null;
  return <div aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
   <p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p>
+  {full?<p data-testid="last-full-session">That was a lighter day. Last full session · {dayOf(full.date)} · {setsLine(full.sets)}</p>:null}
   {!readOnly&&!standIn&&standInDayBefore(ledger,block.id,date)?<p data-testid="after-stand-in">You used a stand-in for this on {dayOf(standInDayBefore(ledger,block.id,date))}, so it does not go up today.</p>:null}
   {!readOnly&&(suggestion||contextText||guideText)?<p style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
-  <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>
+  <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary ref={summary} style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>
    {description&&!readOnly?<>{benchmarkDate&&benchmarkDate!==previous.date?<p>Based on your matching ready-day record from {dayOf(benchmarkDate)}, not the latest logged session.</p>:null}<p>{description}</p></>:null}
    {!description&&guideText&&!readOnly?<p>{guideText}</p>:null}
    {!description&&!guideText&&contextText&&!readOnly?<p>{contextText}</p>:null}
    {previous.variant&&previous.variant!==(block.variant??null)?<p>Previous variation: {previous.variant}. Historical record only; do not transfer that weight.</p>:null}
    <p>{previous.status} · {previous.dose} dose</p>{previous.sets.map(s=><p key={s.index}>Set {s.index+1}: {s.weight==null?'':s.weight+' kg · '}{s.reps!=null?s.reps+' reps':s.seconds!=null?s.seconds+'s':s.distanceM+'m'}</p>)}
    {!readOnly&&(fixedLoad||suggestion?.kg>0||suggestion?.kind==='review-easier')&&block.loadingIntent!=='primary-strength'&&block.effort?.method==='rir'&&!block.unloaded&&['strength','accessory'].includes(block.kind)&&(fixedLoad||previous.sets.every(s=>Number.isFinite(s.weight)&&s.weight>0))?<label style={{display:'flex',gap:8,minHeight:44,alignItems:'center'}}><input type="checkbox" aria-label={exerciseTitle(block)+": only this weight is available today"} checked={fixedLoad} onChange={e=>setFixedLoad(e.target.checked)}/>I only have this weight today</label>:null}
-   {askStep?<div><label>Smallest weight you can add (kg)<input type="number" inputMode="decimal" min="0.01" step="0.01" value={step} onChange={e=>setStep(e.target.value)} style={field} aria-label={exerciseTitle(block)+' available weight increment kg'}/></label>{key&&onRemember?<><p>{saved!==undefined?'Saved for '+loadStepLabel(key)+'. Update it if the equipment changes.':'Save it for '+loadStepLabel(key)+' and you won’t be asked again.'}</p><button type="button" style={button} disabled={!validLoadStep(Number(step))||Number(step)===saved} onClick={()=>onRemember(Number(step))}>SAVE WEIGHT CHANGE</button>{saved!==undefined&&onClear?<button type="button" style={quiet} onClick={()=>onClear()}>FORGET SAVED CHANGE</button>:null}</>:null}</div>:null}
+   {askStep?<div><label>Smallest weight you can add (kg)<input type="number" inputMode="decimal" min="0.01" step="0.01" value={draft} onChange={e=>setDraft(e.target.value)} style={field} aria-label={exerciseTitle(block)+' available weight increment kg'}/></label>{draftStep!==null&&!draftGood?<p role="status">Use a number from 0.01 to 50, like 2.5.</p>:null}{key&&onRemember?<><p>{saved!==undefined?'Saved for '+loadStepLabel(key)+'. Update it if the equipment changes.':'Save it for '+loadStepLabel(key)+' and you won’t be asked again.'}</p><button type="button" style={button} disabled={!draftGood||draftStep===saved} onClick={()=>{savedHere.current=true;onRemember(draftStep);}}>SAVE WEIGHT CHANGE</button>{saved!==undefined&&onClear?<button type="button" style={quiet} onClick={()=>onClear()}>FORGET SAVED CHANGE</button>:null}</>:null}</div>:null}
   </div></details></div>;
 }
 // Cardio and other timed work: one tap when it went as planned, or the minutes you really did.

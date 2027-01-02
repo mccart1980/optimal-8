@@ -10,15 +10,28 @@ it('requires an athlete-confirmed available increment for a small-load recommend
  l=beginAdaptiveSession(l,start,{today:start,readiness:'G',cleared:true});const old=adaptiveDay(l,start).session;
  for(const b of old.blocks){if(b.sets){for(let i=0;i<b.sets;i++)l=logAdaptiveSet(l,old.id,{exerciseId:b.id,index:i,kg:b.unloaded?null:10,reps:b.reps?.[1]??null,rir:3,seconds:b.holdSeconds??null,distanceM:b.distanceM??null,completed:true});}else l=logAdaptiveBlock(l,old.id,{exerciseId:b.id,seconds:60,completed:true});}
  l=completeAdaptiveSession(l,old.id);l=beginAdaptiveSession(l,today,{today,readiness:'G',cleared:true});const s=adaptiveDay(l,today).session;
- const onChange=vi.fn(async()=>({}));render(<AdaptiveWorkoutPanel ledger={l} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>);
- fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
+ let held=l;const onChange=vi.fn(async next=>{held=next;return {};}),panel=()=><AdaptiveWorkoutPanel ledger={held} session={s} athleteGate={{cleared:true,level:'G'}} today={today} onChange={onChange} onClose={()=>{}}/>;
+ const view=render(panel());fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));
  const increment=await screen.findByRole('spinbutton',{name:'Back squat available weight increment kg'});expect(increment).toHaveValue(null);const region=within(increment.closest('[aria-label="Previous exercise record"]'));
- expect(region.getByText(/Top-range sets logged at 10 kg/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
- fireEvent.change(increment,{target:{value:'2.5'}});expect(region.queryByText(/Suggested starting load/)).toBeNull();expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy();expect(region.getByText(/confirm a change of 0.5 kg or less/)).toBeTruthy();expect(increment).toHaveValue(2.5);
- fireEvent.change(increment,{target:{value:'.5'}});await waitFor(()=>expect(region.getByText(/Suggested starting load: 10.5 kg/)).toBeTruthy());
- const card=within(increment.closest('article'));expect(screen.getByText(/March or walk, nice and easy/)).toBeTruthy();const prep=card.getByLabelText('Before work sets');expect(prep.textContent).toMatch(/Build up first · about 5 min with rests, not logged/);expect(within(prep).getByText(/^6 easy reps/)).toBeTruthy();
- expect(l.sessions[s.id].sets).toEqual({});expect(onChange).toHaveBeenCalledTimes(1);
- fireEvent.click(region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}));await waitFor(()=>expect(onChange).toHaveBeenCalledTimes(2));expect(onChange.mock.calls.at(-1)[0].loadSteps).toEqual({barbell:.5});expect(onChange.mock.calls.at(-1)[0].sessions[s.id].sets).toEqual({});
+ expect(region.getByText(/You did every rep at 10 kg with enough left/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
+ const save=()=>region.getByRole('button',{name:'SAVE WEIGHT CHANGE'}),steps=()=>onChange.mock.calls.filter(([x])=>x.loadSteps);
+ // a number being typed is a draft: the advice, the box and its section stay exactly as they are until it is saved
+ const before=increment.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent;expect(before).toBe('Today: 10 kg. You may be ready for more');
+ for(const [typed,value] of [['2',2],['2.5',2.5],['',null],['0',0],['.5',.5]]){fireEvent.change(increment,{target:{value:typed}});
+  expect(increment).toBeInTheDocument();expect(increment).toHaveValue(value);expect(increment.closest('details').open).toBe(true);expect(increment.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent).toBe(before);
+  expect(region.queryByText(/Suggested starting load|jump is too large/)).toBeNull();expect(save().disabled).toBe(!(value>0));}
+ expect(steps()).toHaveLength(0);expect(held.sessions[s.id].sets).toEqual({});
+ // 2.5 kg on 10 kg is too big a jump: said only once it is saved
+ fireEvent.change(increment,{target:{value:'2.5'}});fireEvent.click(save());await waitFor(()=>expect(steps()).toHaveLength(1));expect(steps()[0][0].loadSteps).toEqual({barbell:2.5});view.rerender(panel());
+ await waitFor(()=>expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy());expect(region.getByText(/confirm a change of 0.5 kg or less/)).toBeTruthy();
+ // different equipment: the saved step can be changed, and the old one is used until the new one is saved
+ const again=region.getByRole('spinbutton',{name:/available weight increment kg/,hidden:true});expect(again).toHaveValue(2.5);fireEvent.change(again,{target:{value:'.5'}});expect(region.getByText(/confirmed 2.5 kg jump is too large/)).toBeTruthy();expect(region.queryByText(/Suggested starting load/)).toBeNull();
+ fireEvent.click(region.getByRole('button',{name:'SAVE WEIGHT CHANGE',hidden:true}));await waitFor(()=>expect(steps().at(-1)[0].loadSteps).toEqual({barbell:.5}));view.rerender(panel());
+ await waitFor(()=>expect(region.getByText(/Suggested starting load: 10.5 kg/)).toBeTruthy());
+ const card=within(region.getByText(/Suggested starting load: 10.5 kg/).closest('article'));expect(screen.getByText(/March or walk, nice and easy/)).toBeTruthy();const prep=card.getByLabelText('Before work sets');expect(prep.textContent).toMatch(/Build up first · about 5 min with rests, not logged/);expect(within(prep).getByText(/^6 easy reps/)).toBeTruthy();
+ expect(held.sessions[s.id].sets).toEqual({});
+ // closed and opened again: the saved step is still there, is used, and is not asked for again
+ view.unmount();render(panel());fireEvent.click(screen.getByRole('button',{name:'RESUME WORKOUT'}));const kept=await screen.findByRole('spinbutton',{name:'Back squat available weight increment kg',hidden:true});expect(kept).toHaveValue(.5);expect(kept.closest('details').open).toBe(false);expect(kept.closest('[aria-label="Previous exercise record"]').querySelector('strong').textContent).toBe('Today: try 10.5 kg');
 });
 
 it('lets an athlete explicitly choose one available weight, without changing actual logs or guessing an increment',async()=>{
