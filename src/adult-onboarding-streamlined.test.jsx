@@ -39,16 +39,17 @@ for(let concern=1;concern<=5;concern++)it('health concern '+concern+' blocks ini
  expect(screen.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
  for(let i=1;i<=5;i++)choose('Health question '+i,i===concern?'yes':'no');
  tap('SAVE PRIVATE HEALTH CHECK');expect(await screen.findByText(/A concern was reported/)).toBeTruthy();
+ const limited=screen.queryByRole('checkbox',{name:'Accept this limited training emphasis'});if(limited)fireEvent.click(limited);
  fireEvent.click(screen.getByRole('checkbox',{name:/Use this plan from/}));
- expect(screen.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();expect(onCommit).not.toHaveBeenCalled();
+ expect(screen.getByText('Complete the health check above first.')).toBeTruthy();expect(screen.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();expect(onCommit).not.toHaveBeenCalled();
 });
 it('all health answers must be deliberate and no profile, kit or sport confirmation is inferred; actual plan saves only after full confirmation',async()=>{
- const onCommit=setup();tap('NO SPORT OR OTHER TRAINING');tap('PREVIEW MY PLAN');expect(screen.getByText(/scheduled gym visits/)).toBeTruthy();
+ const onCommit=setup();tap('NO SPORT OR OTHER TRAINING');tap('PREVIEW MY PLAN');expect(screen.getByText(/scheduled gym visit/)).toBeTruthy();
  for(let i=1;i<=5;i++)expect(screen.getByLabelText('Health question '+i)).toHaveValue('');
  for(let i=1;i<=5;i++)choose('Health question '+i,'no');
  tap('SAVE PRIVATE HEALTH CHECK');expect(await screen.findByText(/No concerns reported/)).toBeTruthy();
  expect(screen.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();
- fireEvent.click(screen.getByRole('checkbox',{name:/Use this plan from/}));tap('CONFIRM PROGRAMME');
+ const limited=screen.queryByRole('checkbox',{name:'Accept this limited training emphasis'});if(limited){fireEvent.click(screen.getByRole('checkbox',{name:/Use this plan from/}));expect(screen.getByText(/Tick “Accept this limited training emphasis” above first/)).toBeTruthy();expect(screen.getByRole('button',{name:'CONFIRM PROGRAMME'})).toBeDisabled();fireEvent.click(limited);}else fireEvent.click(screen.getByRole('checkbox',{name:/Use this plan from/}));tap('CONFIRM PROGRAMME');
  await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
  const next=onCommit.mock.calls[0][0];expect(next.plans[0].profile.days).toEqual(['mon','thu']);expect(next.plans[0].profile.minutes).toMatchObject({mon:30,thu:30});expect(next.screening.status).toBe('no-concerns');
 });
@@ -68,4 +69,13 @@ it('actual native novice first opening keeps privacy, skips optional lessons and
 it('native under-18 remains before adult onboarding and stronger selected-state is scoped/accessibly marked',async()=>{
  boot();await screen.findByTestId('age-gate');await answerAge(16);expect(await screen.findByTestId('youth-shell')).toBeTruthy();expect(screen.queryByTestId('welcome')).toBeNull();
  expect(ADULT_SETUP_SELECTION).toContain('#9AC6D4');expect(ADULT_SETUP_SELECTION).toContain('#0C0D10');expect(ADULT_SETUP_SELECTION).toContain('aria-pressed="true"');
+});
+
+it('one to six extra training days are genuinely optional, not a six-day plan compressed; different durations survive Back',()=>{
+ render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'some'}} today={today} blocked={false} guided onCommit={vi.fn()}/>);
+ tap('Monday');expect(screen.getByText(/1 day selected/)).toBeTruthy();tap('CONTINUE');tap('BODYWEIGHT ONLY');tap('BACK TO PREVIOUS TRAINING STEP');
+ for(const d of ['Tuesday','Wednesday','Thursday','Friday','Saturday'])tap(d);
+ expect(screen.getByRole('button',{name:'Sunday'})).toBeDisabled();
+ fireEvent.click(screen.getByLabelText('Different lengths on different days'));choose('Monday gym time','30');choose('Saturday gym time','60');tap('CONTINUE');tap('BACK TO PREVIOUS TRAINING STEP');
+ expect(screen.getByLabelText('Monday gym time')).toHaveValue('30');expect(screen.getByLabelText('Saturday gym time')).toHaveValue('60');expect(screen.getByText(/6 days selected/)).toBeTruthy();
 });
