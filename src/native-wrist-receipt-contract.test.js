@@ -40,6 +40,7 @@ it('phone persists issued and cancelled request identities before command transm
  expect(native).toContain('guard issued.count<Self.maxIssuedBarLinks');
  expect(native).toContain('guard linkDisposition(link) == .issued');
  expect(native).not.toContain('finishedBeforeCancellation');
+ expect(native).toContain('status == .issued && prior.complete==false && set.complete==false && old.sequence>p.sequence');
  expect(native).toContain('retainUnresolved(set,reason:"cancellation-order-unproven")');
  expect(native).toContain('"pendingBarReceipts":linkedBarCapture');
 });

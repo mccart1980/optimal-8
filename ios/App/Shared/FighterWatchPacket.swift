@@ -288,7 +288,9 @@ struct FighterWatchCapture: Codable {
             let status=linkDisposition(set.link)
             let superseded=packets.contains{old in
                 guard let prior=old.barSet,prior.id==set.id,prior.link==set.link else{return false}
-                return prior==set || (prior.complete==true && set.complete==false) || (prior.edited==true && old.sequence>p.sequence && status == .issued)
+                return prior==set || (prior.complete==true && set.complete==false) ||
+                    (status == .issued && prior.complete==false && set.complete==false && old.sequence>p.sequence) ||
+                    (prior.edited==true && old.sequence>p.sequence && status == .issued)
             }
             // Only explicitly cancelled or superseded exact attempts are intentional discard receipts.
             // Unknown, mismatched, conflicting or over-limit sets cannot silently complete a capture.

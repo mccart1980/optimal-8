@@ -178,6 +178,33 @@ import Foundation
   precondition(lateReceipt(wristPacket(3,second),&mismatch) && mismatch.barSets.count==1 && mismatch.unresolvedBarAttempts==2,"one completed observation per request identity")
   mismatch.stop(at:start+10_000,why:"ended-by-athlete")
   precondition(mismatch.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:3)) && mismatch.transferComplete && mismatch.unresolvedBarAttempts==2)
+  // F4: a delayed older unfinished revision of the exact retained unfinished set
+  // is not a distinct attempt. A completed revision arriving later remains trusted.
+  var progressOrder=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(progressOrder.issueBarRequest(request))
+  var olderProgress=zero;olderProgress.complete=false
+  var newerProgress=olderProgress;newerProgress.endedAt=olderProgress.endedAt+100
+  precondition(progressOrder.ingest(wristPacket(2,newerProgress),now:start+160_000))
+  precondition(!lateReceipt(wristPacket(1,olderProgress,other),&progressOrder),"foreign capture is not a superseded receipt")
+  precondition(lateReceipt(wristPacket(1,olderProgress),&progressOrder))
+  precondition(progressOrder.retainedPendingBarReceipts.count==1 && progressOrder.retainedPendingBarReceipts.first?.set==newerProgress)
+  precondition(!lateReceipt(wristPacket(1,olderProgress),&progressOrder),"duplicate sequence is not another receipt")
+  precondition(progressOrder.ingest(wristPacket(3,zero),now:start+160_000))
+  progressOrder.stop(at:start+10_000,why:"ended-by-athlete")
+  precondition(progressOrder.acknowledgeHRTransfer(.init(sessionId:wristID,finalSequence:3)) && progressOrder.transferComplete && progressOrder.unresolvedBarAttempts==0 && progressOrder.barSets.first==zero)
+  // Unknown link with a matching set ID cannot use the unfinished-revision exception.
+  var wrongProgress=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(wrongProgress.issueBarRequest(request))
+  precondition(wrongProgress.ingest(wristPacket(2,newerProgress),now:start+160_000))
+  var conflictingProgress=olderProgress;conflictingProgress.link=wrong.link
+  precondition(lateReceipt(wristPacket(1,conflictingProgress),&wrongProgress))
+  precondition(wrongProgress.retainedPendingBarReceipts.contains(where:{$0.set==conflictingProgress && $0.reason=="unissued-or-mismatched-link"}))
+  // Finished lower sequence cannot use the unfinished-revision exception.
+  var lowerFinished=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
+  precondition(lowerFinished.issueBarRequest(request))
+  precondition(lowerFinished.ingest(wristPacket(2,newerProgress),now:start+160_000))
+  precondition(lateReceipt(wristPacket(1,zero),&lowerFinished))
+  precondition(lowerFinished.barSets.isEmpty && lowerFinished.retainedPendingBarReceipts.contains(where:{$0.set==zero && $0.reason=="conflicting-or-unaccepted-set"}))
   // Old persisted capture with only current request can remember it before moving to B; no retroactive unknown permission.
   var legacyWrist=FighterWatchCapture(sessionId:wristID,mode:.wristMotion,workoutId:"linked-wrist",profileGeneration:nil,exerciseId:nil,setIndex:nil,confirmedMaxBpm:nil,startedAt:start)
   legacyWrist.barRequest=request
