@@ -1,6 +1,7 @@
 // Synthetic workout proof only. Uses the same app palette, rest clock,
 // approved exercise clips and ledger as the eventual athlete workflow.
 import React,{useState,useEffect,useRef} from 'react';
+import './adaptive-set-glance.css';
 import {LiftTempoControls} from './lift-tempo-ui.jsx';
 import {cancelActiveLiftTempo} from './lift-tempo.js';
 import {C,FS,RAD,SP,soft,Icon,Meter} from './ui.jsx';
@@ -52,19 +53,21 @@ function SetEntry({block:b,index,actual,carry=null,onSave,onUndo,onRest,readOnly
  const clearedWeight=loaded&&touched&&String(kg).trim()==='';
  const aim=b.reps?(b.reps[0]===b.reps[1]?b.reps[0]:b.reps.join('–')):b.holdSeconds||b.distanceM,side=b.side==='four-directions'?' each way':b.unilateral||b.side==='each'?' each side':'';
  const cells=[loaded,true,b.effort?.method==='rir'].filter(Boolean).length,rest=paired?pairedRest:gapFor(b);
- return <fieldset data-set-done={done?'1':undefined} style={{border:'1px solid '+(done?C.doneEdge:C.line),borderRadius:RAD.s,padding:'10px 10px 12px'}}><legend style={{fontSize:FS.meta}}>Set {index+1} · {aim} {unit.toLowerCase()}{side}{done?' ✓':''}</legend>
-  {readOnly?<p>{done?shown(actual):'Not done'}</p>:<div style={{display:'grid',gap:SP.x2}}>
+ return <fieldset data-set-done={done?'1':undefined} className="o8-adaptive-glance-set" style={{border:'1px solid '+(done?C.doneEdge:C.line),borderRadius:RAD.s,padding:'10px 10px 12px'}}><legend><span>Set {index+1} · Today’s target</span><strong>{aim} {unit.toLowerCase()}{side}{done?' ✓':''}</strong></legend>
+  {readOnly?<p className="o8-adaptive-glance-actual">{done?shown(actual):'Not done'}</p>:<div style={{display:'grid',gap:SP.x2}}>
+   {done?<div className="o8-adaptive-glance-record"><span>Recorded</span><strong data-testid="adaptive-recorded-set">{shown(actual)}</strong></div>:null}
+   <div className="o8-adaptive-glance-entry" data-testid="adaptive-actual-entry">{done?'Actual numbers · edit if needed':'Enter actual numbers'}</div>
    {clearedWeight?<p role="status">Enter the actual weight (0 kg or more).</p>:null}
-   <div className="o8-set-row" style={{display:'grid',gridTemplateColumns:`repeat(${cells},minmax(0,1fr)) minmax(68px,auto)`,gap:6,alignItems:'end'}}>
+   <div className="o8-adaptive-glance-inputs" style={{display:'grid',gridTemplateColumns:`repeat(${cells},minmax(0,1fr))`,gap:6,alignItems:'end'}}>
     {loaded?<label style={{fontSize:FS.micro}}>kg<input style={cell} type="number" inputMode="decimal" min="0" step="0.1" placeholder="0" aria-label={prefix+' weight kg'} value={kg} onChange={e=>{setTouched(true);setWeight(e.target.value)}}/></label>:null}
     <label style={{fontSize:FS.micro}}>{unit}<input style={cell} type="number" inputMode="numeric" min="1" placeholder={String(aim)} aria-label={prefix+' '+target} value={value} onChange={e=>setValue(e.target.value)}/></label>
     {b.effort?.method==='rir'?<label style={{fontSize:FS.micro}}>Reps left<input style={cell} type="number" inputMode="numeric" min="0" max="10" placeholder="–" aria-label={prefix+' reps left in you, RIR'} value={rir} onChange={e=>setRir(e.target.value)}/></label>:null}
-    <button type="button" aria-label={done?'UPDATE LOGGED SET':'LOG SET'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.meta,padding:'0 8px',fontWeight:800}} disabled={pending||clearedWeight} onClick={async()=>{cancelActiveLiftTempo();if(await onSave({exerciseId:b.id,index,kg:loaded?num(String(kg)):null,reps:b.reps?num(value):null,rir:num(rir),seconds:b.holdSeconds?num(value):null,distanceM:b.distanceM?num(value):null,completed:true}))setWeight(kg)}}>{done?'UPDATE':'LOG'}</button>
+    <button className="o8-adaptive-glance-log" type="button" aria-label={done?'UPDATE LOGGED SET':'LOG SET'} style={{...(done?{...button,background:soft(C.accent)}:primary),fontSize:FS.body,padding:'0 8px',fontWeight:800}} disabled={pending||clearedWeight} onClick={async()=>{cancelActiveLiftTempo();if(await onSave({exerciseId:b.id,index,kg:loaded?num(String(kg)):null,reps:b.reps?num(value):null,rir:num(rir),seconds:b.holdSeconds?num(value):null,distanceM:b.distanceM?num(value):null,completed:true}))setWeight(kg)}}>{done?'UPDATE LOGGED SET':'LOG SET'}</button>
    </div>
    {tempoAllowed&&!done&&b.reps&&b.tempo?<LiftTempoControls allowed reps={b.reps} tempo={b.tempo} unilateral={b.unilateral}/>:null}
-   {done&&(onUndo||onRest&&restDue&&rest)?<div style={{display:'flex',gap:SP.x2,justifyContent:'flex-end'}}>
+   {done&&(onUndo||onRest&&restDue&&rest)?<div className="o8-adaptive-glance-actions" style={{display:'flex',gap:SP.x2,justifyContent:'flex-end'}}>
     {onRest&&restDue&&rest?<button style={{...primary,display:'flex',alignItems:'center',justifyContent:'center',gap:8,flex:1,width:'auto'}} type="button" disabled={pending} onClick={()=>{cancelActiveLiftTempo();onRest(rest,paired&&rest===60)}}><Icon n="timer" size={20}/>START REST · {clock(rest)}{paired&&rest===60&&partner?', THEN '+partner.toUpperCase():''}</button>:null}
-    {onUndo?<button type="button" disabled={pending} aria-label="UNDO THIS SET" style={quiet} onClick={async()=>{if(await onUndo({exerciseId:b.id,index})){setWeight('');setTouched(false);setValue('');setRir('');}}}>Undo</button>:null}
+    {onUndo?<button type="button" disabled={pending} aria-label="UNDO THIS SET" style={{...quiet,border:'1px solid '+C.line}} onClick={async()=>{if(await onUndo({exerciseId:b.id,index})){setWeight('');setTouched(false);setValue('');setRir('');}}}>UNDO SET</button>:null}
    </div>:null}
    {onRest&&restDue&&paired&&rest===60?<button style={quiet} type="button" disabled={pending} onClick={()=>{cancelActiveLiftTempo();onRest(120)}}>STAYING ON THIS LIFT? REST 2:00</button>:null}
   </div>}</fieldset>;
@@ -124,7 +127,7 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
   'unconfirmed-sets':'Your previous sets did not establish a reliable working weight. Start light, keep the requested reps in hand and log your actual weight, reps and effort. Do not force an increase.'
  }[context];
  const why={minHeight:44,padding:'11px 0',cursor:'pointer',color:C.accent,fontSize:FS.meta};
- if(!previous)return !readOnly&&(contextText||guideText)?<div aria-label="Starting load guidance"><p style={{color:C.chalk}}><strong data-testid={guideShort?'load-guide':undefined}>{guideShort?'First time. '+guideShort[0].toUpperCase()+guideShort.slice(1)+'.':startShort[context]||'Start light and find today’s weight.'}</strong></p><details><summary style={why}>How to find your weight</summary><p>{guideText||contextText}</p></details></div>:null;
+ if(!previous)return !readOnly&&(contextText||guideText)?<div className="o8-adaptive-glance-history" aria-label="Starting load guidance"><div className="o8-adaptive-glance-prior" data-testid="adaptive-prior-record"><span>Previous</span><p>No previous record for this exercise</p></div><p className="o8-adaptive-glance-advice" style={{color:C.chalk}}><strong data-testid={guideShort?'load-guide':undefined}>{guideShort?'First time. '+guideShort[0].toUpperCase()+guideShort.slice(1)+'.':startShort[context]||'Start light and find today’s weight.'}</strong></p><details><summary style={why}>How to find your weight</summary><p>{guideText||contextText}</p></details></div>:null;
  const microStep=suggestion?.kg>0?Math.floor(suggestion.kg*5+1e-8)/100:0;
  const microAdvice=microStep>=0.01?` If the equipment safely allows it, confirm a change of ${microStep} kg or less (5% of this logged load, rounded down). Otherwise keep this load and review with a coach.`:' Otherwise keep this load and review a suitable alternative with a coach.';
  const description=suggestion&&({
@@ -155,11 +158,11 @@ function PreviousExercise({ledger,block,date,readiness,readOnly,onRemember,onCle
  const askStep=suggestion&&!readOnly&&!fixedLoad&&['confirm-step','increase','trial-increase','bridge-reps','bridge-tempo','bridge-control','repeat-top','review-step','reduce','review-easier'].includes(suggestion.kind)&&block.effort?.method==='rir'&&!block.unloaded&&previous.sets.every(s=>s.weight>0);
  // Only where no weight is given today: the full session before the lighter one, so the light weight isn't all they see.
  const full=!readOnly&&!standIn&&!suggestion&&(!guide||guide.kind==='calibrate')&&['planned-recovery','reduced-or-incomplete','phase-change','different-plan','different-dose','older-history','missing-log'].includes(context)?lastNormalSession(ledger,block,date):null;
- return <div aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
-  <p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p>
+ return <div className="o8-adaptive-glance-history" aria-label="Previous exercise record" style={{background:C.raise,padding:'10px 12px 0',borderRadius:RAD.s}}>
+  <div className="o8-adaptive-glance-prior" data-testid="adaptive-prior-record"><span>Previous record</span><p>Last time · {dayOf(previous.date)} · {setsLine(previous.sets)}</p></div>
   {full?<p data-testid="last-full-session">That was a lighter day. Last full session · {dayOf(full.date)} · {setsLine(full.sets)}. That’s your record, not a target for today.</p>:null}
   {!readOnly&&!standIn&&standInDayBefore(ledger,block.id,date)?<p data-testid="after-stand-in">You used a stand-in for this on {dayOf(standInDayBefore(ledger,block.id,date))}, so it does not go up today.</p>:null}
-  {!readOnly&&(suggestion||contextText||guideText)?<p style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
+  {!readOnly&&(suggestion||contextText||guideText)?<p className="o8-adaptive-glance-advice" style={{color:C.chalk,marginTop:4}}><strong data-testid={!suggestion&&guideShort?'load-guide':undefined}>{suggestion?'Today: '+todayShort(suggestion):guideShort?'Today: '+guideShort:startShort[context]||'Start light and find today’s weight.'}</strong></p>:null}
   <details open={suggestion?.kind==='confirm-step'&&saved===undefined&&!readOnly||undefined}><summary ref={summary} style={why}>{readOnly?'The record':'Why, and change it'}</summary><div style={{display:'grid',gap:SP.x2,paddingBottom:12}}>
    {description&&!readOnly?<>{benchmarkDate&&benchmarkDate!==previous.date?<p>Based on your matching ready-day record from {dayOf(benchmarkDate)}, not the latest logged session.</p>:null}<p>{description}</p></>:null}
    {!description&&guideText&&!readOnly?<p>{guideText}</p>:null}
