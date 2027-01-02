@@ -65,6 +65,26 @@ try{
    }assert.deepEqual(p.problems,[]);
   }finally{await p.context?.close();}
  }
+ // Real entrypoint for the three legitimate overloaded-week limits; no plan can be saved.
+ for(const scenario of ['seven-sport','seven-runs','six-long']){
+  const p=new Phone(browser,beta,{now:'2027-01-02T09:00:00',width:375,height:844,shots:out,name:scenario});try{
+   const page=await p.open(),gate=page.getByTestId('age-gate');await gate.waitFor();await gate.getByLabel('Your age').fill('16');await gate.getByRole('button',{name:'CONTINUE'}).click();
+   const shell=page.getByTestId('youth-shell'),b=n=>shell.getByRole('button',{name:n,exact:true}),g=n=>shell.getByRole('group',{name:n,exact:true}),pick=(name,label)=>g(name).getByRole('button',{name:label,exact:true}).click(),names=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];await shell.waitFor();
+   const runs=scenario==='seven-runs';await pick('Sport',runs?'No club or sport right now':'Boxing, kickboxing, Muay Thai, K1 or MMA');await b('NEXT').click();
+   if(runs){await pick('Keep my own runs','Yes');for(const d of names){await shell.getByLabel(d+', minutes',{exact:true}).fill('40');await pick(d+' run','Hard: a race, intervals or a hill run');}}
+   else {for(const d of names.slice(0,scenario==='six-long'?6:7)){await pick('Sport days',d);await pick(d+' fight training','Medium');}
+     if(scenario==='six-long'){await pick('Usual sport duration','Other');await shell.getByLabel('Usual sport minutes',{exact:true}).fill('180');}else await pick('Usual sport duration','90');
+     await pick('Schedule','Same days');await pick('Fight round format','3 × 3 min');await pick('Keep my own runs','No');}
+   await b('NEXT').click();await pick('Focus','A bit of everything');await pick('Extra training days','Tuesday');await pick('Usual extra duration','20 min');
+   for(const n of ['Yes','No'])assert.equal(await g('Mornings').getByRole('button',{name:n,exact:true}).getAttribute('aria-pressed'),'false');
+   await b('NEXT').click();await shell.getByRole('alert').getByText(/morning on sport or run days/).waitFor();await pick('Mornings','No');
+   await shell.getByText(scenario==='six-long'?/All your chosen extra days already have sport or runs/:/You already have sport or runs on every day/).waitFor();await p.shot('morning-no');
+   await b('NEXT').click();await g('Space').getByRole('button').first().click();await pick('Safe place to run','No');await b('No equipment').click();await b('NEXT').click();
+   await b('Use simpler options for unanswered movements').click();await pick('Good push-ups','0');await b('NEXT').click();for(const q of HEALTH)await pick(q.ask,'No');await pick('Head knock','No');await b('SEE MY PLAN').click();
+   await shell.getByRole('heading',{name:'No extra training fits yet'}).waitFor();await shell.getByText(scenario==='six-long'?/Nothing has been added. That isn’t a mark against you/:/Nothing can be added safely/).waitFor();assert.equal(await b('USE THIS PLAN').count(),0);assert.equal(p.record(YOUTH_KEY)?.plan??null,null);await p.shot('no-extra');
+   await shell.getByText('CHANGE MY ANSWERS',{exact:true}).click();await b('Your extra training').click();await g('Mornings').waitFor();assert.equal(await g('Mornings').getByRole('button',{name:'No',exact:true}).getAttribute('aria-pressed'),'true');assert.deepEqual(p.problems,[]);results.push({scenario,explicitMorning:true,calmLimit:true,noPlanSaved:true,changeAnswers:true});
+  }finally{await p.context?.close();}
+ }
  const younger=new Phone(browser,beta,{now:'2027-01-02T09:00:00',width:320});let page=await younger.open();await page.getByLabel('Your age').fill('15');await page.getByRole('button',{name:'CONTINUE'}).click();await page.getByText('Not open yet',{exact:true}).waitFor();assert.equal(await page.locator('nav').count(),0);await younger.context.close();
  const own=new Phone(browser,personal,{now:'2027-01-02T09:00:00'});page=await own.open();await page.getByLabel('Your age').fill('30');await page.getByRole('button',{name:'CONTINUE'}).click();await page.getByTestId('welcome').waitFor();assert.equal(await page.getByTestId('test-app').count(),0);assert.equal(await page.getByText('Your training, around your sport',{exact:true}).count(),0);await own.context.close();results.push({under16Closed:true,personalUnchanged:true});
  console.log(JSON.stringify({passed:true,results},null,2));fs.writeFileSync(path.join(out,'youth-onboarding-proof.json'),JSON.stringify({passed:true,results},null,2));

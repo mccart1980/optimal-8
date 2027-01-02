@@ -12,7 +12,7 @@ import { createYouthPlan, YOUTH_PLAN_VERSION } from './youth-plan.js';
 import { checkYouthPlan } from './youth-check.js';
 import { cleanIntake, youthStops, validDate, daysBetween, addDays, mondayOf, HEAD_DAYS, HEAD_STOP, HEAD_BACK } from './youth-intake.js';
 import { WEEKDAYS } from './youth-kit.js';
-import { weekReview } from './youth-day.js';
+import { weekReview, trainedForProgress } from './youth-day.js';
 
 export const YOUTH_KEY = 'o8s-youth-pathway';
 export const emptyYouth = () => ({ schema: 2, answers: null, plan: null, log: {}, practices: {}, screenedOn: null, holds: [], plans: [], planNo: 0 });
@@ -167,7 +167,10 @@ export const learningOpen = (record, today) => !headClosed(record, today) && rec
 // The whole weekly plan is created first, so nothing is compressed into fewer days.
 export function previewYouthPlan(raw, today, {id} = {}) {
   const monday=mondayOf(today), whole=createYouthPlan(raw,monday,{id});
-  const first=whole.weeks[0], sessions=first.sessions.filter(s=>s.date>=today);
+  const first=whole.weeks[0];
+  // An already-full week can legitimately produce no programme at all. Keep the builder’s exact explanation.
+  if(!first)return whole;
+  const sessions=first.sessions.filter(s=>s.date>=today);
   if(!sessions.length) return createYouthPlan(raw,addDays(monday,7),{id});
   const partial={...whole,availableFrom:today,weeks:[{...first,...totals(first,sessions),off:first.off.filter(d=>addDays(monday,WEEKDAYS.indexOf(d))>=today)},...whole.weeks.slice(1)]};
   // Never use a shortened first week if the verified resulting plan does not pass.
@@ -225,8 +228,8 @@ export const historyOf = (record) => Object.entries(record?.log || {}).filter(([
 export const GAP_DAYS = 14;
 export function longGap(record, today) {
   const plan = record?.plan; if (!plan) return false;
-  const past = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < today), done = Object.values(record.log).filter((e) => e.done && validDate(e.date)).map((e) => e.date).concat(past.filter((s) => record.log[s.id]?.done).map((s) => s.date));
-  const last = done.filter((d) => d < today).sort().at(-1) || '', from = last > (plan.availableFrom||plan.start) ? last : (plan.availableFrom||plan.start), missed = past.filter((s) => s.date > last && !record.log[s.id]?.done);
+  const past = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < today), done = Object.values(record.log).filter((e) => trainedForProgress(e) && validDate(e.date)).map((e) => e.date).concat(past.filter((s) => trainedForProgress(record.log[s.id])).map((s) => s.date));
+  const last = done.filter((d) => d < today).sort().at(-1) || '', from = last > (plan.availableFrom||plan.start) ? last : (plan.availableFrom||plan.start), missed = past.filter((s) => s.date > last && !trainedForProgress(record.log[s.id]));
   return missed.length >= 2 && daysBetween(from, today) >= GAP_DAYS && today <= addDays(plan.start, plan.weeks.length * 7 - 1);
 }
 

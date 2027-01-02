@@ -3,7 +3,7 @@ import { checkYouthPlan } from './youth-check.js';
 import { createYouthPlan } from './youth-plan.js';
 import { HEALTH, CHECK_PRESETS, checkSeconds, addDays, cleanIntake } from './youth-intake.js';
 import { WEEKDAYS, movesFor } from './youth-kit.js';
-import { todayFor, DAY_QUESTIONS } from './youth-day.js';
+import { todayFor, DAY_QUESTIONS, weekReview, trainedForProgress } from './youth-day.js';
 import { readYouth, makePlan, previewYouthPlan, savedYouth, emptyYouth, logPractice, logSession, historyOf, longGap, headReturn, headClosed, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, okDay, stopDay, learningOpen, headHold, holdHead, canClear, clearHead, settleWeek, weekNeedsDays, setWeekDays, youthBackup, restoredYouth } from './youth-store.js';
 import { parseFighterBackup } from '../backup-check.js';
 
@@ -168,5 +168,39 @@ describe('a real first week and evidence-only youth logs',()=>{
     expect(again(legacy).log).toEqual(legacy.log);
     expect(()=>logSession(record,s,{done:true,whole:false,reportedBlocks:[],effort:5,pain:false})).toThrow();
     expect(()=>logSession(record,s,{done:false,whole:false,reportedBlocks:[{index:0,name:'unreported',target:b.target}],effort:null,pain:false})).toThrow();
+  });
+});
+
+describe('full-week limits and truthful training credit',()=>{
+  it.each([
+    ['all sport',athlete({combat:days(Object.fromEntries(WEEKDAYS.map(d=>[d,['moderate',90]])))})],
+    ['all runs',athlete({sport:'none',coach:'no',combat:days(),ownRuns:mins(Object.fromEntries(WEEKDAYS.map(d=>[d,40]))),ownRunEffort:Object.fromEntries(WEEKDAYS.map(d=>[d,'hard']))})],
+    ['six long sport days',athlete({combat:days(Object.fromEntries(WEEKDAYS.slice(0,6).map(d=>[d,['moderate',180]])))})]
+  ])('shows the actual limit instead of crashing for %s',(_,a)=>{
+    const p=previewYouthPlan(a,'2027-01-06',{id:'yp1'});expect(p.weeks).toEqual([]);expect(p.notes.join(' ')).toMatch(/nothing (can be added safely|has been added)/i);expect(checkYouthPlan(p,p.profile)).toEqual([]);expect(makePlan(a,START,'2027-01-06',emptyYouth(),true).plan.weeks).toEqual([]);
+  });
+  it('zero, under half, half, almost all, pain and legacy are distinct without changing completion',()=>{
+    const planned=Array.from({length:4},(_,i)=>({name:'Exercise '+i,target:'2 × 5'})),entry=(n,pain=false)=>({done:false,reported:n?'partial':'none',planned,did:planned.slice(0,n),pain,effort:5,minutes:null});
+    for(const [n,credit] of [[0,false],[1,false],[2,true],[3,true]]){const e=entry(n);expect(trainedForProgress(e)).toBe(credit);expect(e.done).toBe(false);}
+    expect(trainedForProgress(entry(3,true))).toBe(false);expect(trainedForProgress({done:true,pain:false})).toBe(true);expect(trainedForProgress({done:false,pain:false})).toBe(false);
+    const week={sessions:[{id:'x',stress:'easy'},{id:'y',stress:'medium'}]};
+    expect(weekReview(week,{x:entry(2),y:entry(3)}).repeat).toBe(false);
+    expect(weekReview(week,{x:{...entry(2),effort:6},y:{...entry(3),effort:9}}).repeat).toBe(true);
+    expect(weekReview(week,{x:entry(3,true),y:entry(3)}).pain).toBe(true);expect(weekReview(week,{x:entry(3,true),y:entry(3)}).repeat).toBe(true);
+    expect(weekReview(week,{x:entry(1),y:entry(0)}).repeat).toBe(true);
+  });
+  it('three successive weeks of at least half reported, no pain, progress without a false long gap; below half does not',()=>{
+    const a=athlete(),orig=start();let r=orig,under=orig,partials=0;
+    for(let i=0;i<3;i++){
+      const week=r.plan.weeks[i];
+      for(const s of week.sessions){
+        const n=Math.ceil(s.blocks.length/2),list=s.blocks.slice(0,n).map((b,index)=>({index,name:b.name,target:b.target}));
+        if(n===s.blocks.length){r=logSession(r,s,{done:true,whole:true,reportedBlocks:[],effort:5,pain:false});}
+        else {r=logSession(r,s,{done:false,whole:false,reportedBlocks:list,effort:5,pain:false});partials++;expect(r.log[s.id].done).toBe(false);}
+        const fewer=list.slice(0,Math.max(0,n-1));under=logSession(under,s,{done:false,whole:false,reportedBlocks:fewer,effort:5,pain:false});
+      }
+      const next=r.plan.weeks[i+1].monday;expect(longGap(r,next)).toBe(false);r=settleWeek(r,next);expect(r.plan.weeks[i+1].stage).toBe(i+2);expect(again(r).log).toEqual(r.log);
+    }
+    expect(partials).toBeGreaterThan(0);expect(longGap(under,addDays(START,21))).toBe(true);expect(r.plan.held).toEqual([]);expect(orig.log).toEqual({});
   });
 });

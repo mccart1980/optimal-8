@@ -36,10 +36,12 @@ export function todayFor(session, answers, hold = null, stopped = null) {
   if (!blocks.length) return { state: 'easier', say: 'Leave today’s session out. A 20-minute walk is plenty. You don’t need to make it up.', session: null };
   return changed.length ? { state: 'easier', say: 'Easier today: ' + changed.join(', ') + '.', session: { ...session, blocks } } : { state: 'go', say: 'Good to go.', session };
 }
+// Progression credit is not a completion claim. Enough clearly reported work, without pain, counts as training.
+export const trainedForProgress = (entry) => !!entry && !entry.pain && (entry.done === true || (entry.reported === 'partial' && Array.isArray(entry.planned) && entry.planned.length > 0 && Array.isArray(entry.did) && entry.did.length >= Math.ceil(entry.planned.length / 2) && entry.did.length <= entry.planned.length));
 // Look back over a week before starting the next. Two or more warning signs: do the same week again.
 export function weekReview(week, log) {
-  const rows = week.sessions.map((s) => ({ s, r: log?.[s.id] })), done = rows.filter((x) => x.r?.done), signs = [];
-  if (week.sessions.length && done.length < week.sessions.length / 2) signs.push('you did fewer than half the sessions');
+  const rows = week.sessions.map((s) => ({ s, r: log?.[s.id] })), done = rows.filter((x) => trainedForProgress(x.r)), signs = [];
+  if (week.sessions.length && done.length < week.sessions.length / 2) signs.push('you trained on fewer than half the sessions');
   if (done.filter((x) => x.s.stress === 'easy' && x.r.effort >= 6).length) signs.push('an easy day didn’t feel easy');
   if (done.filter((x) => x.r.effort >= 9).length) signs.push('a session was close to flat out');
   const pain = rows.some((x) => x.r?.pain);
