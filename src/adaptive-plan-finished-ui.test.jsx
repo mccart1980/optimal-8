@@ -1,7 +1,7 @@
 import React from 'react';
 import {it,expect,afterEach,vi} from 'vitest';
 import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
-import {AdaptiveAthleteToday,AdaptiveProgressPanel,workSaid} from './adaptive-athlete-ui.jsx';
+import {AdaptiveAthleteToday,AdaptiveAthleteSetup,AdaptiveProgressPanel,workSaid} from './adaptive-athlete-ui.jsx';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {RampGuide} from './adaptive-preparation-ui.jsx';
 import {emptyAdaptiveLedger,appendAdaptivePlan,adaptiveDay,beginAdaptiveSession,logAdaptiveSet,logAdaptiveBlock,logAdaptiveInterval,completeAdaptiveSession,stopAdaptiveSession,adaptivePreviousContext,adaptiveProgressionAdvice} from './adaptive-ledger.js';
@@ -75,4 +75,11 @@ it('the easy reps before a throw are gentle throws, not a "lighter working weigh
  const block=id=>({id,rampPrep:[{seconds:90,reps:4,cue:'Use a much lighter load than intended work, practise the movement and recover; increase only when comfortable.'}]});
  render(<RampGuide block={block('ball-chest')}/>);expect(screen.getByLabelText('Before work sets').textContent).toMatch(/4 easy reps: gentle throws with the same light ball/);cleanup();
  render(<RampGuide block={block('goblet')}/>);expect(screen.getByLabelText('Before work sets').textContent).toMatch(/4 easy reps: much lighter than your working weight/);
+});
+it('changing a running plan says it starts again from week 1, and Today says when the new one takes over',()=>{
+ const setup=(l,today)=>render(<AdaptiveAthleteSetup ledger={l} athlete={{age:30,experience:'some'}} today={today} onCommit={async()=>{}}/>);
+ setup(plan(),'2027-01-31');expect(screen.getByTestId('plan-restarts').textContent).toBe('You’re in week 5 of 12. A changed plan starts a new 12 weeks, from week 1.');cleanup();
+ for(const [l,d] of [[emptyAdaptiveLedger(),'2027-01-31'],[plan(),'2027-03-22']]){setup(l,d);expect(screen.queryByTestId('plan-restarts')).toBeNull();cleanup();}
+ const two=appendAdaptivePlan(plan(),{...input,version:2,start:'2027-02-01'},{today:'2027-01-31',confirmed:true});
+ show(two,'2027-01-31');expect(screen.getByTestId('new-plan-from').textContent).toBe('Your new plan starts Mon 1 Feb. Until then, carry on with this one.');cleanup();show(two,'2027-02-01');expect(screen.queryByTestId('new-plan-from')).toBeNull();
 });

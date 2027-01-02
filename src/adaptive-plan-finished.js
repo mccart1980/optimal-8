@@ -18,3 +18,14 @@ export function lastWeekOfPlan(ledger,today){
  const gone=Math.floor((Date.parse(today+'T12:00:00Z')-Date.parse(plan.effective+'T12:00:00Z'))/86400000);
  return gone>=77&&gone<=83&&!adaptiveUpcomingPlan(ledger,today);
 }
+// Which week of their plan they are in, while it runs.
+export function planWeek(ledger,today){
+ const day=adaptiveDay(ledger,today);if(!['gym','non-gym'].includes(day.type))return null;
+ const plan=planOn(ledger,today);if(!plan?.weeks?.length)return null;
+ return {week:Math.floor((Date.parse(today+'T12:00:00Z')-Date.parse(plan.effective+'T12:00:00Z'))/604800000)+1,weeks:plan.weeks.length};
+}
+// A new plan chosen while the old one still runs: the day it takes over.
+export function nextPlanStart(ledger,today){
+ if(!['gym','non-gym'].includes(adaptiveDay(ledger,today).type))return null;
+ return adaptiveUpcomingPlan(ledger,today)?.start||null;
+}

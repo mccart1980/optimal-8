@@ -24,7 +24,7 @@ import {KeptStandIn} from './adaptive-stand-in-kept-ui.jsx';
 import {resumeState} from './adaptive-resume.js';
 import {ADAPTIVE_ATHLETE_KEY} from './adaptive-backup-schema.js';
 import {dayWhy} from './adaptive-day-why.js';
-import {planFinished,lastWeekOfPlan} from './adaptive-plan-finished.js';
+import {planFinished,lastWeekOfPlan,planWeek,nextPlanStart} from './adaptive-plan-finished.js';
 import {AdaptiveWorkoutPanel} from './adaptive-workout-ui.jsx';
 import {gymWeek,progressLines} from './adaptive-session-wins.js';
 import {useAdaptiveReview,AdaptiveReview} from './adaptive-week-review-ui.jsx';
@@ -76,6 +76,8 @@ export function AdaptiveAthleteSetup({ledger,athlete,physiqueGoal,today,blocked,
  const stepLine=useRef(null),stepped=useRef(false);
  const stepTo=n=>{stepped.current=true;setStage(n);onStageChange?.();};
  useEffect(()=>{if(guided&&stepped.current){stepped.current=false;stepLine.current?.focus?.();}},[stage]);
+ // a changed plan is a new plan: say so before they change one day and find themselves in week 1
+ const running=prior?planWeek(ledger,today):null;
  const delivery=focusDelivery(preview),goalUnavailable=focusGoalUnavailable(preview);
  // Someone who sets up on a Wednesday need not wait for Monday. A first programme may start in the week that is already
  // running: the plan is the same dated 12 weeks, and the days that have gone simply have no record. Never offered once
@@ -99,7 +101,7 @@ export function AdaptiveAthleteSetup({ledger,athlete,physiqueGoal,today,blocked,
  const chooseExercise=next=>{try{const p=createAdaptivePrescription({...withoutLiftMove(),equipment:next});setGear(next);setLiftAfter(false);setPreview(p);setConfirm(false);setAcceptLimit(false);setError('');return p;}catch(e){setError(e.message);return null;}};
  const generate=()=>{try{if(!eligible)throw Error('Complete an adult athlete profile and resolve any fight-camp or safety restriction first.');if(!gearConfirmed)throw Error('Confirm the equipment you can actually use.');if(thisWeekOpen&&start===thisMonday&&!startsThisWeek)throw Error('None of your gym days are left this week. Choose next Monday to start.');setLiftAfter(false);setPreview(createAdaptivePrescription(withoutLiftMove()));setConfirm(false);setAcceptLimit(false);setError('');if(guided)stepTo(3);}catch(e){setError(e.message);setPreview(null);}};
  const apply=async()=>{try{if(!eligible||!screened||!preview||!confirm||goalUnavailable||(delivery?.limited&&!acceptLimit))throw Error('Review and confirm the programme first.');const input=raw();if(JSON.stringify(createAdaptivePrescription(input))!==JSON.stringify(preview)){setPreview(null);setConfirm(false);if(guided)stepTo(2);throw Error('The plan inputs changed. Preview the updated programme before confirming.');}const known=learningIds(ledger).filter(id=>!learn.includes(id)),base=known.length?endLearning(ledger,known,today):ledger,taught=learn.length?startLearning(base,learn,today):base,next=appendAdaptivePlan({...taught,screening},input,{today:startsThisWeek?thisMonday:today,confirmed:true});await onCommit(next);setPreview(null);setConfirm(false);}catch(e){setError(e.message);}};
- return <section style={stack} aria-label="Flexible training setup"><h2>{guided&&eligible?['Your training week','Your focus and kit','Your sport','Your plan'][stage]:'Your week, your training'}</h2>{guided?null:<p>Your earlier programme and records are kept.</p>}
+ return <section style={stack} aria-label="Flexible training setup"><h2>{guided&&eligible?['Your training week','Your focus and kit','Your sport','Your plan'][stage]:'Your week, your training'}</h2>{guided?null:<p>Your earlier programme and records are kept.</p>}{running?<p role="note" data-testid="plan-restarts" style={{color:C.chalk}}>You’re in week {running.week} of {running.weeks}. A changed plan starts a new {running.weeks} weeks, from week 1.</p>:null}
  {guided&&eligible?<p role="status" ref={stepLine} tabIndex={-1}>{'Step '+(stage+1)+' of 4'}</p>:null}
  {!eligible?<div role="alert" style={{...stack,background:soft(C.warn),borderRadius:RAD.m,padding:SP.x4}}><strong>Not open yet</strong>{setupHolds({athlete,blocked,holds}).map(x=><p key={x} style={{color:C.chalk}}>{x}</p>)}{onProfile&&!(Number.isInteger(athlete?.age)&&athlete.age<18)&&(!Number.isInteger(athlete?.age)||!['new','some','experienced'].includes(athlete?.experience))?<button type="button" style={primary} onClick={onProfile}>OPEN ATHLETE PROFILE</button>:null}</div>:<>
  {(!guided||stage===0)&&<>
@@ -182,7 +184,7 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  const shownBlocks=record?record.dose.blocks:day.session?.blocks||[],shownTime=record?record.dose.plannedMinutes+' min':(day.session?.plannedMinutes||0)+(eased?' min planned':' min'),shown=shownTime+' · '+shownBlocks.length+(shownBlocks.length===1?' exercise':' exercises');
  const whyLines=why.length?<div data-testid="day-why" role="note" style={{display:'grid',gap:4,background:C.raise,borderRadius:RAD.s,padding:'10px 12px',color:C.chalk,margin:SP.x2+'px 0'}}>{why.map(t=><p key={t} style={{margin:0}}>{t}</p>)}</div>:null;
  // the end of a plan is said as a finish, with the next step on the page
- const finished=day.status==='programme-ended'?planFinished(ledger,today):null,lastWeek=view==='today'&&!finished&&lastWeekOfPlan(ledger,today);
+ const finished=day.status==='programme-ended'?planFinished(ledger,today):null,lastWeek=view==='today'&&!finished&&lastWeekOfPlan(ledger,today),newPlanFrom=view==='today'?nextPlanStart(ledger,today):null;
  const headline=kind[day.trainingType]||(day.status==='unplanned'?'Your new programme has not started yet':day.status==='coach-ended'?'Your coach assignment has ended':finished?'Your '+finished.weeks+' weeks are done':'Your programme has ended');
  return <section style={stack} aria-label="Your flexible training day">
  {campHold&&onPreviousProgramme?<div role="alert" style={{...stack,background:soft(C.warn),borderRadius:RAD.m,padding:SP.x4}}><strong>A fight camp is booked</strong><p style={{color:C.chalk}}>This programme stays locked while the fight is booked. Its records are safe.</p><button type="button" style={primary} onClick={onPreviousProgramme}>OPEN MY CAMP PROGRAMME</button></div>:null}
@@ -215,6 +217,7 @@ export function AdaptiveAthleteToday({ledger,today,athlete,headHold,campHold,fla
  {adult&&day.plan&&!day.session?<LearningCard ledger={ledger} today={today} headHold={headHold||campHold} busy={busy} onCommit={onCommit} onHeadKnock={onHeadKnock}/>:null}
  {view==='today'&&adult&&morningPanel?<details data-testid="adaptive-morning" open={morningFirst||undefined} style={{border:'1px solid '+C.line,borderRadius:RAD.m,background:C.card,padding:'6px 14px'}}><summary style={{minHeight:44,padding:'11px 0',cursor:'pointer',fontWeight:800}}>Morning heart rate and HRV</summary>{morningPanel}<HelpLink topic="morning" label="How the morning check works"/></details>:null}
  {view==='today'&&week.length?<section aria-label="Your training week"><div className="o8-week" style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:4}}>{week.map(d=>{const on=d.date===today,gym=/gym/.test(d.trainingType||''),did=d.record?.status==='completed'||shortSessionDone(d.record)||ledger.sessions&&Object.values(ledger.sessions).some(x=>x.date===d.date&&x.status==='completed');return <div key={d.date} role="img" aria-label={dateLabel(d.date)+' · '+(kind[d.trainingType]||d.status)+(did?', done':'')+(on?', today':'')} style={{textAlign:'center',padding:'8px 0',borderRadius:RAD.s,background:on?soft(C.accent):'transparent',border:'1px solid '+(on?C.accent:'transparent'),fontSize:FS.micro,lineHeight:1.4,color:gym?C.chalk:C.ash}}><div style={{color:C.ash}}>{new Date(d.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})}</div><div style={{fontWeight:gym?800:500}}>{did?'✓':short[d.trainingType]||'–'}</div></div>;})}</div></section>:null}
+ {newPlanFrom?<p role="note" data-testid="new-plan-from" style={{color:C.chalk}}>Your new plan starts {dateLabel(newPlanFrom)}. Until then, carry on with this one.</p>:null}
  {lastWeek?<p role="note" data-testid="plan-last-week" style={{color:C.chalk}}>This is the last week of your plan. You can choose the next one any day now.</p>:null}
  {(view==='today'||!day.session)&&!(finished&&!finished.chosen)?<button type="button" aria-label="CHANGE FUTURE TRAINING PLAN" style={quiet} onClick={openSetup}>Change my training plan</button>:null}{error&&<p role="alert">{error}</p>}
  </section>;
