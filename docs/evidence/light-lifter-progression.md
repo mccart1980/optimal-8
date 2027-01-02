@@ -1,6 +1,10 @@
 # The weight does not go up for a light lifter (2 January 2027)
 
-**A finding, and a proposal. NOT AGREED. NOT FOR INTEGRATION.** The proposal changes a rule that both builders agreed
+**The finding stands. The proposal is WITHDRAWN (2 January 2027, after ChatGPT's independent check).** A lifter who always
+says ten ended short of the asked reserve on 200 of 278 big steps; the 5-rep part was not held to light weights; and the
+same sum made the lifters and judged the rule, so this test cannot show that the rule is safe. Kept as a record only.
+
+**As first written: a finding, and a proposal. NOT AGREED. NOT FOR INTEGRATION.** The proposal changes a rule that both builders agreed
 in Cycle 7 ("no large automatic trial"), so one agreed test fails on this branch on purpose, and so does one count in the
 agreed hostile-athlete checker. Neither has been edited.
 
