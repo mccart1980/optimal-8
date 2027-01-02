@@ -64,7 +64,7 @@ for(const a of [{kit:'DUMBBELLS + ADJUSTABLE BENCH',minutes:45,days:['Monday','W
   }
   click(within(workout),'FINISH WORKOUT');await waitFor(()=>expect(ledger().sessions[v.id]?.status).toBe('completed'));
   const savedRecord=structuredClone(ledger().sessions[v.id]);expect(sessionMetInFull(savedRecord)).toBe(true);done.push(savedRecord);
-  const wins=await screen.findByTestId('session-wins');expect(wins).toHaveTextContent('Trained on '+(i+1)+' of 3 planned gym days this week.');
+  const wins=await screen.findByTestId('session-wins'),kind=screen.getByTestId('workout-finish-result').getAttribute('data-win-kind');if(kind==='week')expect(wins).toHaveTextContent('All 3 gym days done this week.');else if(kind==='count')expect(wins).toHaveTextContent('Gym day '+(i+1)+' of 3 this week.');else expect(wins).toHaveTextContent('Trained on '+(i+1)+' of 3 planned gym days this week.');
   const kg=Math.round(Object.values(savedRecord.sets).reduce((n,r)=>n+(r.weight||0)*(r.reps||0),0));
   if(kg)expect(wins).toHaveTextContent('Total lifted: '+kg.toLocaleString('en-GB')+' kg.');
   else expect(wins).not.toHaveTextContent(/Total lifted/);

@@ -104,6 +104,24 @@ export function winsLines(w){
  return out;
 }
 
+// THE ONE LINE THAT COMES FIRST on the finish card (agreed with the integrator, 2 January 2027). The first thing on this
+// list that is true of the saved record, and nothing else. The rule for "up" is liftRead's own and is not loosened here.
+//   nothing at all after pain or illness, or where nothing was logged;
+//   ended early: a lift that is up, or the plain count. Never "done".
+// Returns null, or {kind, text, more}. `more` is a second short sentence, or null. Under 18 never sees a weight.
+export function finishWin(ledger,record,{adult=false}={}){
+ let w=null;try{w=sessionWins(ledger,record,{adult});}catch{return null;}
+ if(!w)return null;
+ const whole=record.status==='completed',win=(kind,text,more=null)=>({kind,text,more}),days=n=>`gym ${n===1?'day':'days'}`;
+ const earlier=Object.values(ledger.sessions||{}).some(r=>r.date<record.date&&trainedIn(r));
+ if(whole&&!earlier)return win('first-workout','First workout done.',!w.first.length?null:`You now have a starting point for ${w.first.length===1?w.first[0]:w.first.length+' exercises'}.`);
+ if(adult&&w.up.length){const x=w.up[0],n=w.up.length-1;return win('up',`${x.name}: ${kgSay(x.kg)} kg × ${x.reps}, up from ${kgSay(x.wasKg)} kg × ${x.wasReps}.`,n?`And ${n} more ${n===1?'lift':'lifts'} up from last time.`:null);}
+ if(whole&&w.week&&w.week.done>=w.week.planned)return win('week',w.week.planned===1?'This week’s gym day is done.':`All ${w.week.planned} ${days(w.week.planned)} done this week.`);
+ if(whole&&record.dose?.phase==='recovery')return win('lighter','Lighter workout, done as planned.');
+ if(whole&&w.first.length)return win('first-exercise',w.first.length===1?`First time logged: ${w.first[0]}.`:`First time logged: ${w.first.length} exercises.`);
+ return w.week&&w.week.done>=1?win('count',`Gym day ${Math.min(w.week.done,w.week.planned)} of ${w.week.planned} this week.`):null;
+}
+
 // The two lines at the top of "Your workouts". A week with nothing done yet says what is planned, not what is missing.
 export function progressLines(ledger,today){
  const out=[],w=gymWeek(ledger,today),n=gymDaysTrained(ledger,today);
