@@ -15,7 +15,7 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci --no-audit --no-fund
       - name: Youth screens, intake and schedule regression
-        run: npx vitest run src/youth-pathway/youth-screens.test.jsx src/youth-pathway/youth-week-schedule.test.js src/youth-pathway/youth-store.test.js src/youth-pathway/youth-extra-check.test.js --maxWorkers=2
+        run: npx vitest run src/youth-pathway/youth-screens.test.jsx src/youth-pathway/youth-week-schedule.test.js src/youth-pathway/youth-store.test.js src/youth-pathway/youth-extra-check.test.js src/youth-pathway/youth-finish-win.test.js --maxWorkers=2
       - name: Build exact native personal and beta bundles
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

@@ -24,7 +24,7 @@ describe('the youth screens', () => {
     const s = disk(JSON.stringify(record())); render(<YouthPathway age={16} today="2027-01-07" storage={s} />);
     await screen.findByText('Before you start'); expect(screen.queryByText('FINISH')).not.toBeInTheDocument(); allNo(); expect(screen.getByText('Good to go.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'SAVE NOT DONE' })).toBeDisabled();fireEvent.click(screen.getByLabelText(/I completed the whole session as written/)); fireEvent.click(within(screen.getByRole('group', { name: 'Effort' })).getByRole('button', { name: '5' })); fireEvent.click(within(screen.getByRole('group', { name: 'Pain' })).getByRole('button', { name: 'No' })); press('FINISH');
-    await screen.findByText('Done for today');await waitFor(()=>expect(screen.getByTestId('youth-session-result')).toHaveFocus());expect(Object.values(JSON.parse(s.box[YOUTH_KEY]).log)[0]).toMatchObject({ done: true, effort: 5, pain: false });
+    await screen.findByText('Done for today');expect(screen.getByTestId('youth-finish-win')).toHaveTextContent('First session done.');await waitFor(()=>expect(screen.getByTestId('youth-session-result')).toHaveFocus());expect(Object.values(JSON.parse(s.box[YOUTH_KEY]).log)[0]).toMatchObject({ done: true, effort: 5, pain: false });
   });
   it.each([['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['partial',-2,'SAVE PARTIAL',false],['all',-1,'FINISH',true]])('logs only %s reported exercises; unknown duration and backup reopen',async(mode,ticks,button,done)=>{
     const d=disk(JSON.stringify(record()));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();
@@ -39,6 +39,16 @@ describe('the youth screens', () => {
   });
   it('a failed finish never displays or focuses a saved result; explicit retry does',async()=>{
     const fail={on:false},d=disk(JSON.stringify(record()),fail);render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Before you start');allNo();fireEvent.click(screen.getByLabelText(/I completed the whole session as written/));pick('Pain','No');pick('Effort','5');fail.on=true;press('FINISH');await screen.findByText(/That didn’t save/);expect(screen.queryByTestId('youth-session-result')).toBeNull();expect(JSON.parse(d.box[YOUTH_KEY]).log).toEqual({});fail.on=false;press('FINISH');await waitFor(()=>expect(screen.getByTestId('youth-session-result')).toHaveFocus());
+  });
+  it('shows one true first win, and never calls a week of credited partial work wholly done',async()=>{
+    let r=record(),[first,second]=r.plan.weeks[0].sessions;
+    const n=Math.ceil(first.blocks.length/2),blocks=first.blocks.slice(0,n).map((b,index)=>({index,name:b.name,target:b.target}));expect(n).toBeLessThan(first.blocks.length);
+    r=logSession(r,first,{done:false,whole:false,reportedBlocks:blocks,effort:5,pain:false});
+    r=logSession(r,second,{done:true,whole:true,reportedBlocks:[],effort:5,pain:false});
+    const d=disk(JSON.stringify(r));render(<YouthPathway age={16} today={second.date} storage={d}/>);const win=await screen.findByTestId('youth-finish-win');expect(win).toHaveTextContent('All 2 extra sessions trained this week.');expect(screen.queryByText('All 2 extra sessions done this week.')).toBeNull();expect(JSON.parse(d.box[YOUTH_KEY]).log).toEqual(r.log);
+  });
+  it('same-day other plan history prevents a misleading first-session win',async()=>{
+    let r=record(),session=r.plan.weeks[0].sessions[0];r=logSession(r,session,{done:true,whole:true,reportedBlocks:[],effort:5,pain:false});r={...r,log:{...r.log,other:{...r.log[session.id]}}};const d=disk(JSON.stringify(r));render(<YouthPathway age={16} today={session.date} storage={d}/>);await screen.findByText('Done for today');expect(screen.queryByText('First session done.')).toBeNull();expect(JSON.parse(d.box[YOUTH_KEY]).log).toEqual(r.log);
   });
   it('legacy completed entry is displayed as trained without rewriting prior records',async()=>{
     const r=record(),session=r.plan.weeks[0].sessions.find(s=>s.date==='2027-01-07'),legacy=logSession(r,session,{done:true,effort:5,pain:false}),d=disk(JSON.stringify(legacy));render(<YouthPathway age={16} today="2027-01-07" storage={d}/>);await screen.findByText('Done for today');expect(screen.getByText(/^1 of \d+ extra sessions trained this week\.$/)).toBeInTheDocument();fireEvent.click(screen.getByText('What you’ve done (1 trained)',{exact:true}));expect(screen.getByText(session.minutes+' min · effort 5')).toBeInTheDocument();expect(JSON.parse(d.box[YOUTH_KEY]).log).toEqual(legacy.log);

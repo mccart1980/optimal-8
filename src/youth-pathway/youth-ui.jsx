@@ -8,6 +8,7 @@ import { HEALTH, EFFORTS, FOCUS, FELT, EXTRA_MINUTES, EMPTY_INTAKE, SPORTS, SPOR
 import { HOW_TO_PROGRESS, minutesText, onlyExplains, createYouthPlan, YOUTH_PLAN_VERSION } from './youth-plan.js';
 import { checkYouthPlan } from './youth-check.js';
 import { youthExtraCheck } from './youth-extra-check.js';
+import { youthFinishWin } from './youth-finish-win.js';
 import { TeachMe, LearnCheck, KnockConfirm, KNOCK_SAY } from './teach-ui.jsx';
 import { DAY_SAY, DAY_QUESTIONS, todayFor, weekReview, trainedForProgress } from './youth-day.js';
 import { YOUTH_KEY, readYouth, makePlan, previewYouthPlan, savedYouth, logSession, logPractice, headHold, holdHead, clearHead, canClear, settleWeek, weekNeedsDays, setWeekDays, effectiveWeekDays, historyOf, longGap, headReturn, returnNow, doReturnStep, answerReturn, answerHead, RETURN_STEPS, stopDay, okDay, dayStopped, learningOpen } from './youth-store.js';
@@ -307,14 +308,19 @@ function ThisWeek({ record, week, today, busy, onSave }) {
 /* ---------------- today ---------------- */
 // A saved receipt, not a reward for training when it would be unsafe.
 // The visual accent reflects the existing credit rule; it never changes the log.
-function YouthResult({ entry, week, plan, log, today, resultRef }) {
+function YouthResult({ entry, week, record, session, today, resultRef }) {
+  const {plan,log}=record;
   const trained=trainedForProgress(entry), partial=entry.reported==='partial', tone=entry.pain?C.bad:entry.reported==='all'&&entry.done?C.good:trained?C.accent:C.ring;
   const trainedThisWeek=week.sessions.filter(s=>trainedForProgress(log[s.id])).length;
+  const earned=youthFinishWin(record,week,session);
+  // A first claim must not be repeated after a same-day new plan or uncertain legacy date; a credited partial is training, not whole-completion.
+  const win=earned?.kind==='first-workout'&&Object.entries(log).some(([id,e])=>id!==session.id&&trainedForProgress(e)) ? null : earned?.kind==='week'&&week.sessions.some(s=>!log[s.id]?.done) ? {...earned,text:'All '+week.sessions.length+' extra sessions trained this week.'} : earned;
   const next=plan.weeks.flatMap(w=>w.sessions).find(s=>s.date>today&&!log[s.id]);
   const count=entry.reported!==undefined?entry.did.length+' of '+entry.planned.length+' exercises done.':null;
   const nextDate=next?new Date(next.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):null;
   return <section ref={resultRef} tabIndex={-1} aria-label="Session result saved" data-testid="youth-session-result" style={{...card,gap:6,padding:10,minWidth:0,border:'1px solid '+C.line,borderTop:'4px solid '+tone,background:C.card,scrollMarginTop:'calc(12px + env(safe-area-inset-top))',overflowWrap:'anywhere'}}>
     <h2 style={{margin:0,fontSize:FS.lead,lineHeight:1.15,color:trained?tone:C.chalk}}>{entry.done?'Done for today':partial?'Partly completed today':'Left out today'}</h2>
+    {win?<p data-testid="youth-finish-win" style={{margin:0,fontSize:FS.body,lineHeight:1.25,fontWeight:800,color:tone}}>{win.text}</p>:null}
     {entry.pain?<P>Pain recorded. Stop today and tell a parent or carer and your coach.</P>:entry.done?<>{count?<P><strong>{count}</strong></P>:<P>Logged.</P>}</>:partial&&trained?<P>{count} That counts as training.</P>:<P>That’s fine. Don’t make it up.</P>}
     {count&&(partial&&!trained||entry.pain)?<P soft>{count}</P>:null}
     <div style={{display:'grid',gap:4,minWidth:0,padding:'6px 0',borderTop:'1px solid '+C.line,borderBottom:'1px solid '+C.line}}>
@@ -356,7 +362,7 @@ function YouthTodayScreen({ record, today, age, onSave, onSetup, onClock, busy }
     {last && last.signs.length + (last.pain ? 1 : 0) ? <div role="status" style={{ ...card, background: soft(C.warn) }}><strong>Last week</strong><P>{last.say}</P></div> : null}
     {!week ? <div style={todayCard}><P>{today < plan.start ? 'Your plan starts on ' + day(plan.start) + '.' : 'Your twelve weeks are done. Take one or two easy weeks, then make a new plan.'}</P>{today<plan.start&&nextPlanned?<P><strong>Next: {day(nextPlanned.date)} · {nextPlanned.minutes} min.</strong></P>:null}</div>
       : !session ? <div style={todayCard}><P soft>TODAY</P><H>Nothing extra today</H><P>{noExtra}</P>{nextPlanned?<P><strong>Next: {day(nextPlanned.date)} · {nextPlanned.minutes} min.</strong></P>:<P soft>No further extra sessions planned.</P>}</div>
-      : entry ? <YouthResult entry={entry} week={week} plan={plan} log={record.log} today={today} resultRef={resultRef}/>
+      : entry ? <YouthResult entry={entry} week={week} record={record} session={session} today={today} resultRef={resultRef}/>
       : <><div style={todayCard}><P soft>TODAY · PLANNED</P><H>{session.title}</H><P>{session.minutes} min · {session.when}</P></div>
         <div style={card}><strong>Before you start</strong>{need.map((q) => <div key={q.id} style={stack}><P>{q.ask}</P><Pick name={q.ask} value={ans[q.id]} options={YESNO} on={(v) => { if(ans[q.id]!==v){setTicks({});setWhole(false);setEffort(null);setPain(null);setGot('');} setAns({ ...ans, [q.id]: v }); if (v === 'yes' && ['ill', 'pain'].includes(q.id)) onSave(stopDay(record, today, q.id)); }} /></div>)}</div>
         {ans.head === 'yes' ? <KnockConfirm busy={busy} onYes={reportKnock} onNo={() => setAns({ ...ans, head: undefined })} /> : null}
