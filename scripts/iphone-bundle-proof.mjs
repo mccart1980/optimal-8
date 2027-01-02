@@ -562,7 +562,7 @@ async function youthAnswers(page){
  await pick('Focus','A bit of everything');await pick('Extra training days','Tuesday');await pick('Extra training days','Saturday');await pick('Usual extra duration','20 min');await b('NEXT').click();
  await page.getByRole('group',{name:'Space',exact:true}).getByRole('button').first().click();await pick('Safe place to run','Yes');await b('No equipment').click();await b('NEXT').click();
  await pick('Running','I do this well');for(const g of await page.getByRole('group').all()){const o=g.getByRole('button',{name:'Teach me',exact:true});if(await o.count())await o.click();}
- await page.getByText('Other training details (optional)',{exact:true}).click();await page.getByLabel('Good push-ups in a row, from your toes').fill('4');await b('NEXT').click();
+ await b('NEXT').click();
  for(const g of await page.getByRole('group').all()){const no=g.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}await b('SEE MY PLAN').click();
 }
 await journey('16: age first, a plan of their own from the first opening, and no way to the adult pages',async({phone,facts})=>{
