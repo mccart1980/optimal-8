@@ -37,6 +37,14 @@ describe('Why today looks like this',()=>{
     if(/No jumps or throws this week/.test(t))expect(t).toMatch(/No jumps or throws this week\. The main reason in your plan: /);}}
   expect(caused).toBeGreaterThan(100);expect(stated).toBeGreaterThan(20);
  },120000);
+ it('missing kit: says which part this athlete has not confirmed, and where to change it',()=>{
+  const line=p=>days(p).flatMap(({s})=>dayWhy(p,s)).find(t=>/medicine ball/.test(t)),bare=full.filter(x=>!['medball','wall'].includes(x));
+  const a=plan({equipment:bare.filter(x=>x!=='landing-ready')});
+  expect(line(a)).toBe('No jumps or throws this week. The main reason in your plan: you have not confirmed a medicine ball and a throwing wall, or a safe landing for jumps. You can change your kit on Today, under “Change my training plan”.');
+  let onACombatDay=0;for(const [combat,combatMinutes] of others)for(const d of [['mon','wed','sat'],['mon','wed','fri','sat'],['tue','thu','sat']]){const b=plan({equipment:bare,combat,combatMinutes,days:d}),t=line(b);if(!t)continue;onACombatDay++;
+   expect(t).toMatch(/medicine ball and a throwing wall, and jumps are not put on a day that also has combat training/);expect(b.equipment).toContain('landing-ready');}
+  expect(onACombatDay).toBeGreaterThan(0);
+ });
  it('while training is on hold none of it is said: the hold’s own reason is what matters',()=>{
   const p=plan({combat:three[0][0],combatMinutes:three[0][1]});for(const {s} of days(p))expect(dayWhy(p,s,{held:true})).toEqual([]);
  });
