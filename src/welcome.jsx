@@ -83,7 +83,8 @@ function WelcomeInformation({textSize,onTextSize,age}){
 }
 export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, onDone, alertsControl, onAdaptiveStart, onCoachStart, adaptiveSetup }) {
   const native=import.meta.env.MODE==="native";
-  const [step, setStep] = useState(0);
+  const fastStart=native&&!!adaptiveSetup&&Number.isInteger(age)&&age>=18;
+  const [step, setStep] = useState(fastStart?1:0),[guidedStage,setGuidedStage]=useState(0);
   /* `learn`: the one page that teaches, between the goal and the plan. Everything on it stays in More → Information & Help */
   const [learn,setLearn]=useState(false),at=native&&(learn||step>=3)?(learn?3:step+1):step;
   const intro=native&&!!adaptiveSetup&&step<=2&&!learn,total=intro?3:native?7:4;
@@ -108,13 +109,23 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
   const P = ({ children }) => <p style={Object.assign({}, bdy, { margin: "0 0 18px", fontSize: 18, lineHeight: 1.45, color: C.ash })}>{children}</p>;
   const saveMaxes = () => { const out = {}; ["squat", "bench", "tbdl"].forEach((k) => { const n = num(String(mx[k]).replace(",", ".")); if (n > 0) out[k] = native&&maxMode==="guided" ? Math.max(2.5,Math.round(n*1.08/2.5)*2.5) : n; });
     if (Object.keys(out).length) onMaxes(Object.assign({}, maxes || {}, out)); next(); };
+  const recover=<>
+            <Btn c={C.ash} s={{ width: "100%", marginTop: 10 }} on={() => { setMsg(""); if (fileRef.current) fileRef.current.click(); }}>I HAVE A BACKUP</Btn>
+            <input ref={fileRef} data-testid="welcome-file" type="file" accept="application/json,.json" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
+              onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+                const r = new FileReader(); r.onerror = () => setMsg("That file couldn't be read.");
+                r.onload = () => { try { const txt = String(r.result || ""), d = JSON.parse(txt); if (!d || typeof d !== "object" || !d.st) throw new Error("not a backup"); onRestore(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } };
+                r.readAsText(f); }} />
+            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>{onCoachStart?"SIGN IN · ATHLETE OR COACH":"SIGN IN OR CREATE ACCOUNT"}</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime} onCoachSelected={onCoachStart}/>:null}</>:null}
+            {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
+  </>;
   return (
     <div data-testid="welcome" className={native ? "adult-setup-selection" : "fade"} style={{ position: "fixed", inset: 0, zIndex: 200, background: C.ink, overflow: "hidden" }}>
       {native?<style>{ADULT_SETUP_SELECTION}</style>:null}
       <div ref={scrollRef} data-testid="welcome-scroll" style={{position:"absolute",top:"env(safe-area-inset-top, 0px)",bottom:"env(safe-area-inset-bottom, 0px)",left:0,right:0,overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
       <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100%", display: "flex", flexDirection: "column", boxSizing:"border-box", padding: "18px 22px 22px" }}>
         <div style={{ display: "flex", alignItems: "center", minHeight: 48, marginBottom: 6 }}>
-          {step > 0 && !(flexible&&step===3) ? <button onClick={() => { if(learn)setLearn(false); else if(native&&step===3)setLearnBack(); else setStep(step - 1); }} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
+          {step > 0 && !(fastStart&&step===1) && !(flexible&&step===3) ? <button onClick={() => { if(learn)setLearn(false); else if(native&&step===3)setLearnBack(); else setStep(step - 1); }} aria-label="Back a step" style={{ width: 48, height: 48, borderRadius: 999, border: "none", cursor: "pointer", padding: 0, background: soft(C.ash), color: C.chalk, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="left" size={22} w={2.6} /></button> : null}
           <div style={{ flex:1,paddingLeft:step?10:0,fontSize:14,fontWeight:700,color:C.ash }}>{native&&flexible&&step===3?"Your personalised plan":native?["Welcome","About you","Choose training","How it works","Your week","Your starting weights","Look and sound"][at]:""}</div>
           {!(flexible&&step===3)&&<div data-testid="welcome-dots" aria-label={"Step " + (at + 1) + " of " + total} style={{ display: "flex", gap: 6 }}>
             {Array.from({length:total},(_,i)=>i).map((i) => <span key={i} style={{ width: i === at ? 22 : 8, height: 8, borderRadius: 999, background: i === at ? C.brass : C.ring, transition: "width .25s ease, background-color .25s ease" }} />)}
@@ -144,17 +155,10 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
             {native?<WelcomeInformation age={age} textSize={st.textSize} onTextSize={textSize=>upd({textSize})}/>:null}
             <div style={{ flex: 1 }} />
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={next}>GET STARTED</Btn>
-            <Btn c={C.ash} s={{ width: "100%", marginTop: 10 }} on={() => { setMsg(""); if (fileRef.current) fileRef.current.click(); }}>I HAVE A BACKUP</Btn>
-            <input ref={fileRef} data-testid="welcome-file" type="file" accept="application/json,.json" style={{ display: "none" }} aria-hidden="true" tabIndex={-1}
-              onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-                const r = new FileReader(); r.onerror = () => setMsg("That file couldn't be read.");
-                r.onload = () => { try { const txt = String(r.result || ""), d = JSON.parse(txt); if (!d || typeof d !== "object" || !d.st) throw new Error("not a backup"); onRestore(txt); } catch (err) { setMsg("That file isn't a Fighter backup."); } };
-                r.readAsText(f); }} />
-            {accountRuntime?<><Btn c={C.ash} s={{width:"100%",marginTop:10}} on={()=>setAccountOpen(v=>!v)}>{onCoachStart?"SIGN IN · ATHLETE OR COACH":"SIGN IN OR CREATE ACCOUNT"}</Btn>{accountOpen?<NativeAccountPanel runtime={accountRuntime} onCoachSelected={onCoachStart}/>:null}</>:null}
-            {msg ? <Note c={C.oxide} s={{ textAlign: "center" }}>{msg}</Note> : null}
+            {recover}
           </div>) : null}
 
-        {native && step === 1 ? <AthleteIdentityEditor value={st.athleteProfile||(Number.isInteger(st.ageGiven)?{age:st.ageGiven}:undefined)} setup compact={!!adaptiveSetup} onSave={athleteProfile=>{upd({athleteProfile});next()}}/> : null}
+        {native && step === 1 ? <>{fastStart?<><WelcomeInformation age={age} textSize={st.textSize} onTextSize={textSize=>upd({textSize})}/>{recover}</>:null}<AthleteIdentityEditor value={st.athleteProfile||(Number.isInteger(st.ageGiven)?{age:st.ageGiven}:undefined)} setup compact={!!adaptiveSetup} onSave={athleteProfile=>{upd({athleteProfile});if(fastStart){setFlexible(true);setGuidedStage(0);setStep(3);}else next();}}/></> : null}
         {native && learn ? (
           <div key="learn" className="rise" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <H>How it works</H>
@@ -170,7 +174,7 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
             <H>{native?"Choose your training":"What do you want to run?"}</H>
             <P>{native?"A plan for your actual week.":"Pick one. You can change it whenever you like."}</P>
             {native?<details ref={goalDetails} style={{border:"1px solid "+C.line,borderRadius:RAD.m,padding:"0 12px",marginBottom:12}}><summary style={{minHeight:48,padding:"12px 0",boxSizing:"border-box",cursor:"pointer",fontWeight:700}}>Optional: physique goal and food targets</summary><PhysiqueGoalEditor editorRef={physiqueRef} athlete={st.athleteProfile} value={st.physiqueGoal} onSave={goal=>upd({physiqueGoal:goal})} onRecommend={setRun} setup/></details>:null}
-            {native&&adaptiveSetup?<><Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={()=>{if(!commitGoal())return;setFlexible(true);setLearn(false);setStep(3);}}>BUILD MY PERSONALISED PLAN</Btn><Note>No test lifts needed.</Note><Btn c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>setShowFixed(v=>!v)}>{showFixed?"HIDE FIXED PROGRAMMES":"SEE THE FIXED PROGRAMMES"}</Btn></>:null}
+            {native&&adaptiveSetup?<><Btn c={C.accent} fill s={{width:"100%",minHeight:58,marginBottom:10}} on={()=>{if(!commitGoal())return;setFlexible(true);setGuidedStage(0);setLearn(false);setStep(3);}}>BUILD MY PERSONALISED PLAN</Btn><Note>No test lifts needed.</Note><Btn c={C.ash} s={{width:"100%",marginBottom:10}} on={()=>setShowFixed(v=>!v)}>{showFixed?"HIDE FIXED PROGRAMMES":"SEE THE FIXED PROGRAMMES"}</Btn></>:null}
             {(!native||!adaptiveSetup||showFixed)&&RUNS.map((r) => { const on = run === r[0]; return (
               <button key={r[0]} onClick={() => setRun(r[0])} aria-pressed={on} data-run={r[0]}
                 style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer", background: C.card, border: "1.5px solid " + (on ? C.brass : C.line), borderRadius: RAD.l, boxShadow: on ? "0 0 0 3px " + soft(C.brass) : C.shadow, padding: "14px 16px", marginBottom: 10 }}>
@@ -186,7 +190,7 @@ export function Welcome({ age=null, st, upd, maxes, onMaxes, onRun, onRestore, o
             <Btn c={C.brass} fill s={{ width: "100%", minHeight: 58, fontSize: 18, letterSpacing: .4 }} on={() => { if(native&&!commitGoal())return; if(!native)onRun(run); setFlexible(false); if(native)setLearn(true); else next(); }}>CONTINUE</Btn></>}
           </div>) : null}
 
-        {native&&step===3&&flexible&&adaptiveSetup?adaptiveSetup({onStageChange:()=>{if(scrollRef.current)scrollRef.current.scrollTop=0;},onCancel:()=>{setFlexible(false);setStep(2);}}):null}
+        {native&&step===3&&flexible&&adaptiveSetup?<>{guidedStage===0?<button type="button" style={{minHeight:44,border:0,color:C.accent,background:'transparent',font:'inherit',textAlign:'left'}} onClick={()=>{setShowFixed(true);setFlexible(false);setStep(2);}}>FIXED PROGRAMMES</button>:null}{adaptiveSetup({onStageChange:n=>{setGuidedStage(n);if(scrollRef.current)scrollRef.current.scrollTop=0;},onCancel:()=>{setFlexible(false);setStep(fastStart?1:2);}})}</>:null}
         {native && step === 3 && !flexible ? (
           <div key="native-profile" className="rise" style={{flex:1,display:"flex",flexDirection:"column"}}>
             <H>Set up your week</H>

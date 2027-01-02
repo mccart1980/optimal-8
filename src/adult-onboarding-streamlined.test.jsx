@@ -28,18 +28,18 @@ it('profile validates required experience at the profile, age remains explicit, 
  tap('CONTINUE');expect(onSave).toHaveBeenCalledWith(expect.objectContaining({age:30,experience:'new',height:null,weight:null}));
 });
 it('empty sport and training questions show the error on the relevant page; back retains answers',()=>{
- setup();tap('Fight sport');tap('CONTINUE');expect(screen.getByRole('alert')).toHaveTextContent('Choose your sport days');tap('Nothing right now');tap('CONTINUE');tap('CONTINUE');expect(screen.getByRole('alert')).toHaveTextContent('Choose at least one extra training day');tap('Monday');tap('Thursday');tap('30 min');tap('CONTINUE');tap('Home, no kit');tap('No');tap('BACK TO PREVIOUS TRAINING STEP');expect(screen.getByRole('button',{name:'Monday'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'30 min'})).toHaveAttribute('aria-pressed','true');tap('CONTINUE');expect(screen.getByRole('button',{name:'Home, no kit'})).toHaveAttribute('aria-pressed','true');
+ setup();tap('Fight sport');tap('CONTINUE');expect(screen.getByRole('alert')).toHaveTextContent('Choose your sport days');tap('Nothing right now');tap('CONTINUE');tap('CONTINUE');expect(screen.getByRole('alert')).toHaveTextContent('Choose at least one extra training day');tap('Monday');tap('Thursday');tap('30 min');tap('CONTINUE');tap('Home, no kit');tap('No');tap('BACK');expect(screen.getByRole('button',{name:'Monday'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'30 min'})).toHaveAttribute('aria-pressed','true');tap('CONTINUE');expect(screen.getByRole('button',{name:'Home, no kit'})).toHaveAttribute('aria-pressed','true');
 });
 for(let concern=1;concern<=5;concern++)it('health concern '+concern+' blocks initial programme after explicit plan acceptance',async()=>{
- const onCommit=setup();noSportPlan();tap('USE THIS PLAN');expect(screen.getByRole('button',{name:'SAVE PRIVATE HEALTH CHECK'})).toBeDisabled();expect(screen.getByRole('button',{name:'SAVE MY PLAN'})).toBeDisabled();
+ const onCommit=setup();noSportPlan();tap('USE THIS PLAN');expect(screen.getByRole('button',{name:'SAVE MY PLAN'})).toBeDisabled();
  for(let i=1;i<=5;i++)answerHealth(i,i===concern?'Yes':'No');
- tap('SAVE PRIVATE HEALTH CHECK');expect(await screen.findByText(/A concern was reported/)).toBeTruthy();expect(screen.getByRole('button',{name:'SAVE MY PLAN'})).toBeDisabled();expect(onCommit).not.toHaveBeenCalled();
+ tap('RECORD HEALTH CONCERN');expect(await screen.findByText(/A concern was reported/)).toBeTruthy();expect(screen.queryByRole('button',{name:'SAVE MY PLAN'})).toBeNull();expect(onCommit).not.toHaveBeenCalled();
 });
 it('all health answers are deliberate; explicit limited-plan acceptance precedes save',async()=>{
  const onCommit=setup();noSportPlan();expect(screen.getByText(/scheduled gym visit/)).toBeTruthy();expect(screen.getByText(/Use this plan means accepting/)).toBeTruthy();expect(onCommit).not.toHaveBeenCalled();tap('USE THIS PLAN');
  for(let i=1;i<=5;i++)expect(screen.getByRole('button',{name:'Health question '+i+' — No'})).toHaveAttribute('aria-pressed','false');
  for(let i=1;i<=5;i++)answerHealth(i,'No');
- tap('SAVE PRIVATE HEALTH CHECK');expect(await screen.findByText(/No concerns reported/)).toBeTruthy();tap('SAVE MY PLAN');await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
+ tap('SAVE MY PLAN');await waitFor(()=>expect(onCommit).toHaveBeenCalledTimes(1));
  const next=onCommit.mock.calls[0][0];expect(next.plans[0].profile.days).toEqual(['mon','thu']);expect(next.plans[0].profile.minutes).toMatchObject({mon:30,thu:30});expect(next.screening.status).toBe('no-concerns');
 });
 function boot(){
@@ -49,11 +49,10 @@ function boot(){
 }
 it('actual native novice first opening keeps privacy, skips optional lessons and retains recovery route',async()=>{
  boot();await screen.findByTestId('age-gate');await answerAge(30);const w=within(await screen.findByTestId('welcome'));expect(w.getByRole('button',{name:'Privacy'})).toBeTruthy();
- fireEvent.click(w.getByRole('button',{name:'GET STARTED'}));await w.findByTestId('athlete-profile-editor');
+ await w.findByTestId('athlete-profile-editor');
  fireEvent.click(w.getByRole('button',{name:'New to this training'}));fireEvent.click(w.getByRole('button',{name:'CONTINUE'}));
- expect(w.getByText('Optional: physique goal and food targets').closest('details').open).toBe(false);
- fireEvent.click(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}));expect(await w.findByRole('region',{name:'Flexible training setup'})).toBeTruthy();expect(w.queryByTestId('first-lessons')).toBeNull();
- fireEvent.click(w.getByRole('button',{name:'BACK TO YOUR GOAL'}));expect(await w.findByRole('button',{name:'BUILD MY PERSONALISED PLAN'})).toBeTruthy();
+ expect(await w.findByRole('region',{name:'Flexible training setup'})).toBeTruthy();expect(w.queryByTestId('first-lessons')).toBeNull();
+ tap('FIXED PROGRAMMES');expect(await w.findByRole('button',{name:/12 weeks, then round again/})).toBeTruthy();expect(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'})).toBeTruthy();
 });
 it('native under-18 remains before adult onboarding and stronger selected-state is scoped/accessibly marked',async()=>{
  boot();await screen.findByTestId('age-gate');await answerAge(16);expect(await screen.findByTestId('youth-shell')).toBeTruthy();expect(screen.queryByTestId('welcome')).toBeNull();
@@ -61,7 +60,7 @@ it('native under-18 remains before adult onboarding and stronger selected-state 
 });
 
 it('one to six extra training days are optional, different durations survive Back',()=>{
- setup();tap('Nothing right now');tap('CONTINUE');tap('Monday');expect(screen.getByText(/1 day selected/)).toBeTruthy();for(const d of ['Tuesday','Wednesday','Thursday','Friday','Saturday'])tap(d);expect(screen.getByRole('button',{name:'Sunday'})).toBeDisabled();fireEvent.click(screen.getByLabelText('Different lengths on different days'));choose('Monday gym time','30');choose('Saturday gym time','60');tap('CONTINUE');tap('BACK TO PREVIOUS TRAINING STEP');expect(screen.getByLabelText('Monday gym time')).toHaveValue('30');expect(screen.getByLabelText('Saturday gym time')).toHaveValue('60');expect(screen.getByText(/6 days selected/)).toBeTruthy();
+ setup();tap('Nothing right now');tap('CONTINUE');tap('Monday');expect(screen.getByText(/1 day selected/)).toBeTruthy();for(const d of ['Tuesday','Wednesday','Thursday','Friday','Saturday'])tap(d);expect(screen.getByRole('button',{name:'Sunday'})).toBeDisabled();fireEvent.click(screen.getByLabelText('Different lengths on different days'));choose('Monday gym time','30');choose('Saturday gym time','60');tap('CONTINUE');tap('BACK');expect(screen.getByLabelText('Monday gym time')).toHaveValue('30');expect(screen.getByLabelText('Saturday gym time')).toHaveValue('60');expect(screen.getByText(/6 days selected/)).toBeTruthy();
 });
 it('a sport day removed and selected again never silently restores former minutes',()=>{
  setup();tap('Fight sport');tap('Tuesday');tap('Hard');tap('90 min');tap('Tuesday');tap('Tuesday');tap('Hard');tap('Different on some days');expect(screen.getByLabelText('Tuesday minutes')).toHaveValue('');tap('CONTINUE');
@@ -69,3 +68,5 @@ it('a sport day removed and selected again never silently restores former minute
 it('power prerequisites are asked before the rest of the form and strength first is explicit',()=>{
  render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today={today} blocked={false} guided onCommit={vi.fn()}/>);tap('More explosive');tap('Neither');tap('CONTINUE');expect(screen.getByRole('alert')).toHaveTextContent('Choose the equipment or strength-first option');tap('STRENGTH FIRST');expect(screen.getByRole('button',{name:'Get stronger'})).toHaveAttribute('aria-pressed','true');tap('CONTINUE');expect(screen.getByText('What do you already do?')).toBeTruthy();
 });
+
+it('guided stage zero exposes one Back when parent supplies the cancellation callback',()=>{const cancel=vi.fn();render(<AdaptiveAthleteSetup ledger={emptyAdaptiveLedger()} athlete={{age:30,experience:'new'}} today={today} blocked={false} guided onCommit={vi.fn()} onCancel={cancel}/>);expect(screen.getAllByRole('button',{name:'BACK',exact:true})).toHaveLength(1);tap('BACK');expect(cancel).toHaveBeenCalledTimes(1);tap('Get stronger');tap('CONTINUE');expect(screen.getAllByRole('button',{name:'BACK',exact:true})).toHaveLength(1);tap('BACK');expect(screen.getByRole('button',{name:'Get stronger'})).toHaveAttribute('aria-pressed','true');});

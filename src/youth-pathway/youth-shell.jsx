@@ -11,7 +11,7 @@ const main = { ...btn, background: C.accent, color: C.on, fontWeight: 800, textA
 export const validAge = (n) => Number.isInteger(n) && n >= 8 && n <= 100;
 export function AgeGate({ onAge }) {
   const [text, setText] = useState(''), age = Number(text), ok = text.trim() !== '' && validAge(age);
-  return <main style={page} data-testid="age-gate"><TestAppMark /><h1 style={{ margin: 0, fontSize: FS.title }}>How old are you?</h1><p style={{ margin: 0 }}>Training is built differently for people under 18, so this comes first.</p>
+  return <main style={page} data-testid="age-gate"><TestAppMark /><div style={{display:'grid',justifyItems:'center',gap:8,textAlign:'center'}}><img src={import.meta.env.BASE_URL+'icons/icon-512.png'} alt="" aria-hidden="true" width={84} height={84} style={{borderRadius:19}}/><strong style={{fontSize:FS.title}}>OPTIMAL FIGHTER</strong><p style={{margin:0}}>Get stronger and fitter with a plan built around your week.</p></div><h1 style={{ margin: 0, fontSize: FS.title }}>How old are you?</h1><p style={{ margin: 0 }}>Training is built differently for people under 18, so this comes first.</p>
     <label style={{ display: 'grid', gap: 6 }}>Your age<input style={btn} type="number" inputMode="numeric" min={8} max={100} value={text} onChange={(e) => setText(e.target.value)} /></label>
     <button type="button" style={{ ...main, opacity: ok ? 1 : .5 }} disabled={!ok} onClick={() => onAge(age)}>CONTINUE</button></main>;
 }

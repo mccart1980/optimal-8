@@ -26,14 +26,12 @@ try{
    const gate=page.getByTestId('age-gate');await gate.waitFor();await mark('age');await fill(gate.getByLabel('Your age'),String(a.age),'enter age');await click(gate.getByRole('button',{name:'CONTINUE'}),'confirm age');
    const w=page.getByTestId('welcome');await w.waitFor();assert.equal(await w.getByRole('button',{name:'Privacy',exact:true}).count(),1);
    if(a.large)await pick(w.getByLabel('Welcome text size'),'xl','large text');
-   await mark('welcome');await click(w.getByRole('button',{name:'GET STARTED'}),'get started');
+   assert.equal(await w.getByRole('button',{name:'GET STARTED'}).count(),0);
    const profile=w.getByTestId('athlete-profile-editor');await profile.waitFor();assert.equal(await profile.locator('details').first().evaluate(e=>e.open),false);
    if(a.combat.length){await click(profile.getByText('Optional: discipline'),'optional discipline');await click(profile.getByRole('button',{name:a.sport,exact:true}),'discipline');}await click(profile.getByRole('button',{name:a.level,exact:true}),'experience');
    const selected=await profile.getByRole('button',{name:a.level,exact:true}).evaluate(e=>({pressed:e.getAttribute('aria-pressed'),fill:getComputedStyle(e).backgroundColor,text:getComputedStyle(e).color,check:getComputedStyle(e,'::after').borderBottomWidth}));
    assert.equal(selected.pressed,'true');assert.equal(selected.fill,'rgb(154, 198, 212)');assert.equal(selected.text,'rgb(12, 13, 16)');assert.ok(parseFloat(selected.check)>=2,'selected check must remain visibly bordered');
    await mark('profile');await click(profile.getByRole('button',{name:'CONTINUE',exact:true}),'save profile');
-   await w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}).waitFor();assert.equal(await w.getByText('Optional: physique goal and food targets',{exact:true}).evaluate(e=>e.closest('details').open),false);await mark('choose-training');
-   await click(w.getByRole('button',{name:'BUILD MY PERSONALISED PLAN'}),'personalised plan');
    const s=page.getByRole('region',{name:'Flexible training setup'});await s.waitFor();assert.equal(await page.getByTestId('first-lessons').count(),0);
    const b=n=>s.getByRole('button',{name:n,exact:true});
    await click(b(a.priority==='strength'?'Get stronger':'A bit of everything'),'goal');await mark('goal');await click(b('CONTINUE'),'goal continue');
@@ -50,7 +48,7 @@ try{
    const preview=page.getByRole('region',{name:'Your training preview'});await preview.waitFor();await preview.getByText(/scheduled gym visit/).waitFor();
    await mark('review');await click(b('USE THIS PLAN'),'explicit plan and emphasis acceptance');assert.equal(await b('SAVE MY PLAN').isDisabled(),true);
    for(let i=1;i<=5;i++){const field=s.getByRole('button',{name:'Health question '+i+' — No',exact:true});assert.equal(await field.getAttribute('aria-pressed'),'false');await click(field,'health answer '+i);}
-   await click(b('SAVE PRIVATE HEALTH CHECK'),'save health check');await mark('health');
+   await mark('health');
    const before=p.disk['o8s-log'];await click(b('SAVE MY PLAN'),'confirm plan');await page.getByRole('region',{name:'Your flexible training day'}).waitFor();
    const saved=p.record('o8s-adaptive-ledger');assert.ok(saved?.ledger?.plans?.length===1);assert.equal(saved.ledger.screening.status,'no-concerns');assert.equal(p.disk['o8s-log'],before);assert.deepEqual(p.problems,[]);
    assert.deepEqual(saved.ledger.plans[0].profile.days,a.days.map(d=>d.slice(0,3).toLowerCase()));assert.equal(saved.ledger.plans[0].profile.priority,a.priority);if(a.combat.length){assert.equal(saved.ledger.plans[0].profile.combat.sat,'hard');assert.equal(saved.ledger.plans[0].profile.combatMinutes.sat,90);const clash=saved.ledger.plans[0].weeks[0].sessions.find(x=>x.day==='sat');if(clash)assert.ok(clash.blocks.every(b=>!['power','interval'].includes(b.kind)&&b.loadingIntent!=='primary-strength'));}

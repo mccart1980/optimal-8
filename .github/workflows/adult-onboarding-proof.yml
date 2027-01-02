@@ -2,7 +2,7 @@ name: Adult onboarding first-open proof
 # Development-only branch, invented adults, no signing, no release.
 on:
   push:
-    branches: ['fighter-beta15-adult-onboarding-jan2']
+    branches: ['fighter-beta15-adult-onboarding-jan2', 'fighter-beta15-adult-b1-b11-jan2']
 permissions:
   contents: read
 jobs:
