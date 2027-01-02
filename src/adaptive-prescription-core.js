@@ -1252,6 +1252,7 @@ function buildAdaptivePrescription(raw){
  if(!Number.isInteger(raw.age)||raw.age<18||raw.age>100)throw Error('Adult adaptive programming requires an adult age.');
  if(typeof raw.id!=='string'||!/^[-a-zA-Z0-9_]{1,64}$/.test(raw.id)||!Number.isSafeInteger(raw.version)||raw.version<1)throw Error('Explicit versioned plan identity required.');
  if(!Array.isArray(raw.equipment)||raw.equipment.some(e=>!equipmentIds.includes(e)))throw Error('Choose available equipment.');
+ if(raw.carriedWeeks!==undefined&&(!Number.isInteger(raw.carriedWeeks)||raw.carriedWeeks<1||raw.carriedWeeks>11))throw Error('Choose how many weeks to carry on from.');
  if(raw.competingSoon||raw.medicalHold)throw Error('A booked fight camp or medical hold requires the separate coach/clearance pathway.');
  const gear=[...new Set(raw.equipment)],allocation=allocateTrainingWeek(raw),p=allocation.profile,focus=Array.isArray(raw.physiqueFocus)?raw.physiqueFocus.filter(x=>['upper','chest','lower','core'].includes(x)):[];
  const twoPullSlots=sessions=>sessions.some(s=>s.kind==='full-body-a')&&sessions.some(s=>s.kind==='full-body-b'),fullBodyRows=sessions=>sessions.some(s=>['full-body-a','full-body-b'].includes(s.kind)&&s.stress!=='easy');
@@ -1261,8 +1262,11 @@ function buildAdaptivePrescription(raw){
  let previousNormal=null;const durabilityHistory={};
  // Cycle 8: one reason for each normal week that ends without explosive work, for athletes with hard combat days.
  const hardSport=Object.values(p.combat).includes('hard'),explosiveGaps=[];
+ const carried=raw.carriedWeeks||0;
  const weeks=Array.from({length:12},(_,i)=>{
-  const week=i+1,phase=phaseFor(week,setupProfile);
+  // PROPOSAL (Claude, 2 January 2027), not agreed. An athlete who changes a day, a time or some kit in week 6 keeps
+  // week 6: the new plan's first week carries the phase they had reached, and the twelve-week round goes on from there.
+  const week=i+1,phase=phaseFor((i+carried)%12+1,setupProfile);
   const initial=allocation.sessions.map(slot=>exercisePlan(slot,setupProfile,phase,gear,focus)),whyNoExplosive=[];let clearDayBlock=false,clearDayOutside=0;
   let plans=compactEngineWeek(initial,allocation.sessions,setupProfile,phase,gear);
   if(reference&&!phase.reduce&&!denseSportWeek(p)&&allocation.sessions.some(s=>s.minutes>=45)){
