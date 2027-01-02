@@ -6,4 +6,4 @@ export function nextAdaptiveVisit(ledger,after){
  return null;
 }
 export const visitDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
-export function visitLine(visit){return visit?'Next planned gym visit: '+visitDate(visit.date)+', '+visit.minutes+' min.':null;}
+export function visitLine(visit,{compact=false}={}){return visit?(compact?'Next planned: ':'Next planned gym visit: ')+visitDate(visit.date)+', '+visit.minutes+' min.':null;}

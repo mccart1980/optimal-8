@@ -30,7 +30,7 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
   const fighter=!!onToday;
   const [editTime,setEditTime]=useState(false),[time,setTime]=useState("");
   const bestLabel=bestSummaryLabel(recs),result=useRef(null);
-  const complete=ended&&S.allExercises!==false&&S.sets.planned>0&&S.sets.done>=S.sets.planned,nextLine=visitLine(nextVisit);
+  const complete=ended&&S.allExercises!==false&&S.sets.planned>0&&S.sets.done>=S.sets.planned,nextLine=visitLine(nextVisit,{compact:true});
   useEffect(()=>{const node=result.current;if(node){const sheet=node.closest('[data-testid=sheet]');if(sheet)sheet.scrollTop=0;node.focus({preventScroll:true});}},[S.day,ended]);
   const tiles = [
     { k: "time", label: "Time", value: S.mins != null ? (fighter&&S.mins===0?"<1":String(S.mins)) : null, unit: "min", sub: S.mins != null ? (S.timeSource==="first-set"?"From first logged set · ":S.timeSource==="session-start"?"From session start · ":S.timeSource==="manual"&&fighter?"Manual start time · ":"")+hhmm(S.start) + " to " + hhmm(S.end) : ended ? (fighter?"Start time not set":"Check the session start on the GYM page") : "Not ended on the day" },
@@ -42,11 +42,11 @@ export function WorkoutSummary({ S, title, sub, ended, days, onClose, onToday, o
     <Sheet title="WORKOUT SUMMARY" sub={sub} onClose={close}>
       <div data-testid="workout-summary" data-day={S.day}>
         {/* The real saved result first. Details and graphs follow, not the other way round. */}
-        <section data-testid="fixed-finish-result" aria-label="Workout result" tabIndex={-1} ref={result} style={{display:'grid',gap:8,padding:12,borderRadius:RAD.l,border:'1px solid '+C.line,borderTop:'3px solid '+(complete?C.good:C.accent),background:'linear-gradient(145deg, '+C.raise+', '+C.card+')',minWidth:0,outline:'none',overflowWrap:'anywhere'}}>
-          <div style={{display:'flex',alignItems:'center',gap:8,minWidth:0}}><span aria-hidden="true" style={{color:complete?C.good:C.accent,flexShrink:0}}><Icon n={complete?'check':'flag'} size={28} w={2.8}/></span><h2 data-testid="summary-title" style={{...dsp,fontSize:FS.name,fontWeight:800,color:C.chalk,margin:0,lineHeight:1.15}}>{ended?(onToday?(complete?"SESSION COMPLETE":"SESSION ENDED"):"WORKOUT DONE"):"THE WORKOUT"}</h2></div>
+        <section data-testid="fixed-finish-result" aria-label="Workout result" tabIndex={-1} ref={result} style={{display:'grid',gap:6,padding:10,borderRadius:RAD.l,border:'1px solid '+C.line,borderTop:'3px solid '+(complete?C.good:C.accent),background:'linear-gradient(145deg, '+C.raise+', '+C.card+')',minWidth:0,outline:'none',overflowWrap:'anywhere'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,minWidth:0}}><span aria-hidden="true" style={{color:complete?C.good:C.accent,flexShrink:0}}><Icon n={complete?'check':'flag'} size={28} w={2.8}/></span><h2 data-testid="summary-title" style={{...dsp,fontSize:FS.lead,fontWeight:800,color:C.chalk,margin:0,lineHeight:1.15}}>{ended?(onToday?(complete?"SESSION COMPLETE":"SESSION ENDED"):"WORKOUT DONE"):"THE WORKOUT"}</h2></div>
           {title?<p style={{...bdy,fontSize:FS.body,fontWeight:600,color:C.chalk,margin:0}}>{title}</p>:null}
           <div data-testid="summary-headline" style={{...bdy,fontSize:FS.body,color:C.chalk,fontWeight:700,lineHeight:1.35}}>{fighter&&recs.length?bestLabel.charAt(0).toUpperCase()+bestLabel.slice(1)+" today.":headline(S)}</div>
-          {nextLine&&ended?<p data-testid="finish-next-workout" style={{...bdy,fontSize:FS.body,lineHeight:1.35,fontWeight:700,color:C.accent,margin:0}}>{nextLine}</p>:null}
+          {nextLine&&ended?<p data-testid="finish-next-workout" aria-label="Next planned gym visit" style={{...bdy,fontSize:FS.meta,lineHeight:1.25,fontWeight:700,color:C.accent,margin:0}}>{nextLine}</p>:null}
           {onToday&&ended?<div style={{display:"flex",gap:8}}><button data-testid="summary-today" onClick={onToday} style={{...dsp,flex:1,minWidth:0,minHeight:48,border:0,borderRadius:RAD.m,background:C.accent,color:C.on,fontWeight:800,fontSize:FS.body}}>Back to Today</button><button data-testid="summary-food" onClick={onFood} style={{...dsp,flex:1,minWidth:0,minHeight:48,border:"1px solid "+C.line,borderRadius:RAD.m,background:C.card,color:C.chalk,fontWeight:800,fontSize:FS.body}}>Open Food</button></div>:null}
         </section>
 

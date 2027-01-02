@@ -240,7 +240,7 @@ export function AdaptiveWorkoutPanel({ledger,session,onChange,onRest,onClose,sav
  const setResumed=on=>{if(athleteGate!==null){if(on)resumedThisRun()?.add(session.id);else resumedThisRun()?.delete(session.id);}setResumedState(on);};
  const actual=ledger.sessions[session.id],closed=actual&&actual.status!=='started',real=athleteGate!==null;
  const resultRef=useRef(null),priorResult=useRef({id:session.id,status:actual?.status});
- useEffect(()=>{const prev=priorResult.current;priorResult.current={id:session.id,status:actual?.status};if(real&&prev.id===session.id&&prev.status==='started'&&closed){const result=resultRef.current;if(result){result.scrollIntoView?.({block:'start',behavior:'auto'});result.focus({preventScroll:true});}}},[real,session.id,actual?.status,closed]);
+ useEffect(()=>{const prev=priorResult.current;priorResult.current={id:session.id,status:actual?.status};if(real&&prev.id===session.id&&prev.status==='started'&&closed){const result=resultRef.current;if(result){const root=result.closest('.o8-root'),header=root?.querySelector('header'),zoom=Number(root&&getComputedStyle(root).zoom)||1;const top=header?.getBoundingClientRect().bottom??0;result.style.scrollMarginTop=((Math.max(0,top)+4)/zoom)+'px';result.scrollIntoView?.({block:'start',behavior:'auto'});result.focus({preventScroll:true});}}},[real,session.id,actual?.status,closed]);
  const archivedPlan=ledger.plans.find(p=>p.weeks.some(w=>w.sessions.some(s=>s.id===session.id)));
  const archivedGear=archivedPlan?.equipment||[];
  const catalogue=new Map(ADAPTIVE_CATALOG.map(e=>[e.id,e]));

@@ -18,13 +18,13 @@ export function SessionWins({ledger,record,adult=false}){
 export function SessionFinish({ledger,record,adult=false,done,total,shortDone=false,next=null,resultRef}){
  let lines=[];try{lines=winsLines(sessionWins(ledger,record,{adult}));}catch{lines=[];}
  const complete=record.status==='completed',title=complete?'Workout finished':shortDone?'Short session finished':'Ended early. Your sets are kept';
- const nextText=visitLine(next);
+ const nextText=visitLine(next,{compact:true});
  return <section data-testid={lines.length?'session-wins':undefined} aria-label={lines.length?'This workout in short':undefined} style={{display:'grid',gap:SP.x2,minWidth:0}}>
-  <section data-testid="workout-finish-result" aria-label="Workout result" ref={resultRef} tabIndex={-1} role="region" style={{display:'grid',gap:8,padding:12,borderRadius:RAD.l,border:'1px solid '+C.line,borderTop:'3px solid '+(complete?C.good:C.accent),background:'linear-gradient(145deg, '+C.raise+', '+C.card+')',color:C.chalk,scrollMarginTop:96,outline:'none',minWidth:0,overflowWrap:'anywhere'}}>
-   <div style={{display:'flex',gap:8,alignItems:'center',minWidth:0}}><span aria-hidden="true" style={{color:complete?C.good:C.accent,flexShrink:0}}><Icon n={complete?'check':'flag'} size={26} w={2.8}/></span><h2 role="status" style={{...dsp,fontSize:FS.lead,margin:0,lineHeight:1.15}}>{title}</h2></div>
-   <strong style={{fontSize:FS.body,margin:0}}>{done} of {total} exercises</strong>
-   {lines.length?<p data-testid="finish-primary-win" style={{fontSize:FS.body,lineHeight:1.35,fontWeight:700,margin:0,color:C.chalk}}>{lines[0].text}</p>:null}
-   {nextText?<p data-testid="finish-next-workout" style={{fontSize:FS.body,lineHeight:1.35,color:C.accent,margin:0,fontWeight:700}}>{nextText}</p>:null}
+  <section data-testid="workout-finish-result" aria-label="Workout result" ref={resultRef} tabIndex={-1} role="region" style={{display:'grid',gap:4,padding:8,borderRadius:RAD.l,border:'1px solid '+C.line,borderTop:'3px solid '+(complete?C.good:C.accent),background:'linear-gradient(145deg, '+C.raise+', '+C.card+')',color:C.chalk,scrollMarginTop:96,outline:'none',minWidth:0,overflowWrap:'anywhere'}}>
+   <div style={{display:'flex',gap:6,alignItems:'center',minWidth:0}}><span aria-hidden="true" style={{color:complete?C.good:C.accent,flexShrink:0}}><Icon n={complete?'check':'flag'} size={22} w={2.8}/></span><h2 role="status" style={{...dsp,fontSize:FS.body,margin:0,lineHeight:1.12}}>{title}</h2></div>
+   <strong style={{fontSize:FS.meta,lineHeight:1.25,margin:0}}>{done} of {total} exercises</strong>
+   {lines.length?<p data-testid="finish-primary-win" style={{fontSize:FS.body,lineHeight:1.22,fontWeight:700,margin:0,color:C.chalk}}>{lines[0].text}</p>:null}
+   {nextText?<p data-testid="finish-next-workout" aria-label="Next planned gym visit" style={{fontSize:FS.meta,lineHeight:1.25,color:C.accent,margin:0,fontWeight:700}}>{nextText}</p>:null}
   </section>
   {lines.length>1?<div style={{display:'grid',gap:SP.x2,padding:'8px 12px',background:C.card,border:'1px solid '+C.line,borderRadius:RAD.m,color:C.chalk}}>{lines.slice(1).map(x=><p key={x.k} style={{margin:0,overflowWrap:'anywhere'}}>{x.text}</p>)}</div>:null}
  </section>;
