@@ -50,7 +50,7 @@ try{
     for(const [kind,n,button,hasPain] of [['none',0,'SAVE NOT DONE',false],['partial',1,'SAVE PARTIAL',false],['all',-1,'FINISH',false],['partial',1,'SAVE AND STOP',true]]){
       await p.close();p.disk[YOUTH_KEY]=JSON.stringify(baseline);p.now=second.date+'T09:00:00';page=await p.open();const before=page.getByText('Before you start',{exact:true});await before.waitFor();for(const q of await before.locator('..').getByRole('group').all()){const no=q.getByRole('button',{name:'No',exact:true});if(await no.count())await no.click();}
       await page.getByText('Good to go.',{exact:true}).waitFor();const btns=await page.getByRole('button',{name:'DONE',exact:true}).all();assert.ok(btns.length>1);
-      for(const b of n===-1?btns:btns.slice(0,n))await b.click();
+      for(let i=0;i<(n===-1?btns.length:n);i++)await page.getByRole('button',{name:'DONE',exact:true}).first().click();
       if(n===-1)await page.getByRole('group',{name:'Effort',exact:true}).getByRole('button',{name:'5',exact:true}).click();
       await page.getByRole('group',{name:'Pain',exact:true}).getByRole('button',{name:hasPain?'Yes':'No'}).click();await page.getByRole('button',{name:button,exact:true}).click();
       await page.getByText(kind==='all'?'Done for today':kind==='partial'?'Partly completed today':'Left out today',{exact:true}).waitFor();
