@@ -1,6 +1,6 @@
 // Synthetic workout proof only. Uses the same app palette, rest clock,
 // approved exercise clips and ledger as the eventual athlete workflow.
-import React,{useState,useEffect} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {LiftTempoControls} from './lift-tempo-ui.jsx';
 import {cancelActiveLiftTempo} from './lift-tempo.js';
 import {C,FS,RAD,SP,soft,Icon,Meter} from './ui.jsx';
