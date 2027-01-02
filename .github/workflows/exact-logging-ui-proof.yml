@@ -1,0 +1,21 @@
+name: Exact logging UI focused proof
+on:
+  push:
+    branches: [proof-logging-dd2459b-jan2]
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dd2459b85be668d12ace5a40b1bbb8444b9b88e4
+      - run: test "$(git rev-parse HEAD)" = "dd2459b85be668d12ace5a40b1bbb8444b9b88e4"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/fixed-set-logging.test.js src/spp-screens.test.jsx src/adaptive-workout-ui.test.jsx src/adaptive-ledger.test.js src/adaptive-cycle9-paired-workout.test.jsx src/now.test.jsx

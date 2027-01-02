@@ -1,7 +1,0 @@
-#!/bin/sh
-# usage: build.sh <repo dir> <entry file> <out dir>   (bundles one browser page; development checks only)
-set -e
-REPO="$1"; ENTRY="$2"; OUT="$3"; mkdir -p "$OUT"
-NODE_PATH=/opt/npm-tools/node_modules /opt/npm-tools/node_modules/.bin/esbuild "$ENTRY" --bundle --format=iife --outfile="$OUT/main.js" --alias:@repo="$REPO" --alias:@capacitor/core=/home/claude/h5/cap-stub.js --loader:.md=text --define:process.env.NODE_ENV='"development"' --define:import.meta.env.MODE='"web"' --define:import.meta.env.BASE_URL='"/"' --define:import.meta.env.DEV=true --log-level=error 2>&1 | head -30
-printf '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>dev check</title></head><body style="margin:0"><div id="root"></div><script src="main.js"></script></body></html>' > "$OUT/index.html"
-ls -la "$OUT/main.js" | awk '{print "built",$5,$9}'
