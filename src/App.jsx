@@ -55,6 +55,7 @@ import {PLAN_CSS} from "./adaptive-look.js";
 import {openHeadHold,HeadHoldPanel} from "./adaptive-head-hold.jsx";
 import {betaName,faultReport,isTestApp} from "./beta-report.js";
 import {TestAppMark} from "./test-app-mark.jsx";
+import {CoachDemo,coachDemoAllowed} from "./coach-demo.jsx";
 import {adaptiveClockSteps,adaptiveTimerPreset} from "./adaptive-timing.js";
 import {verifyLocalCoachLedger} from "./coach-local-activation.js";
 import {adaptiveCalendarDay} from "./adaptive-calendar.js";
@@ -5127,6 +5128,7 @@ export default function App() {
   const under18=import.meta.env.MODE==="native"&&knownAge!==null&&knownAge<18;
   const askAge=import.meta.env.MODE==="native"&&loaded&&(!!st.askAge||knownAge===null&&(!!st.welcome||youthPathwayOn()));
   const youthOpen=under18&&youthPathwayOn()&&isYouthAge(knownAge);
+  const coachDemoOpen=loaded&&!askAge&&coachDemoAllowed(knownAge,import.meta.env);
   // Notification opt-in is device-local. A missing or under-18 profile must not retain an adult reminder.
   const reminderAdultProfile=reminderAdult(st);
   useEffect(()=>{if(loaded&&!reminderAdultProfile)cancelTrainingReminder().catch(()=>{});},[loaded,reminderAdultProfile]);
@@ -5598,7 +5600,7 @@ export default function App() {
   /* a row of MORE's list, opened */
   const openMorePage = (k) => { if (k === "week" || k === "season" || k === "docs") { setWeekSub(k); setMoreSub("plan"); } else setMoreSub(k); };
   const morePage = moreSub === "plan" ? weekSub : moreSub;
-  const moreTitle = morePage==="coach"?"Coach Mode":morePage==="adaptive-athlete"?"Flexible training":MORE_INSIDE[morePage]?MORE_INSIDE[morePage]:morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
+  const moreTitle = morePage==="coach-demo"?"Coach Demo · fictional":morePage==="coach"?"Coach Mode":morePage==="adaptive-athlete"?"Flexible training":MORE_INSIDE[morePage]?MORE_INSIDE[morePage]:morePage==="profile"?"Athlete profile":morePage==="physique"?"Your physique":(MORE_ROWS.find((r) => r[0] === morePage) || [null, "More"])[1];
   /* today's food and water, for the FOOD tab */
   const setTodayFday = (patch) => setFdays(Object.assign({}, fdays, { [dayIso]: Object.assign({}, fdays[dayIso], patch) }));
   const todayFuel = () => {
@@ -5974,6 +5976,7 @@ export default function App() {
                       </Card>:null}
                       <Card s={{padding:"4px 16px"}}>
                         {coachEntryFlag?<NavRow icon="body" title="Coach Mode" sub="Your athletes and their plans" on={enterCoachMode}/>:null}
+                        {coachDemoOpen?<NavRow icon="body" title="Coach Demo" sub="Read-only fictional team, no client records" on={()=>openMorePage("coach-demo")}/>:null}
                         {adaptiveFlag&&!coachRoleOnly?<NavRow icon="calendar" title="Flexible training" sub="A plan built around your days, time and kit" on={openAdaptiveSetup}/>:null}
                         {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Athlete profile" sub="Age, size, sport and experience" on={()=>openMorePage("profile")}/>:null}
                         {import.meta.env.MODE==="native"&&!coachRoleOnly?<NavRow icon="body" title="Your physique" sub="Your goal, focus areas and nutrition" on={()=>openMorePage("physique")}/>:null}
@@ -6014,6 +6017,7 @@ export default function App() {
                   setSelDay(null);setWeekPick(false);setTab("today");
                   if(title==="Train")toPage("GYM");else toHome();
                 }}/> : null}
+                {moreSub==="coach-demo"&&coachDemoOpen?<CoachDemo/>:null}
                 {moreSub==="coach"&&coachEntryFlag?<><Btn s={{width:"100%",marginBottom:14}} on={enterAthleteMode}>MY ATHLETE TRAINING</Btn><NativeAccountPanel coachInitialMode="coach" canReplace={()=>!busyRef.current} onExportSafety={shareOrDownload}/></>:null}
                 {moreSub==="adaptive-athlete"&&adaptiveFlag?<div className="o8-plan">
                   {adaptiveSaved&&hasEarlierProgramme?<Card><div style={cap()}>YOUR PROGRAMME NOW</div>

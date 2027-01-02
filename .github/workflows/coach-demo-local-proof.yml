@@ -1,0 +1,33 @@
+name: Coach Demo read-only native proof
+# Isolated branch: no signing, external deployment, credentials or real records.
+on:
+  push:
+    branches: ['fighter-iphone-beta-coach-demo-jan2', 'fighter-iphone-beta-adult-pilot-coach-demo-jan2']
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Actual UI and isolation tests
+        run: npx vitest run src/coach-demo.test.jsx src/coach-roster-ui.test.jsx src/coach-athlete-week-ui.test.jsx --maxWorkers=2
+      - name: Build offline personal and beta bundles
+        run: |
+          npm run build:native
+          mv dist-native "$RUNNER_TEMP/personal"
+          VITE_FIGHTER_PRODUCT_VARIANT=beta npm run build:native
+          mv dist-native "$RUNNER_TEMP/beta"
+      - name: Install browser harness
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-save playwright@1.56.1
+          command -v google-chrome >/dev/null || node "$RUNNER_TEMP/tools/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Check 320, 390, 430 px native browser view and product isolation
+        run: PLAYWRIGHT_FROM="$RUNNER_TEMP/tools" CHROME="$(command -v google-chrome || true)" node scripts/coach-demo-phone-proof.mjs "$RUNNER_TEMP/personal" "$RUNNER_TEMP/beta" "$RUNNER_TEMP/coach-demo"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: coach-demo-mobile-proof, path: "${{ runner.temp }}/coach-demo/", retention-days: 7}
