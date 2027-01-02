@@ -42,7 +42,7 @@ export function AthleteIdentityEditor({value,onSave,setup=false,compact=false}){
   <div role="group" aria-label="Training experience" style={{display:"grid",gap:6,marginTop:8}}>{EXPERIENCE.map(([id,label])=><button type="button" key={id} aria-pressed={d.experience===id} style={choiceStyle(d.experience===id)} onClick={()=>change({experience:id})}>{label}</button>)}</div>
   {compact?<details open={optionalOpen} onToggle={e=>setOptionalOpen(e.currentTarget.open)} style={{marginTop:12,borderTop:"1px solid "+C.line}}><summary style={{minHeight:48,padding:"12px 0",boxSizing:"border-box",cursor:"pointer",fontWeight:700}}>Optional: body measurements and competition category</summary>{gender}{body}{competition}</details>:competition}
   {d.age!==""&&d.age!=null&&Number(d.age)<18?<Note c={C.warn}>The programmes are intended for adults. Under-18 athletes need appropriate coaching; the app will not activate physique calorie targets based on this profile.</Note>:null}
-  {error?<Note c={C.bad}>{error}</Note>:null}
+  {error?<div role="alert"><Note c={C.bad}>{error}</Note></div>:null}
   <Btn fill c={C.accent} s={{width:"100%",marginTop:16}} on={save}>{setup?"CONTINUE":saved?"PROFILE SAVED":"SAVE PROFILE"}</Btn>
  </section>
 }
