@@ -312,14 +312,14 @@ function YouthResult({ entry, week, plan, log, today, resultRef }) {
   const trainedThisWeek=week.sessions.filter(s=>trainedForProgress(log[s.id])).length;
   const next=plan.weeks.flatMap(w=>w.sessions).find(s=>s.date>today&&!log[s.id]);
   const count=entry.reported!==undefined?entry.did.length+' of '+entry.planned.length+' exercises done.':null;
-  return <section ref={resultRef} tabIndex={-1} aria-label="Session result" data-testid="youth-session-result" style={{...card,gap:SP.x2,padding:SP.x3,minWidth:0,border:'1px solid '+C.line,borderTop:'4px solid '+tone,background:C.card,scrollMarginTop:'calc(12px + env(safe-area-inset-top))',overflowWrap:'anywhere'}}>
-    <P soft><span style={{fontSize:FS.cap,fontWeight:800,letterSpacing:'.06em',color:entry.pain?C.chalk:trained?tone:C.ash}}>SESSION LOGGED</span></P>
-    <h2 style={{margin:0,fontSize:FS.title,lineHeight:1.15,color:C.chalk}}>{entry.done?'Done for today':partial?'Partly completed today':'Left out today'}</h2>
+  const nextDate=next?new Date(next.date+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):null;
+  return <section ref={resultRef} tabIndex={-1} aria-label="Session result saved" data-testid="youth-session-result" style={{...card,gap:6,padding:10,minWidth:0,border:'1px solid '+C.line,borderTop:'4px solid '+tone,background:C.card,scrollMarginTop:'calc(12px + env(safe-area-inset-top))',overflowWrap:'anywhere'}}>
+    <h2 style={{margin:0,fontSize:FS.lead,lineHeight:1.15,color:trained?tone:C.chalk}}>{entry.done?'Done for today':partial?'Partly completed today':'Left out today'}</h2>
     {entry.pain?<P>Pain recorded. Stop today and tell a parent or carer and your coach.</P>:entry.done?<>{count?<P><strong>{count}</strong></P>:<P>Logged.</P>}</>:partial&&trained?<P>{count} That counts as training.</P>:<P>That’s fine. Don’t make it up.</P>}
     {count&&(partial&&!trained||entry.pain)?<P soft>{count}</P>:null}
-    <div style={{display:'grid',gap:4,minWidth:0,padding:'10px 0',borderTop:'1px solid '+C.line,borderBottom:'1px solid '+C.line}}>
-      <P><strong style={{color:trained?tone:C.chalk}}>{trainedThisWeek} of {week.sessions.length} extra sessions trained this week.</strong></P>
-      {next?<P><strong>{entry.pain?'Next planned: ':'Next: '}{day(next.date)} · {next.minutes} min.</strong></P>:<P>No further extra sessions planned.</P>}
+    <div style={{display:'grid',gap:4,minWidth:0,padding:'6px 0',borderTop:'1px solid '+C.line,borderBottom:'1px solid '+C.line}}>
+      <p style={{margin:0,fontSize:FS.meta,lineHeight:1.25}}><strong style={{color:trained?tone:C.chalk}}>{trainedThisWeek} of {week.sessions.length} extra sessions trained this week.</strong></p>
+      {next?<p style={{margin:0,fontSize:FS.body,lineHeight:1.25}}><strong>{entry.pain?'Next planned: ':'Next: '}{nextDate} · {next.minutes} min.</strong></p>:<P>No further extra sessions planned.</P>}
     </div>{entry.done&&!entry.pain?<P soft>Eat, drink and get to bed on time.</P>:null}
   </section>;
 }
