@@ -1379,6 +1379,9 @@ export function createAdaptivePrescription(raw){
 }
 // Recommendation only, from actual same-lift previous records. Never make
 // up a max. If effort or completion is unknown hold the load until reviewed.
+// A reserve far from the limit is a rough guess, and people tend to guess low. Up to five left is counted in full, the
+// rest at half.
+const LIGHT_KG=30,credited=rir=>Math.min(rir,5)+Math.max(0,rir-5)/2;
 export function suggestProgress(block,history,{readiness='G',increment=null,previousHistory=null,fixedLoad=false}={}){
  if(!block||readiness!=='G'||!Array.isArray(block.reps)||!['double-progression','quality-only'].includes(block.progression))return null;
  const quality=block.progression==='quality-only'&&block.unloaded===true;
@@ -1419,6 +1422,18 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
  const ratio=confirmedStep?increment/weight:Infinity;
  const twoExtra=twoTop&&[sets,previousHistory].every(rows=>rows.every(x=>x.rir>=block.effort.min+2||x.reps>=block.reps[1]+2));
  if(twoTop&&confirmedStep&&(ratio<=0.10||(weight<50&&increment<=2.5&&ratio<=0.15&&twoExtra)))return {kind:'trial-increase',kg:Math.round((weight+increment)*1000)/1000,targetReps:block.reps[0]};
+ // PROPOSAL (Claude, 2 January 2027), NOT AGREED, NOT FOR INTEGRATION. THE STEP A LIGHT LIFTER HAS TO EARN.
+ // Dumbbells go 10, 12, 14 kg: a fifth more each time. A rule that stops at 15% leaves those lifters on one weight for
+ // good. The bigger step is offered only when BOTH last two sessions show it: every set at one weight, at the top of the
+ // range or past it, one rep more in reserve than asked, and enough reps in them (done plus left; anything
+ // past five left counts half) that the usual reps-to-weight sum still gives today's lowest reps, with today's full reserve,
+ // at the new weight. Light weights only, a quarter more at most, never a primary strength lift. Still a first-set trial.
+ // Where the session has the minutes, up to two reps past the range are asked for first (the rep bridge below), because
+ // reps done are proof and reps said to be left are only a guess. The same sum lets a lift with a 5-rep floor take an
+ // ordinary step of up to a tenth, which it never could: only steps of a twentieth were open to it.
+ const light=confirmedStep&&weight<=LIGHT_KG&&ratio>0.10&&ratio<=0.25,spareRep=valid(previousHistory)&&[sets,previousHistory].every(rows=>rows.every(x=>x.weight===weight&&x.reps>=block.reps[1]&&x.rir>=block.effort.min+1));
+ const had=spareRep?Math.min(...[...sets,...previousHistory].map(x=>x.reps+credited(x.rir))):0,couldDo=30*(weight/(weight+(increment||0))*(1+had/30)-1);
+ const lowRange=block.loadingIntent!=='primary-strength'&&block.reps[0]===5&&block.effort?.method==='rir'&&['strength','accessory'].includes(block.kind);
  // An extension of up to two reps can be an optional bridge at the same
  // weight only where the original minute allocation fits every additional
  // controlled rep, both sides if applicable, with all setup and rests.
@@ -1445,6 +1460,7 @@ export function suggestProgress(block,history,{readiness='G',increment=null,prev
  }
 
  if(twoTop&&confirmedStep&&ratio>0.10&&Number.isFinite(bridgeCeiling)&&bridgeCeiling>currentMin&&sets.every(x=>x.rir>=block.effort.min+1))return {kind:'bridge-reps',kg:weight,targetReps:Math.min(currentMin+1,bridgeCeiling)};
+ if(spareRep&&couldDo>=block.reps[0]+block.effort.min&&(compatible&&light||lowRange&&confirmedStep&&ratio<=0.10))return {kind:'trial-increase',kg:Math.round((weight+increment)*1000)/1000,targetReps:block.reps[0]};
  // New-plan opt-in: coarse fixed dumbbell increments need a real
  // same-load route even for a novice. Require two comparable top-range
  // exposures with reserve; neither a different movement nor a slower

@@ -1,0 +1,741 @@
+{
+ "note": "now = 65a3630; idea = the proposal on this branch. Invented athletes.",
+ "now": {
+  "result": {
+   "light": {
+    "startsAt": {
+     "back-squat": 30,
+     "bench": 25,
+     "trap-deadlift": 40,
+     "bar": 20,
+     "other": 10
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 303,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 423,
+      "tooBig": 714,
+      "upPct": 1.6,
+      "tooBigPct": 2.7
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 0,
+      "tooBig": 48,
+      "upPct": 0,
+      "tooBigPct": 66.7
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 0,
+      "tooBig": 90,
+      "upPct": 0,
+      "tooBigPct": 50
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 4211,
+      "ofThoseToldTheStepIsTooBig": 502,
+      "neverWentUpPct": 92.5
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 20,
+      "ofThoseToldTheStepIsTooBig": 20,
+      "neverWentUpPct": 95.2
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 54,
+      "ofThoseToldTheStepIsTooBig": 36,
+      "neverWentUpPct": 100
+     }
+    },
+    "liftsEndingHeavierPct": 19.3,
+    "averageGainPct": 2
+   },
+   "middle": {
+    "startsAt": {
+     "back-squat": 60,
+     "bench": 50,
+     "trap-deadlift": 80,
+     "bar": 40,
+     "other": 20
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 1525,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 3088,
+      "tooBig": 0,
+      "upPct": 11.8,
+      "tooBigPct": 0
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 18,
+      "tooBig": 12,
+      "upPct": 25,
+      "tooBigPct": 16.7
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 36,
+      "tooBig": 0,
+      "upPct": 20,
+      "tooBigPct": 0
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 2381,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 52.3
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 6,
+      "ofThoseToldTheStepIsTooBig": 6,
+      "neverWentUpPct": 28.6
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 18,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 33.3
+     }
+    },
+    "liftsEndingHeavierPct": 96.9,
+    "averageGainPct": 12.2
+   },
+   "strong": {
+    "startsAt": {
+     "back-squat": 110,
+     "bench": 80,
+     "trap-deadlift": 150,
+     "bar": 60,
+     "other": 32
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 1525,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 3088,
+      "tooBig": 0,
+      "upPct": 11.8,
+      "tooBigPct": 0
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 18,
+      "tooBig": 12,
+      "upPct": 25,
+      "tooBigPct": 16.7
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 36,
+      "tooBig": 0,
+      "upPct": 20,
+      "tooBigPct": 0
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 2381,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 52.3
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 6,
+      "ofThoseToldTheStepIsTooBig": 6,
+      "neverWentUpPct": 28.6
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 18,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 33.3
+     }
+    },
+    "liftsEndingHeavierPct": 96.9,
+    "averageGainPct": 7.5
+   }
+  },
+  "realResult": {
+   "honest": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 29,
+     "loadGainPct": -2.2,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 7,
+     "small": {
+      "steps": 246,
+      "left": {
+       "as asked or more": 231,
+       "1 short": 12,
+       "2 short": 3
+      }
+     },
+     "big": {
+      "steps": 9,
+      "left": {
+       "as asked or more": 9
+      }
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14.7,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1368,
+      "left": {
+       "2 short": 10,
+       "1 short": 23,
+       "as asked or more": 1335
+      }
+     },
+     "big": {
+      "steps": 164,
+      "left": {
+       "as asked or more": 163,
+       "2 short": 1
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 12.8,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1958,
+      "left": {
+       "1 short": 6,
+       "as asked or more": 1952
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    }
+   },
+   "says three too many": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 17,
+     "loadGainPct": 2.5,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 235,
+      "left": {
+       "as asked or more": 209,
+       "1 short": 22,
+       "2 short": 4
+      }
+     },
+     "big": {
+      "steps": 2,
+      "left": {
+       "as asked or more": 2
+      }
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 16.3,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1382,
+      "left": {
+       "2 short": 60,
+       "1 short": 80,
+       "as asked or more": 1242
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 2002,
+      "left": {
+       "1 short": 36,
+       "as asked or more": 1966
+      }
+     },
+     "big": {
+      "steps": 0,
+      "left": {}
+     }
+    }
+   },
+   "always says ten": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 17,
+     "loadGainPct": 2.5,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 235,
+      "left": {
+       "as asked or more": 209,
+       "1 short": 22,
+       "2 short": 4
+      }
+     },
+     "big": {
+      "steps": 2,
+      "left": {
+       "as asked or more": 2
+      }
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 16.3,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1382,
+      "left": {
+       "2 short": 60,
+       "1 short": 80,
+       "as asked or more": 1242
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 2002,
+      "left": {
+       "1 short": 36,
+       "as asked or more": 1966
+      }
+     },
+     "big": {
+      "steps": 0,
+      "left": {}
+     }
+    }
+   }
+  }
+ },
+ "idea": {
+  "result": {
+   "light": {
+    "startsAt": {
+     "back-squat": 30,
+     "bench": 25,
+     "trap-deadlift": 40,
+     "bar": 20,
+     "other": 10
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 303,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 412,
+      "tooBig": 714,
+      "upPct": 1.6,
+      "tooBigPct": 2.7
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 18,
+      "tooBig": 30,
+      "upPct": 25,
+      "tooBigPct": 41.7
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 0,
+      "tooBig": 90,
+      "upPct": 0,
+      "tooBigPct": 50
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 4221,
+      "ofThoseToldTheStepIsTooBig": 502,
+      "neverWentUpPct": 92.7
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 6,
+      "ofThoseToldTheStepIsTooBig": 6,
+      "neverWentUpPct": 28.6
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 54,
+      "ofThoseToldTheStepIsTooBig": 36,
+      "neverWentUpPct": 100
+     }
+    },
+    "liftsEndingHeavierPct": 19.3,
+    "averageGainPct": 2
+   },
+   "middle": {
+    "startsAt": {
+     "back-squat": 60,
+     "bench": 50,
+     "trap-deadlift": 80,
+     "bar": 40,
+     "other": 20
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 1525,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 3088,
+      "tooBig": 0,
+      "upPct": 11.8,
+      "tooBigPct": 0
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 24,
+      "tooBig": 6,
+      "upPct": 33.3,
+      "tooBigPct": 8.3
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 36,
+      "tooBig": 0,
+      "upPct": 20,
+      "tooBigPct": 0
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 2381,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 52.3
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 0,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 0
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 18,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 33.3
+     }
+    },
+    "liftsEndingHeavierPct": 96.9,
+    "averageGainPct": 12.2
+   },
+   "strong": {
+    "startsAt": {
+     "back-squat": 110,
+     "bench": 80,
+     "trap-deadlift": 150,
+     "bar": 60,
+     "other": 32
+    },
+    "programmes": 324,
+    "lifts": 1573,
+    "liftsEndingHeavier": 1525,
+    "segments": {
+     "range starts at 6 or more": {
+      "exposures": 26198,
+      "up": 3088,
+      "tooBig": 0,
+      "upPct": 11.8,
+      "tooBigPct": 0
+     },
+     "range starts at 5 or fewer": {
+      "exposures": 72,
+      "up": 24,
+      "tooBig": 6,
+      "upPct": 33.3,
+      "tooBigPct": 8.3
+     },
+     "primary lift": {
+      "exposures": 180,
+      "up": 36,
+      "tooBig": 0,
+      "upPct": 20,
+      "tooBigPct": 0
+     }
+    },
+    "stuckPhases": {
+     "range starts at 6 or more": {
+      "blocksOfWeeks": 4553,
+      "neverWentUp": 2381,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 52.3
+     },
+     "range starts at 5 or fewer": {
+      "blocksOfWeeks": 21,
+      "neverWentUp": 0,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 0
+     },
+     "primary lift": {
+      "blocksOfWeeks": 54,
+      "neverWentUp": 18,
+      "ofThoseToldTheStepIsTooBig": 0,
+      "neverWentUpPct": 33.3
+     }
+    },
+    "liftsEndingHeavierPct": 96.9,
+    "averageGainPct": 7.6
+   }
+  },
+  "realResult": {
+   "honest": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 44.2,
+     "loadGainPct": 0.9,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 254,
+      "left": {
+       "as asked or more": 239,
+       "1 short": 12,
+       "2 short": 3
+      }
+     },
+     "big": {
+      "steps": 140,
+      "left": {
+       "as asked or more": 140
+      }
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14.7,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1368,
+      "left": {
+       "2 short": 10,
+       "1 short": 23,
+       "as asked or more": 1335
+      }
+     },
+     "big": {
+      "steps": 166,
+      "left": {
+       "as asked or more": 165,
+       "2 short": 1
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 12.8,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1958,
+      "left": {
+       "1 short": 6,
+       "as asked or more": 1952
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    }
+   },
+   "says three too many": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 40.5,
+     "loadGainPct": 6.3,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 14,
+     "small": {
+      "steps": 247,
+      "left": {
+       "as asked or more": 221,
+       "1 short": 22,
+       "2 short": 4
+      }
+     },
+     "big": {
+      "steps": 192,
+      "left": {
+       "1 short": 44,
+       "as asked or more": 146,
+       "2 short": 2
+      }
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 16.3,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1386,
+      "left": {
+       "2 short": 60,
+       "1 short": 80,
+       "as asked or more": 1246
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 2007,
+      "left": {
+       "1 short": 36,
+       "as asked or more": 1971
+      }
+     },
+     "big": {
+      "steps": 0,
+      "left": {}
+     }
+    }
+   },
+   "always says ten": {
+    "light": {
+     "lifts": 600,
+     "wentUpPct": 51.5,
+     "loadGainPct": 9.1,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 247,
+      "left": {
+       "as asked or more": 221,
+       "1 short": 22,
+       "2 short": 4
+      }
+     },
+     "big": {
+      "steps": 278,
+      "left": {
+       "1 short": 127,
+       "2 short": 71,
+       "as asked or more": 78,
+       "3 short": 2
+      },
+      "couldNotReachTheLowestReps": 2
+     }
+    },
+    "middle": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 16.3,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 1386,
+      "left": {
+       "2 short": 60,
+       "1 short": 80,
+       "as asked or more": 1246
+      }
+     },
+     "big": {
+      "steps": 6,
+      "left": {
+       "as asked or more": 6
+      }
+     }
+    },
+    "strong": {
+     "lifts": 600,
+     "wentUpPct": 98.3,
+     "loadGainPct": 14,
+     "strengthGainPct": 21.6,
+     "firstUpWeek": 11,
+     "small": {
+      "steps": 2007,
+      "left": {
+       "1 short": 36,
+       "as asked or more": 1971
+      }
+     },
+     "big": {
+      "steps": 0,
+      "left": {}
+     }
+    }
+   }
+  }
+ }
+}
