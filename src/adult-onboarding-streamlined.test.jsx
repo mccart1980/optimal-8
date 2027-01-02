@@ -79,3 +79,10 @@ it('one to six extra training days are genuinely optional, not a six-day plan co
  fireEvent.click(screen.getByLabelText('Different lengths on different days'));choose('Monday gym time','30');choose('Saturday gym time','60');tap('CONTINUE');tap('BACK TO PREVIOUS TRAINING STEP');
  expect(screen.getByLabelText('Monday gym time')).toHaveValue('30');expect(screen.getByLabelText('Saturday gym time')).toHaveValue('60');expect(screen.getByText(/6 days selected/)).toBeTruthy();
 });
+
+it('a sport day removed and selected again never silently restores former minutes',async()=>{
+ setup();tap('CHOOSE MY SPORT DAYS');choose('Tuesday','hard');choose('Minutes on Tuesday','90');expect(screen.getByLabelText('Minutes on Tuesday')).toHaveValue('90');
+ choose('Tuesday','none');expect(screen.queryByLabelText('Minutes on Tuesday')).toBeNull();expect(screen.getByRole('button',{name:'PREVIEW MY PLAN'})).toBeDisabled();
+ choose('Tuesday','hard');expect(screen.getByLabelText('Minutes on Tuesday')).toHaveValue('');tap('PREVIEW MY PLAN');
+ expect(await screen.findByText(/duration unknown/)).toBeTruthy();
+});

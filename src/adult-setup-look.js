@@ -1,5 +1,6 @@
 // Adult first-time setup only; visible selection does not depend on colour alone.
 export const ADULT_SETUP_SELECTION=`
+.adult-setup-selection button[aria-pressed], [data-adult-guided-setup] button[aria-pressed] {transition:transform .12s ease,filter .12s ease!important;}
 .adult-setup-selection button[aria-pressed="true"], [data-adult-guided-setup] button[aria-pressed="true"] {
  background:#9AC6D4!important;color:#0C0D10!important;border:2px solid #9AC6D4!important;
  box-shadow:inset 0 0 0 1px #0C0D10!important;font-weight:800!important;
