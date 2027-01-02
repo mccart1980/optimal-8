@@ -58,7 +58,13 @@ try{
   await dock.getByRole("button",{name:"PAUSE"}).click();
   check(await dock.getAttribute("data-rest-state")==="paused","pause failed");
   await dock.getByRole("button",{name:"START"}).click();
-  await dock.getByRole("button",{name:"Open the timer"}).click();
+  const expand=dock.getByRole("button",{name:"Open the timer"});
+  if(version==="before"&&!(await expand.isVisible())){
+   const issue="Frozen baseline: rest reading/Open the timer has zero visible width at 320XL";
+   result.push({label,document:before,numberBounds:numbers,logButtons:buttons,dockButtons:dims,knownFailure:issue});console.log(JSON.stringify(result.at(-1)));
+   await context.close();continue;
+  }
+  await expand.click();
   const full=page.getByTestId("timer-full");await full.waitFor({state:"visible"});
   await snap("rest-full");
   const fullDims=await measure('[data-testid="timer-full"] button');
