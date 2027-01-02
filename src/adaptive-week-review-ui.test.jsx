@@ -74,6 +74,8 @@ it('a started session held by the safety gate retains the stop control but no co
  const partial=logAdaptiveSet(begun,id,{exerciseId:b.id,index:0,kg:b.unloaded?null:60,reps:b.reps[0],rir:b.effort?.method==='rir'?b.effort.min+1:null,completed:true});
  render(<AdaptiveWorkoutPanel ledger={partial} session={adaptiveDay(partial,start).session} today={start} athleteGate={{cleared:false,held:true,reason:'Safety hold',level:'R'}} onChange={vi.fn(async()=>{})} onClose={()=>{}}/>);
  expect(screen.queryByTestId('day-help')).toBeNull();
- expect(screen.getByText('Stopping early?')).toBeTruthy();
- expect(screen.getByRole('button',{name:'RESUME WORKOUT'}).disabled).toBe(true);
+ // (1 January 2027, 23:38) the stop control is opened ready and named for what it does; a button that cannot be pressed is gone
+ expect(screen.getByText('Close this workout and keep what you did').closest('details').open).toBe(true);
+ expect(screen.getByRole('button',{name:'STOP AND KEEP PARTIAL RECORD'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'RESUME WORKOUT'})).toBeNull();expect(screen.queryByRole('button',{name:'FINISH WORKOUT'})).toBeNull();
 });
